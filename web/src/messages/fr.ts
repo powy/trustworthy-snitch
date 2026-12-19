@@ -11,6 +11,7 @@ export const messages = {
     title: 'Choisissez un utilisateur',
     description:
       'Choisissez la personne au nom de laquelle vous utilisez l’application.',
+    chooseError: 'Ce choix n’a pas abouti. Rechargez la liste et réessayez.',
   },
   currentUser: {
     changeUser: 'Changer d’utilisateur',

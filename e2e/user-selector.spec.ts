@@ -112,3 +112,41 @@ test('BASE-R16: a visitor chooses a user, sees them on every page, and changes u
   await expect(selectorTitle).toBeVisible();
   await expect(changeUserButton).toBeHidden();
 });
+
+test('BASE-R16: a failed choice of user says so and keeps the selector', async ({
+  page,
+}) => {
+  const firstUser = readSampleUsers()[0];
+  if (firstUser === undefined) {
+    throw new Error('the sample has no user');
+  }
+  await page.route('**/api/session', async (route) => {
+    if (route.request().method() === 'POST') {
+      await route.fulfill({
+        status: 404,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({
+          type: 'urn:snitch:problem:user_not_found',
+          title: 'The user was not found',
+          status: 404,
+          code: 'user_not_found',
+        }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: firstUser.name }).click();
+
+  await expect(page.getByRole('alert')).toContainText(
+    messages.userSelector.chooseError,
+  );
+  await expect(
+    page.getByRole('heading', { name: messages.userSelector.title }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: messages.currentUser.changeUser }),
+  ).toBeHidden();
+});
