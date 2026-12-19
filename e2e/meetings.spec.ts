@@ -329,6 +329,16 @@ test('MEET-R15, MEET-R17: a user sees their meetings, opens one with its transcr
   await expect(page.getByText(hiddenMeeting.title)).toHaveCount(0);
 });
 
+// Ends the current session through the interface, then chooses another user.
+async function switchUser(page: Page, userName: string): Promise<void> {
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: messages.currentUser.changeUser })
+    .click();
+  await expect(page.getByRole('button', { name: userName })).toBeVisible();
+  await choose(page, userName);
+}
+
 // A meeting shared inside its own organization: its owner and a recipient who
 // belongs to the same organization.
 function findSameOrganizationShare() {
@@ -401,7 +411,7 @@ test('MEET-R16, MEET-R13: the owner sees who a meeting is shared with and revoke
 
   // A member of that organization who is not the owner sees the mark, and
   // cannot revoke.
-  await choose(page, otherMember.name);
+  await switchUser(page, otherMember.name);
   await page
     .getByRole('link', { name: outsideMeeting.title, exact: true })
     .click();
@@ -421,7 +431,7 @@ test('MEET-R16, MEET-R13: the owner sees who a meeting is shared with and revoke
     insideOwner.name,
     insideMeeting.title,
   );
-  await choose(page, insideOwner.name);
+  await switchUser(page, insideOwner.name);
   await page
     .getByRole('link', { name: insideMeeting.title, exact: true })
     .click();
@@ -429,17 +439,22 @@ test('MEET-R16, MEET-R13: the owner sees who a meeting is shared with and revoke
   await expect(shareRowOf(insideRecipient.name)).not.toContainText(
     messages.meeting.sharedOutsideOrganization,
   );
+  let confirmation: string | undefined;
   page.once('dialog', (dialog) => {
-    expect(dialog.message()).toBe(
-      messages.meeting.revokeShareConfirm(insideRecipient.name),
-    );
+    confirmation = dialog.message();
     void dialog.accept();
   });
   await revokeButtonOf(insideRecipient.name).click();
   await expect(shareRowOf(insideRecipient.name)).toHaveCount(0);
+  expect(confirmation).toBe(
+    messages.meeting.revokeShareConfirm(insideRecipient.name),
+  );
+  await expect(
+    page.getByRole('heading', { level: 1, name: insideMeeting.title }),
+  ).toBeVisible();
 
   // The recipient no longer has the meeting, by the list or by its URL.
-  await choose(page, insideRecipient.name);
+  await switchUser(page, insideRecipient.name);
   await expect(
     page.getByRole('heading', { name: messages.meetings.title }),
   ).toBeVisible();
