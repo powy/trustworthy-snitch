@@ -1,0 +1,7 @@
+packages:
+  - api
+  - web
+
+allowBuilds:
+  '@swc/core': true
+  esbuild: true
