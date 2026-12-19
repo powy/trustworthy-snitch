@@ -10,11 +10,19 @@ export type MeetingAccessMeeting = Readonly<{ organizationId: string }>;
 export type MeetingAccessPerson = Readonly<{ userId: string }>;
 
 // MEET-R12: the one rule that decides who sees a meeting.
+// The role of the user never matters (MEET-D2).
 export function meetingAccess(
-  _user: MeetingAccessUser,
-  _meeting: MeetingAccessMeeting,
-  _participants: readonly MeetingAccessPerson[],
-  _shares: readonly MeetingAccessPerson[],
+  user: MeetingAccessUser,
+  meeting: MeetingAccessMeeting,
+  participants: readonly MeetingAccessPerson[],
+  shares: readonly MeetingAccessPerson[],
 ): MeetingAccess {
-  throw new Error('not implemented');
+  const isShareRecipient = shares.some((share) => share.userId === user.id);
+  if (user.organization.id !== meeting.organizationId) {
+    return isShareRecipient ? 'outside' : 'none';
+  }
+  const isParticipant = participants.some(
+    (participant) => participant.userId === user.id,
+  );
+  return isParticipant || isShareRecipient ? 'member' : 'none';
 }
