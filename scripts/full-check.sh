@@ -1,13 +1,15 @@
 #!/bin/sh
 # Full check of a fresh checkout: install, format, lint, typecheck, build, unit
-# tests, integration tests against a PostgreSQL started here, the client
-# generation check and the migrations check. Run it from anywhere: `sh scripts/full-check.sh`.
+# tests, integration tests against a PostgreSQL started here, the browser
+# journey on the same PostgreSQL, the client generation check and the
+# migrations check. Run it from anywhere: `sh scripts/full-check.sh`.
 #
 # Exit codes: 0 everything passed, 75 the environment failed (Docker, network)
 # and not the code, 1 a check failed.
 #
 # The full output of every step is kept in the log directory printed at start.
-# No end-to-end journey exists yet (BASE-P3 adds the first one).
+# The browser journey runs the built API and web application: the build step
+# comes before it.
 
 set -u
 
@@ -153,6 +155,33 @@ if [ -n "$postgres_address" ]; then
   run_vitest_suite integration env "DATABASE_URL=$database_url" pnpm test:integration
 else
   record integration environment
+  is_environment_failed=true
+fi
+
+# 3b. The browser journey, on the same PostgreSQL. The integration tests use
+# databases of their own, so the check database is free for it.
+if [ -n "$postgres_address" ]; then
+  if run_logged e2e-browser pnpm exec playwright install chromium; then
+    api_port=$(node scripts/free-port.mjs)
+    web_port=$(node scripts/free-port.mjs)
+    e2e_report_file="$work_dir/e2e.json"
+    if run_logged e2e env "E2E_DATABASE_URL=$database_url" "E2E_API_PORT=$api_port" "E2E_WEB_PORT=$web_port" "PLAYWRIGHT_JSON_OUTPUT_NAME=$e2e_report_file" pnpm e2e --reporter=list,json; then
+      e2e_result=pass
+    else
+      e2e_result=fail
+      is_check_failed=true
+    fi
+    e2e_counts=$(node scripts/playwright-counts.mjs "$e2e_report_file" 2>/dev/null || echo "counts unavailable")
+    record e2e "$e2e_result" "$e2e_counts"
+  elif is_network_failure "$work_dir/e2e-browser.log"; then
+    record e2e environment
+    is_environment_failed=true
+  else
+    record e2e fail
+    is_check_failed=true
+  fi
+else
+  record e2e environment
   is_environment_failed=true
 fi
 

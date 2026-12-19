@@ -41,6 +41,10 @@ jobs:
       - run: pnpm test:integration
         env:
           DATABASE_URL: postgres://snitch:snitch@localhost:5432/snitch_ci
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+        env:
+          E2E_DATABASE_URL: postgres://snitch:snitch@localhost:5432/snitch_ci
       - name: Generated client matches the code
         run: |
           pnpm generate:client
