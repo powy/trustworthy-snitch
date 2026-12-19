@@ -1,0 +1,42 @@
+{
+  "formatVersion": 1,
+  "simulate": { "failFirstAttempt": true },
+  "items": [
+    {
+      "type": "decision",
+      "text": "Recalibrer d'abord le capteur du silo quatre, et ne le remplacer que si la dérive revient",
+      "owner": "Éloïse Marchetti",
+      "sourceTurns": [4, 5]
+    },
+    {
+      "type": "action",
+      "text": "Réserver le technicien pour le recalibrage et envoyer la confirmation",
+      "owner": "Lucien Delpierre",
+      "dueText": "vendredi",
+      "dueDate": "2026-03-13",
+      "sourceTurns": [6]
+    },
+    {
+      "type": "action",
+      "text": "Rédiger la note au client pour les deux lots déjà expédiés",
+      "owner": "Lucien Delpierre",
+      "dueText": "mercredi prochain",
+      "dueDate": "2026-03-18",
+      "sourceTurns": [8, 9, 10]
+    },
+    {
+      "type": "action",
+      "text": "Rassembler les relevés de traçabilité des six derniers mois et les transmettre à Lucien",
+      "owner": "Noémie Castellan",
+      "dueText": "avant la fin du mois",
+      "dueDate": "2026-03-31",
+      "sourceTurns": [10, 11]
+    },
+    {
+      "type": "decision",
+      "text": "Maintenir la date de l'audit au vingt-cinq avril, même si le problème de capteur n'est pas clos",
+      "owner": "Éloïse Marchetti",
+      "sourceTurns": [12, 13]
+    }
+  ]
+}

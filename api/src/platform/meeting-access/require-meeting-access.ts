@@ -2,6 +2,7 @@ import type { Database } from '../../core/database/database.js';
 import { ProblemError } from '../../core/problem-details/problem-details.js';
 import {
   grantedMeetingAccessOf,
+  grantedMemberAccessOf,
   type GrantedMeetingAccess,
   type MeetingAccessUser,
 } from './meeting-access.js';
@@ -27,9 +28,14 @@ export async function requireMeetingAccess(
 // passes. A user outside the organization and a user without access get the
 // same ProblemError('not_found').
 export async function requireMeetingMemberAccess(
-  _db: Database,
-  _user: MeetingAccessUser,
-  _meetingId: string,
+  db: Database,
+  user: MeetingAccessUser,
+  meetingId: string,
 ): Promise<GrantedMeetingAccess> {
-  throw new Error('not implemented');
+  const facts = await findMeetingAccessFacts(db, meetingId);
+  const granted = grantedMemberAccessOf(user, facts);
+  if (granted === null) {
+    throw new ProblemError('not_found');
+  }
+  return granted;
 }

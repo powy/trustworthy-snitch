@@ -43,10 +43,11 @@ export type GrantedMeetingAccess = Readonly<{
 // access 'member'. A user outside the organization and a user without access
 // get the same answer.
 export function grantedMemberAccessOf(
-  _user: MeetingAccessUser,
-  _facts: MeetingAccessFacts | null,
+  user: MeetingAccessUser,
+  facts: MeetingAccessFacts | null,
 ): GrantedMeetingAccess | null {
-  throw new Error('not implemented');
+  const granted = grantedMeetingAccessOf(user, facts);
+  return granted?.access === 'member' ? granted : null;
 }
 
 // MEET-R5, MEET-R12: null when the meeting is unknown (facts is null) or when

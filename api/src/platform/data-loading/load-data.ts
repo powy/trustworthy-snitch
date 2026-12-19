@@ -1,4 +1,4 @@
-import { access, readFile, stat } from 'node:fs/promises';
+import { access, readdir, readFile, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getTableName, is, sql } from 'drizzle-orm';
@@ -6,9 +6,11 @@ import { PgTable } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { Database } from '../../core/database/database.js';
 import * as schema from '../../db/schema.js';
+import { recordedResultFileSchema } from '../extraction-output/extractor-output.js';
 import {
   DataFileError,
   parseDataFiles,
+  parseFile,
   type DataSet,
   type DataSourceKind,
   type TranscriptTurnRecord,
@@ -31,6 +33,7 @@ export const MAX_DATA_FILE_BYTES = 10 * 1024 * 1024;
 const ORGANIZATIONS_FILE = 'organizations.json';
 const USERS_FILE = 'users.json';
 const MEETINGS_FILE = 'meetings.json';
+const RECORDED_RESULTS_FOLDER = 'extractions';
 // A statement takes at most 65535 parameters; the widest row, a transcript
 // turn, has 7 columns to write.
 const INSERT_BATCH_SIZE = 1000;
@@ -121,11 +124,58 @@ type TranscriptTurnsBySourceId = ReadonlyMap<
   readonly TranscriptTurnRecord[]
 >;
 
+export type RecordedResult = z.output<typeof recordedResultFileSchema>;
+
+type RecordedResultsBySourceId = ReadonlyMap<string, RecordedResult>;
+
 // The data files, read and checked: what the transaction then writes.
 export type LoadedData = Readonly<{
   dataSet: DataSet;
   transcriptTurns: TranscriptTurnsBySourceId;
+  recordedResults: RecordedResultsBySourceId;
 }>;
+
+// The files of `extractions/` named `<meeting source id>.json` (EXT-R19).
+// The folder is optional; other file names are ignored.
+async function recordedResultFileNames(directory: string): Promise<string[]> {
+  try {
+    const entries = await readdir(join(directory, RECORDED_RESULTS_FOLDER));
+    return entries.filter((name) => name.endsWith('.json')).sort();
+  } catch (error) {
+    if (isMissingFileError(error)) {
+      return [];
+    }
+    throw new DataFileError(RECORDED_RESULTS_FOLDER, null, 'cannot be read');
+  }
+}
+
+async function readRecordedResults(
+  directory: string,
+  meetings: DataSet['meetings'],
+): Promise<RecordedResultsBySourceId> {
+  const meetingSourceIds = new Set(meetings.map((meeting) => meeting.sourceId));
+  const resultsBySourceId = new Map<string, RecordedResult>();
+  for (const name of await recordedResultFileNames(directory)) {
+    const fileName = `${RECORDED_RESULTS_FOLDER}/${name}`;
+    const sourceId = name.slice(0, -'.json'.length);
+    if (!meetingSourceIds.has(sourceId)) {
+      throw new DataFileError(
+        fileName,
+        null,
+        'names no meeting of meetings.json',
+      );
+    }
+    const json = await readBoundedTextFile(
+      join(directory, RECORDED_RESULTS_FOLDER, name),
+      (reason) => new DataFileError(fileName, null, reason),
+    );
+    resultsBySourceId.set(
+      sourceId,
+      parseFile(fileName, json, recordedResultFileSchema),
+    );
+  }
+  return resultsBySourceId;
+}
 
 async function readTranscriptTurns(
   directory: string,
@@ -170,6 +220,7 @@ export async function readDataSet(directory: string): Promise<LoadedData> {
   return {
     dataSet,
     transcriptTurns: await readTranscriptTurns(directory, dataSet.meetings),
+    recordedResults: await readRecordedResults(directory, dataSet.meetings),
   };
 }
 
@@ -334,6 +385,29 @@ async function insertMeetingContents(
   }
 }
 
+// The payload is the output document, without the `simulate` marker.
+async function insertRecordedResults(
+  transaction: Transaction,
+  loaded: LoadedData,
+  insertedMeetings: ReadonlyMap<string, InsertedMeeting>,
+): Promise<void> {
+  const rows = [...loaded.recordedResults].map(([meetingSourceId, result]) => {
+    const { id: meetingId, organizationId } = requireMeeting(
+      insertedMeetings,
+      meetingSourceId,
+    );
+    return {
+      organizationId,
+      meetingId,
+      payload: result.output,
+      failFirstAttempt: result.failFirstAttempt,
+    };
+  });
+  for (const batch of inBatches(rows, INSERT_BATCH_SIZE)) {
+    await transaction.insert(schema.recordedExtractions).values(batch);
+  }
+}
+
 // Organizations, users, meetings, then what hangs from the meetings.
 async function insertLoadedData(
   transaction: Transaction,
@@ -357,6 +431,8 @@ async function insertLoadedData(
     userIds,
   );
   await insertMeetingContents(transaction, loaded, insertedMeetings, userIds);
+
+  await insertRecordedResults(transaction, loaded, insertedMeetings);
 
   await transaction.insert(schema.dataLoads).values({ source });
   return {
