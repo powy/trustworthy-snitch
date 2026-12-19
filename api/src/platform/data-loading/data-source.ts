@@ -2,15 +2,20 @@ import type { DataSourceKind } from './data-files.js';
 
 export type DemoLoadStep = 'seed' | 'reset' | 'none';
 
+// BASE-R3: the data folder wins when it holds organizations.json.
 export function chooseDataSource(
-  _hasDataDirOrganizationsFile: boolean,
+  hasDataDirOrganizationsFile: boolean,
 ): DataSourceKind {
-  throw new Error('not implemented');
+  return hasDataDirOrganizationsFile ? 'data' : 'sample';
 }
 
+// BASE-Q1: seed an empty database, reset when the source changed.
 export function chooseDemoLoadStep(
-  _loadedSource: DataSourceKind | null,
-  _availableSource: DataSourceKind,
+  loadedSource: DataSourceKind | null,
+  availableSource: DataSourceKind,
 ): DemoLoadStep {
-  throw new Error('not implemented');
+  if (loadedSource === null) {
+    return 'seed';
+  }
+  return loadedSource === availableSource ? 'none' : 'reset';
 }
