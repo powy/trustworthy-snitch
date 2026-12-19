@@ -365,6 +365,70 @@ describe('parseTranscriptFile', () => {
   });
 });
 
+describe('values the database cannot store', () => {
+  it('MEET-R2: parseDataFiles and parseTranscriptFile refuse values the database cannot store, naming the file and the field', () => {
+    const NUL = '\u0000';
+    const second = {
+      id: 'meeting-2',
+      transcript: 'transcripts/meeting-2.json',
+    };
+
+    expect(() =>
+      parseMeetings([meetingOf({ duration_minutes: 2147483647 })]),
+    ).not.toThrow();
+
+    const meetingCases: ReadonlyArray<readonly [unknown, string]> = [
+      [
+        [meetingOf(), meetingOf({ ...second, duration_minutes: 2147483648 })],
+        '[1].duration_minutes',
+      ],
+      [
+        [meetingOf(), meetingOf({ ...second, title: `Point${NUL}suite` })],
+        '[1].title',
+      ],
+      [
+        [
+          meetingOf(),
+          meetingOf({
+            ...second,
+            external_participants: [{ name: `Paulette${NUL}Externe` }],
+          }),
+        ],
+        '[1].external_participants[0].name',
+      ],
+    ];
+
+    for (const [meetings, fieldPath] of meetingCases) {
+      expectRefusal(() => parseMeetings(meetings), 'meetings.json', fieldPath);
+    }
+
+    const fileName = 'transcript of meetings.json [1]';
+    const turn = { speaker: 'Odile', start: 0, end: 1, text: 'Bonjour.' };
+    const transcriptCases: ReadonlyArray<readonly [string, string]> = [
+      [
+        transcriptOf({
+          turns: [turn, turn, { ...turn, text: `Bon${NUL}jour.` }],
+        }),
+        'turns[2].text',
+      ],
+      [
+        transcriptOf({
+          turns: [turn, { ...turn, speaker: `Odi${NUL}le` }],
+        }),
+        'turns[1].speaker',
+      ],
+    ];
+
+    for (const [transcriptJson, fieldPath] of transcriptCases) {
+      expectRefusal(
+        () => parseTranscriptFile(1, 'meeting-1', transcriptJson),
+        fileName,
+        fieldPath,
+      );
+    }
+  });
+});
+
 describe('resolveTranscriptPath', () => {
   it('MEET-R2: resolveTranscriptPath keeps the path inside the data folder', () => {
     const resolved = resolveTranscriptPath(
