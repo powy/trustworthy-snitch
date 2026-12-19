@@ -1,5 +1,6 @@
 import {
   grantedMeetingAccessOf,
+  grantedMemberAccessOf,
   type MeetingAccessFacts,
 } from './meeting-access.js';
 
@@ -80,6 +81,47 @@ describe('grantedMeetingAccessOf', () => {
         userOf(OTHER_ORGANIZATION_ID),
         factsOf([USER_ID], []),
       ),
+    ).toBeNull();
+  });
+});
+
+describe('grantedMemberAccessOf', () => {
+  it('EXT-R1: a participant is granted as a member by participation', () => {
+    expect(
+      grantedMemberAccessOf(
+        userOf(MEETING_ORGANIZATION_ID),
+        factsOf([USER_ID], []),
+      ),
+    ).toEqual({ access: 'member', accessReason: 'participant' });
+  });
+
+  it('EXT-R1: a share recipient of the organization is granted as a member by sharing', () => {
+    expect(
+      grantedMemberAccessOf(
+        userOf(MEETING_ORGANIZATION_ID),
+        factsOf(['user-other'], [USER_ID]),
+      ),
+    ).toEqual({ access: 'member', accessReason: 'shared' });
+  });
+
+  it('EXT-R1: a recipient of another organization (outside) is not granted', () => {
+    expect(
+      grantedMemberAccessOf(
+        userOf(OTHER_ORGANIZATION_ID),
+        factsOf([], [USER_ID]),
+      ),
+    ).toBeNull();
+  });
+
+  it('EXT-R1: a user with no access, and an unknown meeting, are not granted', () => {
+    expect(
+      grantedMemberAccessOf(
+        userOf(MEETING_ORGANIZATION_ID),
+        factsOf(['user-other'], []),
+      ),
+    ).toBeNull();
+    expect(
+      grantedMemberAccessOf(userOf(MEETING_ORGANIZATION_ID), null),
     ).toBeNull();
   });
 });

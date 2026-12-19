@@ -15,6 +15,13 @@
       "when": 1797715489534,
       "tag": "0001_create_meeting_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797720462618,
+      "tag": "0002_create_extraction_tables",
+      "breakpoints": true
     }
   ]
 }

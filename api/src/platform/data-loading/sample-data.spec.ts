@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
+import { recordedResultFileSchema } from '../extraction-output/extractor-output.js';
 import {
   parseDataFiles,
   type DataSet,
@@ -135,5 +136,88 @@ describe('sample data: meetings', () => {
         (turn) => turn.speaker === 'Speaker 1',
       ),
     ).toBe(true);
+  });
+});
+
+const RECORDED_RESULTS_DIRECTORY = join(SAMPLE_DATA_DIR, 'extractions');
+
+function recordedResultFileNames(): string[] {
+  return existsSync(RECORDED_RESULTS_DIRECTORY)
+    ? readdirSync(RECORDED_RESULTS_DIRECTORY)
+        .filter((fileName) => fileName.endsWith('.json'))
+        .sort()
+    : [];
+}
+
+function readRecordedResult(fileName: string) {
+  return recordedResultFileSchema.parse(
+    JSON.parse(
+      readFileSync(join(RECORDED_RESULTS_DIRECTORY, fileName), 'utf8'),
+    ),
+  );
+}
+
+describe('sample data: recorded results', () => {
+  it('EXT-R19: every recorded result of the sample is valid, names a sample meeting and cites existing turns', () => {
+    const { meetings } = readSampleMeetingsFile();
+    const fileNames = recordedResultFileNames();
+
+    expect(fileNames).toEqual([
+      'meeting-lumiere-lancement.json',
+      'meeting-moulin-point-rapide.json',
+      'meeting-moulin-qualite.json',
+    ]);
+    for (const fileName of fileNames) {
+      const meeting = meetingOfSourceId(
+        meetings,
+        fileName.replace('.json', ''),
+      );
+      const turnIndexes = new Set(
+        transcriptOfMeeting(meetings, meeting).map((turn) => turn.turnIndex),
+      );
+      const { output } = readRecordedResult(fileName);
+
+      for (const item of output.items) {
+        expect(item.sourceTurns.length, fileName).toBeGreaterThan(0);
+        for (const turnIndex of item.sourceTurns) {
+          expect(
+            turnIndexes.has(turnIndex),
+            `${fileName} turn ${turnIndex}`,
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('EXT-R19: the sample has one result that fails its first attempt, one with no item, and meetings with no result', () => {
+    const { meetings } = readSampleMeetingsFile();
+    const fileNames = recordedResultFileNames();
+    const results = fileNames.map((fileName) => ({
+      sourceId: fileName.replace('.json', ''),
+      ...readRecordedResult(fileName),
+    }));
+
+    expect(
+      results
+        .filter((result) => result.failFirstAttempt)
+        .map((result) => result.sourceId),
+    ).toEqual(['meeting-moulin-qualite']);
+    expect(
+      results
+        .filter((result) => result.output.items.length === 0)
+        .map((result) => result.sourceId),
+    ).toEqual(['meeting-moulin-point-rapide']);
+    const launch = results.find(
+      (result) => result.sourceId === 'meeting-lumiere-lancement',
+    );
+    expect(launch?.output.items.length).toBeGreaterThan(1);
+    expect(
+      meetings
+        .map((meeting) => meeting.sourceId)
+        .filter(
+          (sourceId) => !results.some((result) => result.sourceId === sourceId),
+        )
+        .sort(),
+    ).toEqual(['meeting-lumiere-client', 'meeting-lumiere-entretien']);
   });
 });

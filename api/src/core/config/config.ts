@@ -7,6 +7,9 @@ export type Config = Readonly<{
   apiPort: number;
   dataDir: string;
   logLevel: LogLevel;
+  // EXT-R7: how long the replay extractor waits before answering, in
+  // milliseconds, 0 to 600000.
+  replayDelayMs: number;
 }>;
 
 // Names the bad variables and never their values: DATABASE_URL may hold a
@@ -21,6 +24,7 @@ export class ConfigError extends Error {
 const DEFAULT_API_PORT = 3000;
 const DEFAULT_DATA_DIR = './data';
 const DEFAULT_LOG_LEVEL = 'info';
+const DEFAULT_REPLAY_DELAY_MS = 3000;
 const MAX_TCP_PORT = 65535;
 
 function isPostgresUrl(text: string): boolean {
@@ -62,6 +66,8 @@ export function parseConfig(
     apiPort: parsed.data.API_PORT,
     dataDir: parsed.data.DATA_DIR,
     logLevel: parsed.data.LOG_LEVEL,
+    // Stub: REPLAY_DELAY_MS is not read yet (EXT-R7).
+    replayDelayMs: DEFAULT_REPLAY_DELAY_MS,
   });
 }
 

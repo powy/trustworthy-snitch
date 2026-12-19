@@ -13,6 +13,7 @@ export function createTestConfig(): Config {
     apiPort: 0,
     dataDir: './data',
     logLevel: 'error',
+    replayDelayMs: 50,
   });
 }
 

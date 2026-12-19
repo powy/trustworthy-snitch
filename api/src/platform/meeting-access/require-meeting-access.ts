@@ -22,3 +22,14 @@ export async function requireMeetingAccess(
   }
   return granted;
 }
+
+// EXT-R1, EXT-R17, EXT-R18: like requireMeetingAccess, but only a member
+// passes. A user outside the organization and a user without access get the
+// same ProblemError('not_found').
+export async function requireMeetingMemberAccess(
+  _db: Database,
+  _user: MeetingAccessUser,
+  _meetingId: string,
+): Promise<GrantedMeetingAccess> {
+  throw new Error('not implemented');
+}

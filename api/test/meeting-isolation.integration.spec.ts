@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { createOpenApiDocument } from '../src/core/openapi/openapi.js';
+import { extractionRuns } from '../src/db/schema.js';
 import { snapshotMeetingTables } from './helpers/meeting-data.js';
 import { startOpenedMeetingsApp } from './helpers/opened-meetings-app.js';
 import { createTestResources } from './helpers/test-resources.js';
@@ -27,6 +28,21 @@ export const MEETING_ROUTES: readonly MeetingRoute[] = [
     method: 'delete',
     path: '/api/meetings/:meetingId/shares/:userId',
     reachableStatus: 403,
+  },
+  {
+    method: 'post',
+    path: '/api/meetings/:meetingId/extractions',
+    reachableStatus: 202,
+  },
+  {
+    method: 'get',
+    path: '/api/meetings/:meetingId/extractions/latest',
+    reachableStatus: 200,
+  },
+  {
+    method: 'get',
+    path: '/api/meetings/:meetingId/items',
+    reachableStatus: 200,
   },
 ];
 
@@ -92,6 +108,10 @@ describe('the isolation of meeting routes', () => {
       (await snapshotMeetingTables(started.database.db)).shares,
       `${userSourceId} ${meetingSourceId}: shares unchanged`,
     ).toEqual(sharesBefore);
+    expect(
+      await started.database.db.select().from(extractionRuns),
+      `${userSourceId} ${meetingSourceId}: no run created by a refused POST`,
+    ).toEqual([]);
   }
 
   // A real recipient of the meeting's shares where it has one (the open
