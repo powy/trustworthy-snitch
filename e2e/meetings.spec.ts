@@ -458,6 +458,20 @@ test('MEET-R16, MEET-R13: the owner sees who a meeting is shared with and revoke
   await expect(
     page.getByRole('heading', { name: messages.meetings.title }),
   ).toBeVisible();
+  // The heading renders before the list: wait for the meetings still visible,
+  // so that the absence below is not the list still loading.
+  const remainingMeetings = readSampleMeetings().filter(
+    (meeting) =>
+      meeting.id !== insideMeeting.id &&
+      (meeting.participantIds.includes(insideRecipient.id) ||
+        meeting.sharedWith.includes(insideRecipient.id)),
+  );
+  if (remainingMeetings.length === 0) {
+    throw new Error('the sample leaves the recipient no other meeting');
+  }
+  await expect(page.locator('a[href^="/meetings/"]')).toHaveCount(
+    remainingMeetings.length,
+  );
   await expect(
     page.getByRole('link', { name: insideMeeting.title, exact: true }),
   ).toHaveCount(0);
