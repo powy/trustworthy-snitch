@@ -50,8 +50,33 @@ export type MeetingDetail = Readonly<{
 // absent for outside); outsideOrganization is true when the recipient's
 // organization differs from the meeting's.
 export function meetingDetailOf(
-  _granted: GrantedMeetingAccess,
-  _rows: MeetingDetailRows,
+  granted: GrantedMeetingAccess,
+  rows: MeetingDetailRows,
 ): MeetingDetail {
-  throw new Error('not implemented');
+  const { meeting } = rows;
+  const detail = {
+    id: meeting.id,
+    title: meeting.title,
+    startedAt: meeting.startedAt.toISOString(),
+    durationMinutes: meeting.durationMinutes,
+    languages: meeting.languages,
+    source: meeting.source,
+    organizationName: meeting.organizationName,
+    owner: meeting.owner,
+    access: granted.access,
+    accessReason: granted.accessReason,
+    participants: rows.participants,
+    externalParticipants: rows.externalParticipants,
+  };
+  if (granted.access === 'outside') {
+    return detail;
+  }
+  return {
+    ...detail,
+    shares: rows.shares.map((share) => ({
+      userId: share.userId,
+      name: share.name,
+      outsideOrganization: share.organizationId !== meeting.organizationId,
+    })),
+  };
 }

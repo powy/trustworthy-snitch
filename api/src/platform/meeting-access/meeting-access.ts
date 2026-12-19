@@ -42,8 +42,23 @@ export type GrantedMeetingAccess = Readonly<{
 // MEET-R5, MEET-R12: null when the meeting is unknown (facts is null) or when
 // meetingAccess answers 'none'. The access comes from meetingAccess only.
 export function grantedMeetingAccessOf(
-  _user: MeetingAccessUser,
-  _facts: MeetingAccessFacts | null,
+  user: MeetingAccessUser,
+  facts: MeetingAccessFacts | null,
 ): GrantedMeetingAccess | null {
-  throw new Error('not implemented');
+  if (facts === null) {
+    return null;
+  }
+  const access = meetingAccess(
+    user,
+    facts.meeting,
+    facts.participants,
+    facts.shares,
+  );
+  if (access === 'none') {
+    return null;
+  }
+  const isParticipant = facts.participants.some(
+    (participant) => participant.userId === user.id,
+  );
+  return { access, accessReason: isParticipant ? 'participant' : 'shared' };
 }
