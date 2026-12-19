@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
   extractionRuns,
@@ -381,17 +381,26 @@ describe('the extraction API', () => {
       },
       ownerIsDefault: true,
     });
-    const [zoe] = await started.database.db
+    const zoeRows = await started.database.db
       .select()
       .from(meetingExternalParticipants)
-      .where(eq(meetingExternalParticipants.name, 'Zoé Externe'));
+      .where(
+        and(
+          eq(meetingExternalParticipants.name, 'Zoé Externe'),
+          eq(
+            meetingExternalParticipants.meetingId,
+            started.meetingIdOf(EXTRACT_MEETING),
+          ),
+        ),
+      );
+    expect(zoeRows).toHaveLength(1);
     const recycledLabels = itemOfText(
       listed,
       EXTRACT_ITEM_TEXTS.recycledLabels,
     );
     expect(recycledLabels).toMatchObject({
       type: 'decision',
-      owner: { kind: 'external', id: zoe?.id, name: 'Zoé Externe' },
+      owner: { kind: 'external', id: zoeRows[0]?.id, name: 'Zoé Externe' },
       ownerIsDefault: false,
       dueText: null,
       dueDate: null,
