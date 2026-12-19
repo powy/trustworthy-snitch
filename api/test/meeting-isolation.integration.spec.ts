@@ -9,24 +9,40 @@ import { createTestResources } from './helpers/test-resources.js';
 type MeetingRoute = Readonly<{
   method: 'get' | 'post' | 'put' | 'patch' | 'delete';
   path: string;
+  // What a user with access who is not the owner gets (a participant).
+  reachableStatus: number;
 }>;
 
 // MEET-R11, AGENTS.md rule 5: every route that carries :meetingId. A new route
 // carrying :meetingId is added to this list; the test below fails when a
 // documented route is missing from it.
 export const MEETING_ROUTES: readonly MeetingRoute[] = [
-  { method: 'get', path: '/api/meetings/:meetingId' },
-  { method: 'get', path: '/api/meetings/:meetingId/transcript' },
+  { method: 'get', path: '/api/meetings/:meetingId', reachableStatus: 200 },
+  {
+    method: 'get',
+    path: '/api/meetings/:meetingId/transcript',
+    reachableStatus: 200,
+  },
+  {
+    method: 'delete',
+    path: '/api/meetings/:meetingId/shares/:userId',
+    reachableStatus: 403,
+  },
 ];
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
 
-function concretePathOf(route: MeetingRoute, meetingId: string): string {
-  return route.path.replace(':meetingId', meetingId);
+// :userId is a real share recipient of the meeting where it has one.
+function concretePathOf(
+  route: MeetingRoute,
+  meetingId: string,
+  userId: string,
+): string {
+  return route.path.replace(':meetingId', meetingId).replace(':userId', userId);
 }
 
 function documentedLabel(route: MeetingRoute): string {
-  return `${route.method.toUpperCase()} ${route.path.replace(':meetingId', '{meetingId}')}`;
+  return `${route.method.toUpperCase()} ${route.path.replace(/:(\w+)/g, '{$1}')}`;
 }
 
 describe('the isolation of meeting routes', () => {
@@ -54,14 +70,17 @@ describe('the isolation of meeting routes', () => {
   ) {
     const agent = await started.agentOf(userSourceId);
     const meetingId = started.meetingIdOf(meetingSourceId);
+    const userId = await shareRecipientIdOf(started, meetingSourceId);
+    const sharesBefore = (await snapshotMeetingTables(started.database.db))
+      .shares;
     for (const route of MEETING_ROUTES) {
       const unknown = await agent[route.method](
-        concretePathOf(route, randomUUID()),
+        concretePathOf(route, randomUUID(), userId),
       );
       expect(unknown.status, documentedLabel(route)).toBe(404);
 
       const refused = await agent[route.method](
-        concretePathOf(route, meetingId),
+        concretePathOf(route, meetingId, userId),
       );
 
       const label = `${userSourceId} ${documentedLabel(route)} ${meetingSourceId}`;
@@ -69,6 +88,21 @@ describe('the isolation of meeting routes', () => {
       expect(refused.body, label).toEqual(unknown.body);
       expect(refused.body.code, label).toBe('not_found');
     }
+    expect(
+      (await snapshotMeetingTables(started.database.db)).shares,
+      `${userSourceId} ${meetingSourceId}: shares unchanged`,
+    ).toEqual(sharesBefore);
+  }
+
+  // A real recipient of the meeting's shares where it has one (the open
+  // meeting has d2), otherwise any identifier.
+  async function shareRecipientIdOf(
+    started: Awaited<ReturnType<typeof start>>,
+    meetingSourceId: string,
+  ): Promise<string> {
+    return meetingSourceId === 'meeting-test-open'
+      ? started.userIdOf('user-test-d2')
+      : randomUUID();
   }
 
   async function listedSourceIds(
@@ -132,10 +166,16 @@ describe('the isolation of meeting routes', () => {
       await expectNotFoundOnEveryRoute(started, userSourceId, meetingSourceId);
     }
 
-    const owner = await started.agentOf('user-test-g2');
+    const openId = started.meetingIdOf('meeting-test-open');
+    const recipientId = await started.userIdOf('user-test-d2');
+    const sharesBefore = (await snapshotMeetingTables(started.database.db))
+      .shares;
+    expect(sharesBefore.length).toBeGreaterThan(0);
+    // A participant who is not the owner: access without the right to revoke.
+    const participant = await started.agentOf('user-test-g3');
     for (const route of MEETING_ROUTES) {
       const withoutCookie = await request(started.server)[route.method](
-        concretePathOf(route, started.meetingIdOf('meeting-test-open')),
+        concretePathOf(route, openId, recipientId),
       );
       expect(withoutCookie.status, documentedLabel(route)).toBe(401);
       expect(withoutCookie.body.code, documentedLabel(route)).toBe(
@@ -143,11 +183,17 @@ describe('the isolation of meeting routes', () => {
       );
 
       // The list is reachable: with access, the same route does not answer 404.
-      const withAccess = await owner[route.method](
-        concretePathOf(route, started.meetingIdOf('meeting-test-open')),
+      const withAccess = await participant[route.method](
+        concretePathOf(route, openId, recipientId),
       );
-      expect(withAccess.status, documentedLabel(route)).toBe(200);
+      expect(withAccess.status, documentedLabel(route)).toBe(
+        route.reachableStatus,
+      );
     }
+
+    expect((await snapshotMeetingTables(started.database.db)).shares).toEqual(
+      sharesBefore,
+    );
   });
 
   it('MEET-R11: the list covers every documented route that carries a meeting identifier', async () => {
