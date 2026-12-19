@@ -46,6 +46,7 @@ function onlyRow<Row>(rows: readonly Row[]): Row {
 
 const CHECK_VIOLATION = '23514';
 const UNIQUE_VIOLATION = '23505';
+const FOREIGN_KEY_VIOLATION = '23503';
 
 describe('migrations', () => {
   const opened: TestDatabase[] = [];
@@ -184,5 +185,38 @@ describe('migrations', () => {
           .values({ sourceId: 'org-c1', name: 'Entreprise Trois' }),
       ),
     ).toBe(UNIQUE_VIOLATION);
+    expect(
+      await failureCodeOf(
+        db.insert(users).values({
+          organizationId: organization.id,
+          sourceId: 'user-c4',
+          name: 'Personne Quatre',
+          email: 'personne@test-un.example',
+          role: 'member',
+        }),
+      ),
+    ).toBe(UNIQUE_VIOLATION);
+    expect(
+      await failureCodeOf(
+        db.insert(users).values({
+          organizationId: organization.id,
+          sourceId: 'user-c1',
+          name: 'Personne Cinq',
+          email: 'personne.cinq@test-un.example',
+          role: 'member',
+        }),
+      ),
+    ).toBe(UNIQUE_VIOLATION);
+    expect(
+      await failureCodeOf(
+        db.insert(users).values({
+          organizationId: '00000000-0000-4000-8000-000000000000',
+          sourceId: 'user-c6',
+          name: 'Personne Six',
+          email: 'personne.six@test-un.example',
+          role: 'member',
+        }),
+      ),
+    ).toBe(FOREIGN_KEY_VIOLATION);
   });
 });

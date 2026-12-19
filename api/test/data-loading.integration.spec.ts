@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -135,6 +136,26 @@ describe('data loading', () => {
     expect(summary.source).toBe('sample');
     expect(await loadedSourceOf(db)).toBe('sample');
     expect((await snapshotDatabase(db)).organizations).toHaveLength(2);
+  });
+
+  it('BASE-R3: seed reports an organizations.json that cannot be read instead of loading the sample', async () => {
+    const { db } = await resources.migratedDatabase();
+    const dataDir = await resources.dataDir(null);
+    await symlink('organizations.json', join(dataDir, 'organizations.json'));
+
+    const failure = await seedDatabase(db, dataDir).catch(
+      (error: unknown) => error,
+    );
+
+    if (!(failure instanceof DataFileError)) {
+      throw new Error('seedDatabase did not reject with a DataFileError');
+    }
+    expect(failure.fileName).toBe('organizations.json');
+    expect(await countRows(db)).toEqual({
+      organizations: 0,
+      users: 0,
+      dataLoads: 0,
+    });
   });
 
   it('BASE-R4: seed refuses a database that already holds loaded data and says to use reset', async () => {

@@ -77,6 +77,7 @@ describe('data commands', () => {
       };
       const seeded = await runCommand('seed', environment);
       expect(seeded.exitCode).toBe(0);
+      const before = await snapshotDatabase(database.db);
 
       const result = await runCommand('reset', environment);
 
@@ -87,6 +88,17 @@ describe('data commands', () => {
         users: 6,
         dataLoads: 1,
       });
+      const after = await snapshotDatabase(database.db);
+      expect(after.dataLoads.map((row) => row.id)).not.toEqual(
+        before.dataLoads.map((row) => row.id),
+      );
+      const idsBefore = new Set(before.organizations.map((row) => row.id));
+      expect(
+        after.organizations.filter((row) => idsBefore.has(row.id)),
+      ).toEqual([]);
+      expect(after.organizations.map((row) => row.sourceId).sort()).toEqual(
+        before.organizations.map((row) => row.sourceId).sort(),
+      );
     },
     COMMAND_TEST_TIMEOUT_MS,
   );
