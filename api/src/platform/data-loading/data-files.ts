@@ -49,13 +49,18 @@ export class DataFileError extends Error {
 const ORGANIZATIONS_FILE = 'organizations.json';
 const USERS_FILE = 'users.json';
 
-const nonEmptyText = z.string().min(1);
+// PostgreSQL cannot store a NUL character in a text column.
+export const storableText = z
+  .string()
+  .refine((text) => !text.includes('\u0000'));
+
+const nonEmptyText = storableText.min(1);
 
 const organizationFileSchema = z.array(
   z.object({
     id: nonEmptyText,
     name: nonEmptyText,
-    sector: z.string().nullable(),
+    sector: storableText.nullable(),
   }),
 );
 
@@ -65,7 +70,7 @@ const userFileSchema = z.array(
     organization_id: nonEmptyText,
     name: nonEmptyText,
     email: z.email().transform((email) => email.toLowerCase()),
-    title: z.string().nullable(),
+    title: storableText.nullable(),
     role: z.enum(['admin', 'member']),
   }),
 );
@@ -153,10 +158,7 @@ function refuseDuplicates(
 
 const MEETINGS_FILE = 'meetings.json';
 
-const optionalText = z
-  .string()
-  .nullish()
-  .transform((text) => text ?? null);
+const optionalText = storableText.nullish().transform((text) => text ?? null);
 
 const meetingFileSchema = z.array(
   z.object({
@@ -164,7 +166,7 @@ const meetingFileSchema = z.array(
     organization_id: nonEmptyText,
     title: nonEmptyText,
     started_at: z.iso.datetime({ offset: true }),
-    duration_minutes: z.int().min(0),
+    duration_minutes: z.int().min(0).max(2_147_483_647),
     owner_id: nonEmptyText,
     participant_ids: z.array(nonEmptyText),
     external_participants: z.array(
@@ -175,9 +177,9 @@ const meetingFileSchema = z.array(
       }),
     ),
     shared_with: z.array(nonEmptyText),
-    language: z
-      .string()
-      .refine((language) => languagesOf(language).every(Boolean)),
+    language: storableText.refine((language) =>
+      languagesOf(language).every(Boolean),
+    ),
     source: z.enum(['assistant', 'import']),
     transcript: nonEmptyText,
   }),

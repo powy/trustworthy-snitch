@@ -1,6 +1,6 @@
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
-import { DataFileError, parseFile } from './data-files.js';
+import { DataFileError, parseFile, storableText } from './data-files.js';
 
 const MEETINGS_FILE = 'meetings.json';
 
@@ -62,13 +62,13 @@ export function resolveTranscriptPath(
 }
 
 const transcriptFileSchema = z.object({
-  meeting_id: z.string().min(1),
+  meeting_id: storableText.min(1),
   turns: z.array(
     z.object({
-      speaker: z.string().min(1),
+      speaker: storableText.min(1),
       start: z.number().min(0),
       end: z.number().min(0),
-      text: z.string(),
+      text: storableText,
     }),
   ),
 });
