@@ -1,5 +1,9 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiProperty } from '@nestjs/swagger';
+import { DATABASE } from '../../core/database/database.module.js';
+import type { Database } from '../../core/database/database.js';
+import { PublicRoute } from '../current-user/public-route.decorator.js';
+import { listSelectableUsers } from './users.repository.js';
 
 class SelectableUserResponse {
   @ApiProperty({ type: String, format: 'uuid' })
@@ -23,15 +27,18 @@ class UsersResponse {
   users!: SelectableUserResponse[];
 }
 
+@PublicRoute()
 @Controller('users')
 export class UsersController {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
   @Get()
   @ApiOperation({
     operationId: 'listUsers',
     summary: 'The users one can choose from',
   })
   @ApiOkResponse({ type: UsersResponse })
-  listUsers(): Promise<UsersResponse> {
-    throw new Error('not implemented');
+  async listUsers(): Promise<UsersResponse> {
+    return { users: [...(await listSelectableUsers(this.db))] };
   }
 }
