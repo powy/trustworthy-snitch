@@ -51,12 +51,25 @@ type DataSourceChoice = Readonly<{
   directory: string;
 }>;
 
+function isMissingFileError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    'code' in error &&
+    (error.code === 'ENOENT' || error.code === 'ENOTDIR')
+  );
+}
+
 async function fileExists(path: string): Promise<boolean> {
   try {
     await access(path);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    // Only a missing file or folder means "no data": any other error must not
+    // fall back to the sample silently.
+    if (isMissingFileError(error)) {
+      return false;
+    }
+    throw new DataFileError(ORGANIZATIONS_FILE, null, 'cannot be read');
   }
 }
 
