@@ -33,7 +33,8 @@
             "description": "The data source that was loaded, null when nothing was.",
             "enum": [
               "sample",
-              "data"
+              "data",
+              null
             ],
             "nullable": true,
             "type": "string"

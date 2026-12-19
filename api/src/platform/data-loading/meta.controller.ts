@@ -8,7 +8,10 @@ import { readLoadedSource } from './load-data.js';
 
 class MetaResponse {
   @ApiProperty({
-    enum: ['sample', 'data'],
+    type: String,
+    // OpenAPI 3.0: a nullable enum lists null among its values, or the
+    // generated client drops the null.
+    enum: ['sample', 'data', null],
     nullable: true,
     description: 'The data source that was loaded, null when nothing was.',
   })

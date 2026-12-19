@@ -16,7 +16,7 @@ export type MetaResponse = {
     /**
      * The data source that was loaded, null when nothing was.
      */
-    dataSource: 'sample' | 'data';
+    dataSource: 'sample' | 'data' | null;
     /**
      * When the data was loaded, null when nothing was.
      */
