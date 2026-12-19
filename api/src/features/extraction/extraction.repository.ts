@@ -242,8 +242,9 @@ function ownerColumnsOf(item: PlannedItem) {
   }
 }
 
-// EXT-R16: the items no human touched are replaced by the new ones; the
-// others stay as they are and get the mark "a newer extraction exists".
+// EXT-R16: the items of machine origin that no human touched are replaced by
+// the new ones; every other item (created or changed by a human) stays as it
+// is and gets the mark "a newer extraction exists".
 // Items are inserted one by one so that their identifiers, which grow with
 // time, follow the order of the output.
 export async function replaceMachineItems(
@@ -254,14 +255,16 @@ export async function replaceMachineItems(
   await transaction
     .delete(items)
     .where(
-      and(eq(items.meetingId, run.meetingId), eq(items.touchedByHuman, false)),
+      and(
+        eq(items.meetingId, run.meetingId),
+        eq(items.origin, 'machine'),
+        eq(items.touchedByHuman, false),
+      ),
     );
   await transaction
     .update(items)
     .set({ newerExtraction: true })
-    .where(
-      and(eq(items.meetingId, run.meetingId), eq(items.touchedByHuman, true)),
-    );
+    .where(eq(items.meetingId, run.meetingId));
   for (const plannedItem of plannedItems) {
     const [inserted] = await transaction
       .insert(items)
