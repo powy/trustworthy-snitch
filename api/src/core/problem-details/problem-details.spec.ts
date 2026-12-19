@@ -35,6 +35,24 @@ describe('toProblemDetails', () => {
     expect(JSON.stringify(fromUnknown)).not.toContain('secret detail zq81');
   });
 
+  it('BASE-R13: toProblemDetails maps no_current_user to 401 and user_not_found to 404', () => {
+    const noCurrentUser = toProblemDetails(new ProblemError('no_current_user'));
+    expect(noCurrentUser).toMatchObject({
+      status: 401,
+      code: 'no_current_user',
+      type: 'urn:snitch:problem:no_current_user',
+    });
+    expectProblemShape(noCurrentUser);
+
+    const userNotFound = toProblemDetails(new ProblemError('user_not_found'));
+    expect(userNotFound).toMatchObject({
+      status: 404,
+      code: 'user_not_found',
+      type: 'urn:snitch:problem:user_not_found',
+    });
+    expectProblemShape(userNotFound);
+  });
+
   it('BASE-R14: toProblemDetails turns an invalid request into 400 invalid_request listing the paths', () => {
     const schema = z.object({
       name: z.string(),

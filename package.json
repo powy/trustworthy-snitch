@@ -10,7 +10,7 @@
     "format:check": "prettier --check .",
     "lint": "pnpm -r lint && oxlint -c e2e/.oxlintrc.json e2e/",
     "typecheck": "pnpm -r typecheck && tsc -p e2e",
-    "test:unit": "pnpm --filter api test:unit",
+    "test:unit": "pnpm -r test:unit",
     "test:integration": "pnpm --filter api test:integration",
     "build": "pnpm -r build",
     "dev": "pnpm -r --parallel dev",

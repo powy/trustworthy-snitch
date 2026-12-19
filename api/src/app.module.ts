@@ -4,7 +4,9 @@ import type { Config } from './core/config/config.js';
 import { DatabaseModule } from './core/database/database.module.js';
 import { HealthController } from './core/health/health.controller.js';
 import { createLoggerParams } from './core/logging/logging.js';
+import { CurrentUserModule } from './platform/current-user/current-user.module.js';
 import { DataLoadingModule } from './platform/data-loading/data-loading.module.js';
+import { UsersModule } from './platform/users/users.module.js';
 
 @Module({})
 export class AppModule {
@@ -15,6 +17,8 @@ export class AppModule {
         LoggerModule.forRoot(createLoggerParams(config)),
         DatabaseModule.forRoot(config),
         DataLoadingModule,
+        CurrentUserModule,
+        UsersModule,
       ],
       controllers: [HealthController],
     };
