@@ -1,4 +1,7 @@
-import type { MeetingAccessUser } from '../../platform/meeting-access/meeting-access.js';
+import {
+  meetingAccess,
+  type MeetingAccessUser,
+} from '../../platform/meeting-access/meeting-access.js';
 
 export type VisibleMeetingRow = Readonly<{
   id: string;
@@ -23,10 +26,31 @@ export type ListedMeeting = Readonly<{
   accessReason: 'participant' | 'shared';
 }>;
 
-// MEET-R4: null when the user has no access to the meeting.
+// MEET-R4: null when the user has no access to the meeting. The access comes
+// from meetingAccess (MEET-R12); a participant who is also a recipient is
+// listed as a participant.
 export function listedMeetingOf(
-  _user: MeetingAccessUser,
-  _row: VisibleMeetingRow,
+  user: MeetingAccessUser,
+  row: VisibleMeetingRow,
 ): ListedMeeting | null {
-  throw new Error('not implemented');
+  const ownEntry = [{ userId: user.id }];
+  const access = meetingAccess(
+    user,
+    { organizationId: row.organizationId },
+    row.isParticipant ? ownEntry : [],
+    row.isShareRecipient ? ownEntry : [],
+  );
+  if (access === 'none') {
+    return null;
+  }
+  return {
+    id: row.id,
+    title: row.title,
+    startedAt: row.startedAt.toISOString(),
+    durationMinutes: row.durationMinutes,
+    organizationName: row.organizationName,
+    ownerName: row.ownerName,
+    access,
+    accessReason: row.isParticipant ? 'participant' : 'shared',
+  };
 }

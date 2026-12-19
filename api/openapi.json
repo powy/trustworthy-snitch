@@ -27,6 +27,69 @@
         ],
         "type": "object"
       },
+      "ListedMeetingResponse": {
+        "properties": {
+          "access": {
+            "enum": [
+              "member",
+              "outside"
+            ],
+            "type": "string"
+          },
+          "accessReason": {
+            "enum": [
+              "participant",
+              "shared"
+            ],
+            "type": "string"
+          },
+          "durationMinutes": {
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "organizationName": {
+            "type": "string"
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "startedAt",
+          "durationMinutes",
+          "organizationName",
+          "ownerName",
+          "access",
+          "accessReason"
+        ],
+        "type": "object"
+      },
+      "MeetingsResponse": {
+        "properties": {
+          "meetings": {
+            "items": {
+              "$ref": "#/components/schemas/ListedMeetingResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "meetings"
+        ],
+        "type": "object"
+      },
       "MetaResponse": {
         "properties": {
           "dataSource": {
@@ -195,6 +258,28 @@
         "summary": "Liveness probe",
         "tags": [
           "Health"
+        ]
+      }
+    },
+    "/api/meetings": {
+      "get": {
+        "operationId": "listMeetings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingsResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The meetings the current user may see, most recent first",
+        "tags": [
+          "Meetings"
         ]
       }
     },
