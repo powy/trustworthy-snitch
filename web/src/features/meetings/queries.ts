@@ -1,5 +1,15 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
-import { getMeeting, getMeetingTranscript, listMeetings } from '@/lib/api';
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import {
+  getMeeting,
+  getMeetingTranscript,
+  listMeetings,
+  revokeMeetingShare,
+} from '@/lib/api';
 
 const NOT_FOUND = 404;
 
@@ -57,4 +67,18 @@ export function useMeeting(meetingId: string) {
 
 export function useTranscript(meetingId: string) {
   return useQuery(transcriptQuery(meetingId));
+}
+
+// MEET-R13: after a revocation the list and this meeting are read again.
+export function useRevokeShare(meetingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      await revokeMeetingShare({
+        path: { meetingId, userId },
+        throwOnError: true,
+      });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['meetings'] }),
+  });
 }
