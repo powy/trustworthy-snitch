@@ -27,16 +27,19 @@ Run from the repository root, after `pnpm install --frozen-lockfile`. pnpm comes
 | Integration tests | `DATABASE_URL=postgres://… pnpm test:integration` (a real PostgreSQL; the full check starts its own) |
 | Client generation | `pnpm generate:client`, then commit `api/openapi.json` and `web/src/lib/api/` |
 | End-to-end | none yet (BASE-P3 adds the first journey) |
-| Everything, as the loop and CI run it | `sh scripts/full-check.sh` (needs Docker; exit 0 pass, 75 environment failure, other a check failed) |
+| Everything, as the loop runs it | `sh scripts/full-check.sh` (needs Docker; exit 0 pass, 75 environment failure, 1 a check failed) |
 
-Unit tests are `api/src/**/*.spec.ts`, beside the code. Integration tests are `api/test/**/*.integration.spec.ts`; their setup builds the API once, so a test can start the real entry point. `.github/workflows/ci.yml` runs the same suites on every pull request and on `main`.
+Unit tests are `api/src/**/*.spec.ts`, beside the code. Integration tests are `api/test/**/*.integration.spec.ts`; their setup builds the API once, so a test can start the real entry point. `.github/workflows/ci.yml` runs the same suites as separate steps, with a PostgreSQL service, on every pull request and on `main`.
 
 ## Structure
 
 ```
 api/src/
-  main.ts            assembly: pipes, error filter, security headers, OpenAPI page
-  core/              config, database, problem details, logging. No business table
+  main.ts            start: loads the config and listens
+  app.ts             assembly: error filter, security headers, OpenAPI page
+  app.module.ts      the root module
+  openapi.ts         writes api/openapi.json
+  core/              config, problem-details, validation, logging, health, openapi (database comes with BASE-P2). No business table
   platform/          current user, organizations, users, data loading
   features/          one folder per feature: meetings, extraction, items, sharing
   db/schema.ts       all tables
