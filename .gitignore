@@ -1,0 +1,11 @@
+# Input data: provided separately, never committed
+/data/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
