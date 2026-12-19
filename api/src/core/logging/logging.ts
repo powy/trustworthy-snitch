@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import type {
+  IncomingHttpHeaders,
+  IncomingMessage,
+  ServerResponse,
+} from 'node:http';
 import type { Params } from 'nestjs-pino';
 import type { Config } from '../config/config.js';
 
@@ -27,6 +31,25 @@ function pathOf(requestUrl: string | undefined): string {
   return (requestUrl ?? '').split('?')[0] ?? '';
 }
 
+// Only these request headers are logged: any other can hold a credential, or a
+// query string with a name or an email (referer).
+const LOGGED_REQUEST_HEADERS = [
+  'host',
+  'user-agent',
+  'content-type',
+  'content-length',
+  'accept',
+];
+
+function pickLoggedHeaders(headers: IncomingHttpHeaders): IncomingHttpHeaders {
+  return Object.fromEntries(
+    LOGGED_REQUEST_HEADERS.filter((name) => name in headers).map((name) => [
+      name,
+      headers[name],
+    ]),
+  );
+}
+
 export function createLoggerParams(config: Config): Params {
   return {
     pinoHttp: {
@@ -38,7 +61,7 @@ export function createLoggerParams(config: Config): Params {
           id: request.id,
           method: request.method,
           url: pathOf(request.url),
-          headers: request.headers,
+          headers: pickLoggedHeaders(request.headers),
         }),
       },
     },
