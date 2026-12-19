@@ -32,7 +32,9 @@ echo "full-check: logs in $work_dir"
 
 stop_postgres() {
   if [ "$is_postgres_started" = true ]; then
-    docker compose -p "$compose_project" -f "$compose_file" down -v --remove-orphans >/dev/null 2>&1
+    if ! docker compose -p "$compose_project" -f "$compose_file" down -v --remove-orphans >/dev/null 2>&1; then
+      echo "full-check: warning: could not remove the containers of project $compose_project" >&2
+    fi
   fi
 }
 trap stop_postgres EXIT
@@ -47,13 +49,13 @@ finish() {
   echo
   echo "== full-check summary =="
   cat "$summary_file"
-  if [ "$is_environment_failed" = true ]; then
-    echo "full-check: environment failure (exit $EXIT_ENVIRONMENT)"
-    exit "$EXIT_ENVIRONMENT"
-  fi
   if [ "$is_check_failed" = true ]; then
     echo "full-check: failed"
     exit "$EXIT_CHECK_FAILED"
+  fi
+  if [ "$is_environment_failed" = true ]; then
+    echo "full-check: environment failure (exit $EXIT_ENVIRONMENT)"
+    exit "$EXIT_ENVIRONMENT"
   fi
   echo "full-check: passed"
   exit 0
@@ -99,8 +101,17 @@ run_vitest_suite() {
 }
 
 is_network_failure() {
-  grep -q -E 'ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|ECONNRESET|ERR_PNPM_META_FETCH_FAIL|ERR_PNPM_FETCH_|[Cc]orepack' "$1"
+  grep -q -E 'ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|ECONNRESET|ERR_PNPM_META_FETCH_FAIL' "$1"
 }
+
+for required_command in docker node pnpm; do
+  if ! command -v "$required_command" >/dev/null 2>&1; then
+    echo "full-check: $required_command is not installed"
+    record "$required_command" environment
+    is_environment_failed=true
+    finish
+  fi
+done
 
 if ! docker info >/dev/null 2>&1; then
   echo "full-check: Docker is not reachable"
@@ -133,8 +144,11 @@ run_vitest_suite unit pnpm test:unit
 echo
 echo "== postgres =="
 is_postgres_started=true
+postgres_address=""
 if docker compose -p "$compose_project" -f "$compose_file" up --detach --wait 2>&1; then
-  postgres_address=$(docker compose -p "$compose_project" -f "$compose_file" port postgres 5432)
+  postgres_address=$(docker compose -p "$compose_project" -f "$compose_file" port postgres 5432) || postgres_address=""
+fi
+if [ -n "$postgres_address" ]; then
   database_url="postgres://snitch:snitch@$postgres_address/snitch_check"
   run_vitest_suite integration env "DATABASE_URL=$database_url" pnpm test:integration
 else
