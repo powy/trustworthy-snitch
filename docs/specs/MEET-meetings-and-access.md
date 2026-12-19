@@ -131,7 +131,7 @@ None added.
 | PR | Behavior | Requirements | Safe on main | Branch | Number | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | MEET-P1 | Meetings are loaded; a user lists their meetings; the access function and its unit tests | MEET-R1 to R4, R12 | usable alone | feat/meet-p1 | | open |
-| MEET-P2 | A user opens a meeting and reads its transcript; the cross-organization view; the generic isolation test | MEET-R5 to R11, R14, R15, R17 | usable alone | | | todo |
+| MEET-P2 | A user opens a meeting and reads its transcript; the cross-organization view; the generic isolation test | MEET-R5 to R11, R14, R15, R17 | usable alone | feat/meet-p2 | | open |
 | MEET-P3 | The "shared outside the organization" mark, and the owner revokes a share | MEET-R13, R16 | usable alone | | | todo |
 
 ### Why this cut
