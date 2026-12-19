@@ -53,7 +53,13 @@ class MeetingItemResponse {
   @ApiProperty({ type: String, format: 'date', nullable: true })
   dueDate!: string | null;
 
-  @ApiProperty({ enum: ['open', 'done', 'dropped'], nullable: true })
+  @ApiProperty({
+    type: String,
+    // OpenAPI 3.0: a nullable enum lists null among its values, or the
+    // generated client drops the null.
+    enum: ['open', 'done', 'dropped', null],
+    nullable: true,
+  })
   actionStatus!: 'open' | 'done' | 'dropped' | null;
 
   @ApiProperty({ enum: ['proposed', 'validated', 'rejected'] })

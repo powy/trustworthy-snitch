@@ -36,7 +36,8 @@
               "no_recorded_result",
               "simulated_failure",
               "invalid_output",
-              "internal_error"
+              "internal_error",
+              null
             ],
             "nullable": true,
             "type": "string"
@@ -328,7 +329,8 @@
             "enum": [
               "open",
               "done",
-              "dropped"
+              "dropped",
+              null
             ],
             "nullable": true,
             "type": "string"

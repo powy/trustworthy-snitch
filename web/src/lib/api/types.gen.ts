@@ -14,7 +14,7 @@ export type ExtractionRunResponse = {
     createdAt: string;
     decisionCount: number;
     droppedItems: number;
-    errorCode: 'no_recorded_result' | 'simulated_failure' | 'invalid_output' | 'internal_error';
+    errorCode: 'no_recorded_result' | 'simulated_failure' | 'invalid_output' | 'internal_error' | null;
     extractor: 'replay' | 'llm';
     finishedAt: string | null;
     id: string;
@@ -77,7 +77,7 @@ export type MeetingItemOwnerResponse = {
 };
 
 export type MeetingItemResponse = {
-    actionStatus: 'open' | 'done' | 'dropped';
+    actionStatus: 'open' | 'done' | 'dropped' | null;
     dueDate: string | null;
     dueText: string | null;
     id: string;
