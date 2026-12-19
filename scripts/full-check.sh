@@ -140,7 +140,8 @@ run_suite format pnpm format:check
 run_suite lint pnpm lint
 run_suite typecheck pnpm typecheck
 run_suite build pnpm build
-run_vitest_suite unit pnpm test:unit
+run_vitest_suite unit-api pnpm --filter api test:unit
+run_vitest_suite unit-web pnpm --filter web test:unit
 
 # 3. Integration tests against a PostgreSQL of this run.
 echo

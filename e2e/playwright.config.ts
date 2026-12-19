@@ -6,6 +6,14 @@ import { defineConfig, devices } from '@playwright/test';
 // global setup migrates and resets: never a database whose data matters.
 const apiPort = process.env.E2E_API_PORT ?? '3901';
 const webPort = process.env.E2E_WEB_PORT ?? '5901';
+// Playwright starts the web servers before the global setup, so the check is
+// here too: without it the API would start on an empty DATABASE_URL.
+const databaseUrl = process.env.E2E_DATABASE_URL;
+if (databaseUrl === undefined || databaseUrl === '') {
+  throw new Error(
+    'E2E_DATABASE_URL is not set: the journeys need a database they may erase',
+  );
+}
 const apiUrl = `http://127.0.0.1:${apiPort}`;
 const webUrl = `http://127.0.0.1:${webPort}`;
 
@@ -30,7 +38,7 @@ export default defineConfig({
       url: `${apiUrl}/api/healthz`,
       reuseExistingServer: false,
       env: {
-        DATABASE_URL: process.env.E2E_DATABASE_URL ?? '',
+        DATABASE_URL: databaseUrl,
         API_PORT: apiPort,
         LOG_LEVEL: 'warn',
       },
