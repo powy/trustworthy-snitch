@@ -125,7 +125,7 @@ export class ExtractionController {
     const { run, isNew } = await this.createOrReuseRun(currentUser, meetingId);
     if (!isNew) {
       response.status(200);
-      return { run: runResponseOf(run, await countRunItems(this.db, run.id)) };
+      return { run: runResponseOf(run, await countRunItems(this.db, run)) };
     }
     await this.enqueueOrFail(run);
     return { run: runResponseOf(run, { actionCount: 0, decisionCount: 0 }) };
@@ -147,7 +147,7 @@ export class ExtractionController {
     if (run === null) {
       return { run: null };
     }
-    return { run: runResponseOf(run, await countRunItems(this.db, run.id)) };
+    return { run: runResponseOf(run, await countRunItems(this.db, run)) };
   }
 
   // EXT-R2, EXT-R3, EXT-R4: reads the latest run and decides in one

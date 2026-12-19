@@ -152,14 +152,21 @@ export async function listPendingRunIds(
   return rows.map((row) => row.id);
 }
 
+// Filters on the run's organization too, so the index of
+// (organization_id, extraction_run_id) serves the count.
 export async function countRunItems(
   db: QueryHandle,
-  runId: string,
+  run: Pick<ExtractionRunRow, 'id' | 'organizationId'>,
 ): Promise<Readonly<{ actionCount: number; decisionCount: number }>> {
   const rows = await db
     .select({ type: items.type, itemCount: sql<number>`count(*)::int` })
     .from(items)
-    .where(eq(items.extractionRunId, runId))
+    .where(
+      and(
+        eq(items.organizationId, run.organizationId),
+        eq(items.extractionRunId, run.id),
+      ),
+    )
     .groupBy(items.type);
   const countOf = (type: 'action' | 'decision') =>
     rows.find((row) => row.type === type)?.itemCount ?? 0;
