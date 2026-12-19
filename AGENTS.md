@@ -15,16 +15,21 @@ Stack: Node.js, NestJS, PostgreSQL with Drizzle, zod, pg-boss; React with Vite i
 
 ## Checks
 
-Not set yet. The first pull request that adds code writes the exact commands here, once they work. Never guess a command.
+Run from the repository root, after `pnpm install --frozen-lockfile`. pnpm comes from corepack and the `packageManager` field; set `COREPACK_ENABLE_DOWNLOAD_PROMPT=0` where it may download.
 
 | Level | Command |
 | --- | --- |
-| Format and lint | |
-| Typecheck | |
-| Unit tests | |
-| Unit tests of some files | |
-| Integration tests | |
-| End-to-end | |
+| Format and lint | `pnpm format:check` and `pnpm lint` (`pnpm format` writes the formatting) |
+| Typecheck | `pnpm typecheck` |
+| Build | `pnpm build` |
+| Unit tests | `pnpm test:unit` |
+| Unit tests of some files | `pnpm --filter api test:unit src/core/config` (paths relative to `api/`) |
+| Integration tests | `DATABASE_URL=postgres://… pnpm test:integration` (a real PostgreSQL; the full check starts its own) |
+| Client generation | `pnpm generate:client`, then commit `api/openapi.json` and `web/src/lib/api/` |
+| End-to-end | none yet (BASE-P3 adds the first journey) |
+| Everything, as the loop and CI run it | `sh scripts/full-check.sh` (needs Docker; exit 0 pass, 75 environment failure, other a check failed) |
+
+Unit tests are `api/src/**/*.spec.ts`, beside the code. Integration tests are `api/test/**/*.integration.spec.ts`; their setup builds the API once, so a test can start the real entry point. `.github/workflows/ci.yml` runs the same suites on every pull request and on `main`.
 
 ## Structure
 
