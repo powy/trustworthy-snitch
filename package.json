@@ -13,7 +13,8 @@
     "test:unit": "pnpm --filter api test:unit",
     "test:integration": "pnpm --filter api test:integration",
     "build": "pnpm -r build",
-    "dev": "pnpm -r --parallel dev"
+    "dev": "pnpm -r --parallel dev",
+    "generate:client": "pnpm --filter api openapi && pnpm --filter web generate:client"
   },
   "devDependencies": {
     "prettier": "^3.10.3"
