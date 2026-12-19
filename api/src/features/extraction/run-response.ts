@@ -2,6 +2,16 @@ import { z } from 'zod';
 import type { extractionRuns } from '../../db/schema.js';
 import type { LatestRunFacts } from './extraction-start.js';
 
+// EXT spec, "Error codes": the codes a run can end with.
+export const RUN_ERROR_CODES = [
+  'no_recorded_result',
+  'simulated_failure',
+  'invalid_output',
+  'internal_error',
+] as const;
+
+export type RunErrorCode = (typeof RUN_ERROR_CODES)[number];
+
 export type ExtractionRunRow = typeof extractionRuns.$inferSelect;
 
 // Dates are ISO strings, or null when not reached.
@@ -10,7 +20,7 @@ export type RunResponse = Readonly<{
   status: 'pending' | 'running' | 'done' | 'failed';
   attempt: number;
   extractor: 'replay' | 'llm';
-  errorCode: string | null;
+  errorCode: RunErrorCode | null;
   actionCount: number;
   decisionCount: number;
   droppedItems: number;
@@ -23,6 +33,7 @@ export type RunResponse = Readonly<{
 
 // The columns are plain text in the database: they are parsed, not trusted.
 const runStatusSchema = z.enum(['pending', 'running', 'done', 'failed']);
+const runErrorCodeSchema = z.enum(RUN_ERROR_CODES).nullable();
 const extractorNameSchema = z.enum(['replay', 'llm']);
 
 function isoOrNull(date: Date | null): string | null {
@@ -40,7 +51,7 @@ export function runResponseOf(
     status: runStatusSchema.parse(row.status),
     attempt: row.attempt,
     extractor: extractorNameSchema.parse(row.extractor),
-    errorCode: row.errorCode,
+    errorCode: runErrorCodeSchema.parse(row.errorCode),
     actionCount: counts.actionCount,
     decisionCount: counts.decisionCount,
     droppedItems: row.droppedItems,

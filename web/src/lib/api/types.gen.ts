@@ -8,43 +8,28 @@ export type CreateSessionBody = {
     userId: string;
 };
 
+export type ExtractionRunResponse = {
+    actionCount: number;
+    attempt: number;
+    createdAt: string;
+    decisionCount: number;
+    droppedItems: number;
+    errorCode: 'no_recorded_result' | 'simulated_failure' | 'invalid_output' | 'internal_error';
+    extractor: 'replay' | 'llm';
+    finishedAt: string | null;
+    id: string;
+    inputTokens: number | null;
+    outputTokens: number | null;
+    startedAt: string | null;
+    status: 'pending' | 'running' | 'done' | 'failed';
+};
+
 export type HealthResponse = {
     status: 'ok';
 };
 
-export type ItemDto = {
-    actionStatus: 'open' | 'done' | 'dropped';
-    dueDate: string | null;
-    dueText: string | null;
-    id: string;
-    lastEditedAt: string | null;
-    lastEditedBy: ItemEditorDto | null;
-    newerExtraction: boolean;
-    origin: 'machine' | 'human';
-    owner: ItemOwnerDto;
-    ownerIsDefault: boolean;
-    reviewState: 'proposed' | 'validated' | 'rejected';
-    sourceTurns: Array<number>;
-    text: string;
-    type: 'action' | 'decision';
-};
-
-export type ItemEditorDto = {
-    name: string;
-};
-
-export type ItemOwnerDto = {
-    id?: string;
-    kind: 'user' | 'external' | 'name';
-    name: string;
-};
-
-export type ItemsResponseBody = {
-    items: Array<ItemDto>;
-};
-
-export type LatestRunResponseBody = {
-    run: RunDto | null;
+export type LatestExtractionResponse = {
+    run: ExtractionRunResponse | null;
 };
 
 export type ListedMeetingResponse = {
@@ -81,6 +66,37 @@ export type MeetingExternalParticipantResponse = {
     title: string | null;
 };
 
+export type MeetingItemEditorResponse = {
+    name: string;
+};
+
+export type MeetingItemOwnerResponse = {
+    id?: string;
+    kind: 'user' | 'external' | 'name';
+    name: string;
+};
+
+export type MeetingItemResponse = {
+    actionStatus: 'open' | 'done' | 'dropped';
+    dueDate: string | null;
+    dueText: string | null;
+    id: string;
+    lastEditedAt: string | null;
+    lastEditedBy: MeetingItemEditorResponse | null;
+    newerExtraction: boolean;
+    origin: 'machine' | 'human';
+    owner: MeetingItemOwnerResponse;
+    ownerIsDefault: boolean;
+    reviewState: 'proposed' | 'validated' | 'rejected';
+    sourceTurns: Array<number>;
+    text: string;
+    type: 'action' | 'decision';
+};
+
+export type MeetingItemsResponse = {
+    items: Array<MeetingItemResponse>;
+};
+
 export type MeetingOwnerResponse = {
     id: string;
     name: string;
@@ -113,26 +129,6 @@ export type MetaResponse = {
     loadedAt: string | null;
 };
 
-export type RunDto = {
-    actionCount: number;
-    attempt: number;
-    createdAt: string;
-    decisionCount: number;
-    droppedItems: number;
-    errorCode: string | null;
-    extractor: 'replay' | 'llm';
-    finishedAt: string | null;
-    id: string;
-    inputTokens: number | null;
-    outputTokens: number | null;
-    startedAt: string | null;
-    status: 'pending' | 'running' | 'done' | 'failed';
-};
-
-export type RunResponseBody = {
-    run: RunDto;
-};
-
 export type SelectableUserResponse = {
     id: string;
     name: string;
@@ -157,6 +153,10 @@ export type SessionUserResponse = {
     organization: SessionOrganizationResponse;
     role: 'admin' | 'member';
     title: string | null;
+};
+
+export type StartExtractionResponse = {
+    run: ExtractionRunResponse;
 };
 
 export type TranscriptResponse = {
@@ -233,11 +233,11 @@ export type StartExtractionErrors = {
 };
 
 export type StartExtractionResponses = {
-    200: RunResponseBody;
-    202: RunResponseBody;
+    200: StartExtractionResponse;
+    202: StartExtractionResponse;
 };
 
-export type StartExtractionResponse = StartExtractionResponses[keyof StartExtractionResponses];
+export type StartExtractionResponse2 = StartExtractionResponses[keyof StartExtractionResponses];
 
 export type GetLatestExtractionData = {
     body?: never;
@@ -249,7 +249,7 @@ export type GetLatestExtractionData = {
 };
 
 export type GetLatestExtractionResponses = {
-    200: LatestRunResponseBody;
+    200: LatestExtractionResponse;
 };
 
 export type GetLatestExtractionResponse = GetLatestExtractionResponses[keyof GetLatestExtractionResponses];
@@ -264,7 +264,7 @@ export type ListMeetingItemsData = {
 };
 
 export type ListMeetingItemsResponses = {
-    200: ItemsResponseBody;
+    200: MeetingItemsResponse;
 };
 
 export type ListMeetingItemsResponse = ListMeetingItemsResponses[keyof ListMeetingItemsResponses];

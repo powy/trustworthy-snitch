@@ -14,7 +14,7 @@ import { requireMeetingMemberAccess } from '../../platform/meeting-access/requir
 import { itemResponseOf, type ItemResponse } from './item-response.js';
 import { listMeetingItemRows } from './items.repository.js';
 
-class ItemOwnerDto {
+class MeetingItemOwnerResponse {
   @ApiProperty({ enum: ['user', 'external', 'name'] })
   kind!: 'user' | 'external' | 'name';
 
@@ -26,12 +26,12 @@ class ItemOwnerDto {
   name!: string;
 }
 
-class ItemEditorDto {
+class MeetingItemEditorResponse {
   @ApiProperty()
   name!: string;
 }
 
-class ItemDto {
+class MeetingItemResponse {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string;
 
@@ -41,8 +41,8 @@ class ItemDto {
   @ApiProperty()
   text!: string;
 
-  @ApiProperty({ type: ItemOwnerDto })
-  owner!: ItemOwnerDto;
+  @ApiProperty({ type: MeetingItemOwnerResponse })
+  owner!: MeetingItemOwnerResponse;
 
   @ApiProperty()
   ownerIsDefault!: boolean;
@@ -68,16 +68,16 @@ class ItemDto {
   @ApiProperty({ type: [Number] })
   sourceTurns!: number[];
 
-  @ApiProperty({ type: ItemEditorDto, nullable: true })
-  lastEditedBy!: ItemEditorDto | null;
+  @ApiProperty({ type: MeetingItemEditorResponse, nullable: true })
+  lastEditedBy!: MeetingItemEditorResponse | null;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   lastEditedAt!: string | null;
 }
 
-class ItemsResponseBody {
-  @ApiProperty({ type: [ItemDto] })
-  items!: ItemDto[];
+class MeetingItemsResponse {
+  @ApiProperty({ type: [MeetingItemResponse] })
+  items!: MeetingItemResponse[];
 }
 
 @Controller('meetings/:meetingId/items')
@@ -90,7 +90,7 @@ export class ItemsController {
     summary: 'The actions and decisions of a meeting the user takes part in',
   })
   @ApiParam({ name: 'meetingId', type: String, format: 'uuid' })
-  @ApiOkResponse({ type: ItemsResponseBody })
+  @ApiOkResponse({ type: MeetingItemsResponse })
   async listMeetingItems(
     @CurrentUserParam() currentUser: CurrentUser,
     @Param('meetingId', MeetingIdPipe) meetingId: string,

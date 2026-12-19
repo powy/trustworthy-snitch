@@ -14,9 +14,8 @@ import {
   markRunFailed,
   markRunRunning,
   replaceMachineItems,
-  type RunErrorCode,
 } from './extraction.repository.js';
-import type { ExtractionRunRow } from './run-response.js';
+import type { ExtractionRunRow, RunErrorCode } from './run-response.js';
 
 // Only ids, statuses, codes and error names go to the log (EXT-R21).
 export type RunLogger = Readonly<{

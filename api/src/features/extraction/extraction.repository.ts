@@ -12,7 +12,7 @@ import {
   users,
 } from '../../db/schema.js';
 import type { PlannedItem } from './extracted-items.js';
-import type { ExtractionRunRow } from './run-response.js';
+import type { ExtractionRunRow, RunErrorCode } from './run-response.js';
 import type { MeetingPeople } from './owner-resolution.js';
 import { nextRunStatus, type RunStatus } from './run-status.js';
 
@@ -27,12 +27,6 @@ type DatabaseTransaction = Parameters<
 // A database or one of its transactions: the caller decides which one
 // (CONTRIBUTING rule 10: the transaction handle is passed as an argument).
 export type QueryHandle = Database | DatabaseTransaction;
-
-export type RunErrorCode =
-  | 'no_recorded_result'
-  | 'simulated_failure'
-  | 'invalid_output'
-  | 'internal_error';
 
 export type MeetingTurn = Readonly<{
   index: number;

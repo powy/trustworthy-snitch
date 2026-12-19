@@ -36,13 +36,15 @@ import {
 import { EXTRACTOR, PROMPT_VERSION, type Extractor } from './extractor.js';
 import { inputFingerprintOf } from './input-fingerprint.js';
 import {
+  RUN_ERROR_CODES,
   latestRunFactsOf,
   runResponseOf,
   type ExtractionRunRow,
+  type RunErrorCode,
   type RunResponse,
 } from './run-response.js';
 
-class RunDto {
+class ExtractionRunResponse {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string;
 
@@ -55,8 +57,8 @@ class RunDto {
   @ApiProperty({ enum: ['replay', 'llm'] })
   extractor!: 'replay' | 'llm';
 
-  @ApiProperty({ type: String, nullable: true })
-  errorCode!: string | null;
+  @ApiProperty({ enum: RUN_ERROR_CODES, nullable: true })
+  errorCode!: RunErrorCode | null;
 
   @ApiProperty({ type: Number })
   actionCount!: number;
@@ -83,14 +85,14 @@ class RunDto {
   finishedAt!: string | null;
 }
 
-class RunResponseBody {
-  @ApiProperty({ type: RunDto })
-  run!: RunDto;
+class StartExtractionResponse {
+  @ApiProperty({ type: ExtractionRunResponse })
+  run!: ExtractionRunResponse;
 }
 
-class LatestRunResponseBody {
-  @ApiProperty({ type: RunDto, nullable: true })
-  run!: RunDto | null;
+class LatestExtractionResponse {
+  @ApiProperty({ type: ExtractionRunResponse, nullable: true })
+  run!: ExtractionRunResponse | null;
 }
 
 type StartedRun = Readonly<{ run: ExtractionRunRow; isNew: boolean }>;
@@ -111,8 +113,8 @@ export class ExtractionController {
       'Starts the extraction of a meeting, or answers the run already done from the same inputs',
   })
   @ApiParam({ name: 'meetingId', type: String, format: 'uuid' })
-  @ApiAcceptedResponse({ type: RunResponseBody })
-  @ApiOkResponse({ type: RunResponseBody })
+  @ApiAcceptedResponse({ type: StartExtractionResponse })
+  @ApiOkResponse({ type: StartExtractionResponse })
   @ApiConflictResponse({ description: 'An extraction is already in progress' })
   async startExtraction(
     @CurrentUserParam() currentUser: CurrentUser,
@@ -135,7 +137,7 @@ export class ExtractionController {
     summary: 'The latest extraction run of a meeting, or null',
   })
   @ApiParam({ name: 'meetingId', type: String, format: 'uuid' })
-  @ApiOkResponse({ type: LatestRunResponseBody })
+  @ApiOkResponse({ type: LatestExtractionResponse })
   async getLatestExtraction(
     @CurrentUserParam() currentUser: CurrentUser,
     @Param('meetingId', MeetingIdPipe) meetingId: string,
