@@ -8,6 +8,7 @@ import {
   meetingShares,
   meetings,
   organizations,
+  transcriptTurns,
   users,
 } from '../../db/schema.js';
 import type { MeetingDetailRows } from './meeting-detail.js';
@@ -152,4 +153,30 @@ export async function findMeetingDetailRows(
     externalParticipants,
     shares,
   };
+}
+
+export type TranscriptTurn = Readonly<{
+  index: number;
+  speaker: string;
+  startSeconds: number;
+  endSeconds: number;
+  text: string;
+}>;
+
+// MEET-R8: the turns of a meeting the user was already granted, in order.
+export async function listTranscriptTurns(
+  db: Database,
+  meetingId: string,
+): Promise<readonly TranscriptTurn[]> {
+  return db
+    .select({
+      index: transcriptTurns.turnIndex,
+      speaker: transcriptTurns.speaker,
+      startSeconds: transcriptTurns.startSeconds,
+      endSeconds: transcriptTurns.endSeconds,
+      text: transcriptTurns.text,
+    })
+    .from(transcriptTurns)
+    .where(eq(transcriptTurns.meetingId, meetingId))
+    .orderBy(asc(transcriptTurns.turnIndex));
 }

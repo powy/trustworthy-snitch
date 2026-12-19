@@ -17,6 +17,8 @@ import { listedMeetingOf, type ListedMeeting } from './meeting-list.js';
 import {
   findMeetingDetailRows,
   listMeetingRowsVisibleTo,
+  listTranscriptTurns,
+  type TranscriptTurn,
 } from './meetings.repository.js';
 
 class ListedMeetingResponse {
@@ -92,6 +94,28 @@ class MeetingShareResponse {
 
   @ApiProperty()
   outsideOrganization!: boolean;
+}
+
+class TranscriptTurnResponse {
+  @ApiProperty({ type: Number })
+  index!: number;
+
+  @ApiProperty()
+  speaker!: string;
+
+  @ApiProperty({ type: Number })
+  startSeconds!: number;
+
+  @ApiProperty({ type: Number })
+  endSeconds!: number;
+
+  @ApiProperty()
+  text!: string;
+}
+
+class TranscriptResponse {
+  @ApiProperty({ type: [TranscriptTurnResponse] })
+  turns!: TranscriptTurnResponse[];
 }
 
 class MeetingDetailResponse {
@@ -178,5 +202,20 @@ export class MeetingsController {
       throw new ProblemError('not_found');
     }
     return meetingDetailOf(granted, rows);
+  }
+
+  @Get(':meetingId/transcript')
+  @ApiOperation({
+    operationId: 'getMeetingTranscript',
+    summary: 'The transcript of a meeting the current user may see',
+  })
+  @ApiParam({ name: 'meetingId', type: String, format: 'uuid' })
+  @ApiOkResponse({ type: TranscriptResponse })
+  async getMeetingTranscript(
+    @CurrentUserParam() currentUser: CurrentUser,
+    @Param('meetingId', MeetingIdPipe) meetingId: string,
+  ): Promise<{ turns: readonly TranscriptTurn[] }> {
+    await requireMeetingAccess(this.db, currentUser, meetingId);
+    return { turns: await listTranscriptTurns(this.db, meetingId) };
   }
 }

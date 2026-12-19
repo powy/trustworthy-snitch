@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateSessionData, CreateSessionResponses, DeleteSessionData, DeleteSessionResponses, GetHealthData, GetHealthResponses, GetMetaData, GetMetaResponses, GetSessionData, GetSessionResponses, ListMeetingsData, ListMeetingsResponses, ListUsersData, ListUsersResponses } from './types.gen';
+import type { CreateSessionData, CreateSessionResponses, DeleteSessionData, DeleteSessionResponses, GetHealthData, GetHealthResponses, GetMeetingData, GetMeetingResponses, GetMeetingTranscriptData, GetMeetingTranscriptResponses, GetMetaData, GetMetaResponses, GetSessionData, GetSessionResponses, ListMeetingsData, ListMeetingsResponses, ListUsersData, ListUsersResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -27,6 +27,16 @@ export const getHealth = <ThrowOnError extends boolean = false>(options?: Option
  * The meetings the current user may see, most recent first
  */
 export const listMeetings = <ThrowOnError extends boolean = false>(options?: Options<ListMeetingsData, ThrowOnError>): RequestResult<ListMeetingsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListMeetingsResponses, unknown, ThrowOnError>({ url: '/api/meetings', ...options });
+
+/**
+ * One meeting the current user may see
+ */
+export const getMeeting = <ThrowOnError extends boolean = false>(options: Options<GetMeetingData, ThrowOnError>): RequestResult<GetMeetingResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetMeetingResponses, unknown, ThrowOnError>({ url: '/api/meetings/{meetingId}', ...options });
+
+/**
+ * The transcript of a meeting the current user may see
+ */
+export const getMeetingTranscript = <ThrowOnError extends boolean = false>(options: Options<GetMeetingTranscriptData, ThrowOnError>): RequestResult<GetMeetingTranscriptResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetMeetingTranscriptResponses, unknown, ThrowOnError>({ url: '/api/meetings/{meetingId}/transcript', ...options });
 
 /**
  * The data source that was loaded
