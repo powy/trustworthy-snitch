@@ -15,6 +15,15 @@ export class InvalidRunTransitionError extends Error {
 // EXT-R5: pending + started -> running; running + succeeded -> done;
 // running + failed -> failed; pending + failed -> failed. Any other pair throws
 // InvalidRunTransitionError.
-export function nextRunStatus(_status: RunStatus, _event: RunEvent): RunStatus {
-  throw new Error('not implemented');
+export function nextRunStatus(status: RunStatus, event: RunEvent): RunStatus {
+  if (status === 'pending' && event === 'started') {
+    return 'running';
+  }
+  if (status === 'running' && event === 'succeeded') {
+    return 'done';
+  }
+  if ((status === 'running' || status === 'pending') && event === 'failed') {
+    return 'failed';
+  }
+  throw new InvalidRunTransitionError(status, event);
 }

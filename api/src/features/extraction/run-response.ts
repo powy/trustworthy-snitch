@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { extractionRuns } from '../../db/schema.js';
 
 export type ExtractionRunRow = typeof extractionRuns.$inferSelect;
@@ -19,11 +20,33 @@ export type RunResponse = Readonly<{
   finishedAt: string | null;
 }>;
 
+// The columns are plain text in the database: they are parsed, not trusted.
+const runStatusSchema = z.enum(['pending', 'running', 'done', 'failed']);
+const extractorNameSchema = z.enum(['replay', 'llm']);
+
+function isoOrNull(date: Date | null): string | null {
+  return date === null ? null : date.toISOString();
+}
+
 // The counts are the items whose extraction_run_id is the run: no column
 // stores them.
 export function runResponseOf(
-  _row: ExtractionRunRow,
-  _counts: Readonly<{ actionCount: number; decisionCount: number }>,
+  row: ExtractionRunRow,
+  counts: Readonly<{ actionCount: number; decisionCount: number }>,
 ): RunResponse {
-  throw new Error('not implemented');
+  return {
+    id: row.id,
+    status: runStatusSchema.parse(row.status),
+    attempt: row.attempt,
+    extractor: extractorNameSchema.parse(row.extractor),
+    errorCode: row.errorCode,
+    actionCount: counts.actionCount,
+    decisionCount: counts.decisionCount,
+    droppedItems: row.droppedItems,
+    inputTokens: row.inputTokens,
+    outputTokens: row.outputTokens,
+    createdAt: row.createdAt.toISOString(),
+    startedAt: isoOrNull(row.startedAt),
+    finishedAt: isoOrNull(row.finishedAt),
+  };
 }
