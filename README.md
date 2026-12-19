@@ -59,7 +59,8 @@ forwards `/api` to the API on port 3000.
 `pnpm reset` empties every table and loads the data again.
 
 The data comes from the `data/` folder when it holds `organizations.json`
-(with `users.json`), and from `sample-data/` otherwise. `data/` is never
+(with `users.json`, and `meetings.json` with the transcript files it names,
+when there are meetings), and from `sample-data/` otherwise. `data/` is never
 committed.
 
 ## Status
