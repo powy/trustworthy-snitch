@@ -23,6 +23,12 @@ It starts PostgreSQL, loads the data, then serves the API on
 `http://127.0.0.1:3000` and the web application on `http://127.0.0.1:5173`.
 `GET /api/meta` tells which data was loaded.
 
+The web application opens on a list of the loaded users, grouped by
+organization: choose one to use the application as that person, and use
+"Changer d'utilisateur" to choose another. There is no password yet: the
+chosen user is kept in a cookie. A banner says when the data shown is the
+invented sample.
+
 `docker compose down -v` stops the demo and removes the database volume, and
 with it the data loaded into it.
 
@@ -46,6 +52,9 @@ pnpm db:migrate
 pnpm seed
 pnpm dev
 ```
+
+`pnpm dev` serves the web application on `http://localhost:5173` and
+forwards `/api` to the API on port 3000.
 
 `pnpm reset` empties every table and loads the data again.
 
