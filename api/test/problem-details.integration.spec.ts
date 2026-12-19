@@ -13,7 +13,7 @@ class ProblemProbeController {
 
   @Get('problem')
   problem(): never {
-    throw new ProblemError('not_found', 404);
+    throw new ProblemError('not_found');
   }
 }
 

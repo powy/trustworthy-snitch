@@ -21,5 +21,5 @@ const app = await NestFactory.create<NestExpressApplication>(
   AppModule.forRoot(config),
   { bufferLogs: true },
 );
-configureApp(app, config);
+configureApp(app);
 await app.listen(config.apiPort);

@@ -12,9 +12,7 @@ function expectProblemShape(problem: ReturnType<typeof toProblemDetails>) {
 
 describe('toProblemDetails', () => {
   it('BASE-R13: toProblemDetails maps each kind of error to its code', () => {
-    const fromProblemError = toProblemDetails(
-      new ProblemError('not_found', 404),
-    );
+    const fromProblemError = toProblemDetails(new ProblemError('not_found'));
     expect(fromProblemError).toMatchObject({ code: 'not_found', status: 404 });
     expectProblemShape(fromProblemError);
 
@@ -43,7 +41,7 @@ describe('toProblemDetails', () => {
       address: z.object({ city: z.number() }),
     });
     const result = schema.safeParse({
-      name: 'Ada',
+      name: 'valid-name-r7',
       address: { city: 'submitted-value-hw52' },
     });
     if (result.success) {

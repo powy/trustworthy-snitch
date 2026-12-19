@@ -28,7 +28,7 @@ export async function createTestApp(
     controllers: testControllers,
   }).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>();
-  configureApp(app, config);
+  configureApp(app);
   await app.init();
   return app;
 }

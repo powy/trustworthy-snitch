@@ -1,5 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter } from '@nestjs/common';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
+import type { Logger } from 'nestjs-pino';
 import { toProblemDetails } from './problem-details.js';
 
 const INTERNAL_ERROR_STATUS = 500;
@@ -20,16 +21,17 @@ function describeFailure(exception: unknown): {
 }
 
 // The one place where an error leaves the API (BASE-R13). A 5xx is logged here
-// and nowhere else, with the request id that the request logger binds.
+// and nowhere else, through the application logger: the request logger is
+// absent when the error happens before it runs.
 @Catch()
 export class ProblemDetailsFilter implements ExceptionFilter {
+  constructor(private readonly logger: Logger) {}
+
   catch(exception: unknown, host: ArgumentsHost): void {
-    const http = host.switchToHttp();
-    const request = http.getRequest<Request>();
-    const response = http.getResponse<Response>();
+    const response = host.switchToHttp().getResponse<Response>();
     const problem = toProblemDetails(exception);
     if (problem.status >= INTERNAL_ERROR_STATUS) {
-      request.log.error(describeFailure(exception), 'request failed');
+      this.logger.error(describeFailure(exception), 'request failed');
     }
     response
       .status(problem.status)

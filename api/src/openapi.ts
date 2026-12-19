@@ -18,7 +18,7 @@ const app = await NestFactory.create<NestExpressApplication>(
   AppModule.forRoot(config),
   { logger: false },
 );
-configureApp(app, config);
+configureApp(app);
 await app.init();
 
 const openApiFile = new URL('../openapi.json', import.meta.url);
