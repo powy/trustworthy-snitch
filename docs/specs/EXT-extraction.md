@@ -169,7 +169,7 @@ The job engine keeps its own tables in its own schema.
 
 | PR | Behavior | Requirements | Safe on main | Branch | Number | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| EXT-P1 | The API: start a run, background execution, replay, validation, owner resolution, items written, the read routes, recorded results loaded | EXT-R1 to R19, R21 | usable alone | | | todo |
+| EXT-P1 | The API: start a run, background execution, replay, validation, owner resolution, items written, the read routes, recorded results loaded | EXT-R1 to R19, R21 | usable alone | feat/ext-p1 | | open |
 | EXT-P2 | The web application: start, states, polling, "nothing detected", failure and retry, the read-only list | EXT-R22 to R26 | usable alone | | | todo |
 | EXT-P3 | The two commands to run a model by hand and check its result | EXT-R20 | usable alone | | | todo |
 
