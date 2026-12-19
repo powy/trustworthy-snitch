@@ -26,3 +26,24 @@ export function meetingAccess(
   );
   return isParticipant || isShareRecipient ? 'member' : 'none';
 }
+
+export type MeetingAccessFacts = Readonly<{
+  meeting: MeetingAccessMeeting;
+  participants: readonly MeetingAccessPerson[];
+  shares: readonly MeetingAccessPerson[];
+}>;
+
+export type GrantedMeetingAccess = Readonly<{
+  access: 'member' | 'outside';
+  // participant when the user is a participant, else shared.
+  accessReason: 'participant' | 'shared';
+}>;
+
+// MEET-R5, MEET-R12: null when the meeting is unknown (facts is null) or when
+// meetingAccess answers 'none'. The access comes from meetingAccess only.
+export function grantedMeetingAccessOf(
+  _user: MeetingAccessUser,
+  _facts: MeetingAccessFacts | null,
+): GrantedMeetingAccess | null {
+  throw new Error('not implemented');
+}
