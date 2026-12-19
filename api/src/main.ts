@@ -19,6 +19,7 @@ function loadConfigOrExit(): Config {
 const config = loadConfigOrExit();
 const app = await NestFactory.create<NestExpressApplication>(
   AppModule.forRoot(config),
+  { bufferLogs: true },
 );
 configureApp(app, config);
 await app.listen(config.apiPort);
