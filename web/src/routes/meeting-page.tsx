@@ -1,5 +1,8 @@
 import { Link, useParams } from '@tanstack/react-router';
 import { ExtractionPanel } from '@/features/extraction/extraction-panel';
+import { extractionVersionOf } from '@/features/extraction/extraction-view';
+import { useLatestExtraction } from '@/features/extraction/queries';
+import { MeetingItemsList } from '@/features/items/meeting-items-list';
 import {
   formatDurationMinutes,
   formatMeetingDate,
@@ -88,7 +91,16 @@ export function MeetingPage() {
 
 // Member access only: the extraction routes answer 404 to outside access.
 function MemberExtraction({ meetingId }: { meetingId: string }) {
-  return <ExtractionPanel meetingId={meetingId} />;
+  const latestRun = useLatestExtraction(meetingId);
+  return (
+    <>
+      <ExtractionPanel meetingId={meetingId} />
+      <MeetingItemsList
+        meetingId={meetingId}
+        extractionVersion={extractionVersionOf(latestRun.data ?? null)}
+      />
+    </>
+  );
 }
 
 function Transcript({ meetingId }: { meetingId: string }) {
