@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "nest build",
-    "dev": "nest start --watch",
+    "dev": "nest start --watch --exec 'node --env-file-if-exists=../.env'",
     "start": "nest start",
     "start:prod": "node dist/main",
     "lint": "oxlint --type-aware src/ test/",
