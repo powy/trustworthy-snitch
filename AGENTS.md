@@ -6,16 +6,68 @@ The project's own standard for coding agents: commands, structure, rules.
 
 Trustworthy Snitch reads meeting transcripts and pulls out the actions and the decisions. Users review them, correct them, and share them with colleagues.
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before writing code. It holds the coding rules, the test levels, and the rules for branches, commits and pull requests.
+Before writing code, read:
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): the coding rules, the test levels, and the rules for branches, commits and pull requests.
+- [docs/specs/README.md](docs/specs/README.md): the features in the order they are built, and the rules shared by every spec. Each feature has its spec beside it.
+
+Stack: Node.js, NestJS, PostgreSQL with Drizzle, zod, pg-boss; React with Vite in `web/`. One pnpm workspace with two members, `api/` and `web/`. Versions are the latest stable ones, confirmed from the official documentation when installed, never taken from memory.
 
 ## Checks
 
 Not set yet. The first pull request that adds code writes the exact commands here, once they work. Never guess a command.
 
+| Level | Command |
+| --- | --- |
+| Format and lint | |
+| Typecheck | |
+| Unit tests | |
+| Unit tests of some files | |
+| Integration tests | |
+| End-to-end | |
+
 ## Structure
 
-Not set yet. Written with the first pull request that adds code.
+```
+api/src/
+  main.ts            assembly: pipes, error filter, security headers, OpenAPI page
+  core/              config, database, problem details, logging. No business table
+  platform/          current user, organizations, users, data loading
+  features/          one folder per feature: meetings, extraction, items, sharing
+  db/schema.ts       all tables
+api/drizzle/         generated SQL migrations, never edited by hand
+api/test/            setup, helpers, integration tests
+web/src/
+  routes/            pages; they compose features
+  features/          one folder per feature
+  components/ui/     shadcn/ui components
+  messages/fr.ts     every text of the interface
+  lib/api/           generated client, never edited by hand
+sample-data/         invented data, in the same file shape as real data
+e2e/                 browser journeys
+docs/specs/          one spec per feature
+```
 
 ## Project rules
 
-Not set yet. Written with the first pull request that adds code.
+1. A feature never imports another feature. Shared code goes in `platform/` or `core/`.
+2. Request bodies, params, query strings and `process.env` are parsed with zod once, at the boundary. `process.env` is read in `core/config` only.
+3. Business rules are pure functions with unit tests. Routes and database code do the I/O.
+4. Every table that belongs to an organization has `organization_id NOT NULL` and `UNIQUE (organization_id, id)`. References between such tables are composite foreign keys. The one exception is the recipient of a meeting share, who may belong to another organization.
+5. Access to a meeting, and to everything under it, is decided by the one `meetingAccess` function. No route decides access by itself. A refused access answers `404`. A new route that carries a meeting or an item identifier is added to the generic isolation test's list.
+6. A user outside a meeting's organization never receives its items. Every route that answers items is in the cross-organization test's list.
+7. The current user comes from the one guard. Identity and organization are never read from a request body, a parameter or a header.
+8. A transcript turn is never written after the data is loaded.
+9. The output of an extractor is untrusted data: it is validated against the output format before anything is stored, and it has no field for a status or a review state.
+10. The transaction handle is passed as an argument. No external call inside an open transaction.
+11. Errors leave the API as problem details with a stable `code`, written by the one exception filter.
+12. Transcript texts, prompts, item texts, meeting titles, names, emails, cookies and keys never appear in logs or error messages.
+13. The web application calls the API through the generated client only. After an API change, run the client generation and commit the result.
+14. Every text of the interface is in the French messages file, never in a component.
+15. Tests never assume generated identifiers. Integration tests use the real database. No test calls a model.
+16. The sample data is invented. Real data lives in the git-ignored `data/` folder: it is never committed, and never cited in code, tests, specs, commit messages or pull request text.
+17. Only `.env.example` is committed.
+
+## GitHub
+
+Pull requests are merged with a merge commit, never squashed or rebased. A pull request's base is the branch below it. Branches are deleted on merge.
