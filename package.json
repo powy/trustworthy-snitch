@@ -16,6 +16,8 @@
     "dev": "pnpm -r --parallel dev",
     "db:generate": "pnpm --filter api db:generate",
     "db:migrate": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/db-migrate.js",
+    "seed": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/seed.js",
+    "reset": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/reset.js",
     "generate:client": "pnpm --filter api openapi && pnpm --filter web generate:client"
   },
   "devDependencies": {
