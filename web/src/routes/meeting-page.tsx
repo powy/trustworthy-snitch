@@ -1,4 +1,5 @@
 import { Link, useParams } from '@tanstack/react-router';
+import { ExtractionPanel } from '@/features/extraction/extraction-panel';
 import {
   formatDurationMinutes,
   formatMeetingDate,
@@ -75,11 +76,19 @@ export function MeetingPage() {
               canRevoke={canRevokeShares}
             />
           ) : null}
+          {meeting.data.access === 'member' ? (
+            <MemberExtraction meetingId={meetingId} />
+          ) : null}
           <Transcript meetingId={meetingId} />
         </>
       ) : null}
     </section>
   );
+}
+
+// Member access only: the extraction routes answer 404 to outside access.
+function MemberExtraction({ meetingId }: { meetingId: string }) {
+  return <ExtractionPanel meetingId={meetingId} />;
 }
 
 function Transcript({ meetingId }: { meetingId: string }) {

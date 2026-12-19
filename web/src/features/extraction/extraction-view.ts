@@ -1,8 +1,11 @@
 // Relative imports: the browser journeys load this file without the "@/" alias.
+import { messages } from '../../messages/fr.ts';
 import type { ExtractionRunResponse } from '../../lib/api/types.gen.ts';
 
 // EXT-R23: how often the page reads the latest run again while it is pending or running.
 export const EXTRACTION_POLLING_INTERVAL_MS = 2000;
+
+type RunStatus = ExtractionRunResponse['status'];
 
 type ViewedRun = Readonly<
   Pick<
@@ -22,34 +25,53 @@ export type ExtractionView =
   | Readonly<{ kind: 'failed'; statusLabel: string; errorMessage: string }>;
 
 // EXT-R22, R24, R25. null = no run yet.
-export function extractionViewOf(_run: ViewedRun | null): ExtractionView {
-  throw new Error('not implemented');
+export function extractionViewOf(run: ViewedRun | null): ExtractionView {
+  if (run === null) {
+    return { kind: 'notStarted' };
+  }
+  const statusLabel = messages.extraction.status[run.status];
+  switch (run.status) {
+    case 'pending':
+    case 'running':
+      return { kind: 'inProgress', statusLabel };
+    case 'done':
+      return {
+        kind: 'done',
+        statusLabel,
+        isNothingDetected: run.actionCount + run.decisionCount === 0,
+      };
+    case 'failed':
+      return {
+        kind: 'failed',
+        statusLabel,
+        errorMessage: runErrorMessageOf(run.errorCode),
+      };
+  }
 }
 
 // EXT-R23: 2000 while pending or running; false otherwise (done, failed, null,
 // undefined = not loaded).
 export function extractionPollingIntervalOf(
-  _run:
-    Readonly<{ status: ExtractionRunResponse['status'] }> | null | undefined,
+  run: Readonly<{ status: RunStatus }> | null | undefined,
 ): number | false {
-  throw new Error('not implemented');
+  if (run?.status === 'pending' || run?.status === 'running') {
+    return EXTRACTION_POLLING_INTERVAL_MS;
+  }
+  return false;
 }
 
 // EXT-R25: one message per run error code; null (a failed run without a code,
 // never expected) gives the internal_error message.
 export function runErrorMessageOf(
-  _errorCode: ExtractionRunResponse['errorCode'],
+  errorCode: ExtractionRunResponse['errorCode'],
 ): string {
-  throw new Error('not implemented');
+  return messages.extraction.errors[errorCode ?? 'internal_error'];
 }
 
 // Changes whenever the latest run changes run or status: the items list is read
 // again with it (EXT-R23: the result without a reload).
 export function extractionVersionOf(
-  _run: Readonly<{
-    id: string;
-    status: ExtractionRunResponse['status'];
-  }> | null,
+  run: Readonly<{ id: string; status: RunStatus }> | null,
 ): string {
-  throw new Error('not implemented');
+  return run === null ? 'none' : `${run.id}:${run.status}`;
 }
