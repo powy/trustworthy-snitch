@@ -1,0 +1,89 @@
+{
+  "meeting_id": "meeting-moulin-qualite",
+  "turns": [
+    {
+      "speaker": "Lucien Delpierre",
+      "start": 0,
+      "end": 24,
+      "text": "Bonjour Éloïse. On fait la revue qualité de la ligne de farine : les résultats du mois, puis le dossier de l'audit client."
+    },
+    {
+      "speaker": "Éloïse Marchetti",
+      "start": 24,
+      "end": 52,
+      "text": "Bonjour Lucien. Commence par les résultats, j'ai vu un écart sur le taux d'humidité dans le tableau."
+    },
+    {
+      "speaker": "Lucien Delpierre",
+      "start": 52,
+      "end": 118,
+      "text": "Oui. Sur les lots de la deuxième semaine, l'humidité dépasse la tolérance de quatorze virgule cinq pour cent sur trois lots. Le capteur du silo quatre semble dériver."
+    },
+    {
+      "speaker": "Éloïse Marchetti",
+      "start": 118,
+      "end": 160,
+      "text": "Il faut le recalibrer, ou le remplacer. Est-ce qu'on a une idée du coût ?"
+    },
+    {
+      "speaker": "Lucien Delpierre",
+      "start": 160,
+      "end": 232,
+      "text": "Un recalibrage coûte quatre cents euros, un capteur neuf environ mille huit cents. Je propose de recalibrer d'abord, et de comparer avec un capteur portable pendant deux semaines."
+    },
+    {
+      "speaker": "Éloïse Marchetti",
+      "start": 232,
+      "end": 270,
+      "text": "Ça me va. Decision made: we recalibrate sensor four first, and we only replace it if the drift comes back."
+    },
+    {
+      "speaker": "Lucien Delpierre",
+      "start": 270,
+      "end": 330,
+      "text": "Parfait. I will book the technician for the recalibration this week, and I will send you the confirmation by Friday."
+    },
+    {
+      "speaker": "Éloïse Marchetti",
+      "start": 330,
+      "end": 395,
+      "text": "Très bien. Et pour les trois lots hors tolérance, ils sont déjà partis chez le client ?"
+    },
+    {
+      "speaker": "Lucien Delpierre",
+      "start": 395,
+      "end": 468,
+      "text": "Deux sont partis, un est encore en stock. Le lot en stock est bloqué. For the two lots already shipped, I still have to write the notice to the customer."
+    },
+    {
+      "speaker": "Éloïse Marchetti",
+      "start": 468,
+      "end": 520,
+      "text": "Je préfère qu'on prévienne le client nous-mêmes plutôt que de le laisser le découvrir à l'audit. Lucien, rédige la note, je la relis avant l'envoi."
+    },
+    {
+      "speaker": "Lucien Delpierre",
+      "start": 520,
+      "end": 575,
+      "text": "D'accord, la note sera prête mercredi prochain. Passons à l'audit : the customer wants the traceability records for the last six months."
+    },
+    {
+      "speaker": "Éloïse Marchetti",
+      "start": 575,
+      "end": 640,
+      "text": "Les relevés de traçabilité sont chez Noémie, côté production. Je lui demande de les rassembler, et je te les fais parvenir avant la fin du mois."
+    },
+    {
+      "speaker": "Lucien Delpierre",
+      "start": 640,
+      "end": 700,
+      "text": "Great. Last point: we agree that the audit date stays on the twenty-fifth of April, even if the sensor issue is not fully closed by then."
+    },
+    {
+      "speaker": "Éloïse Marchetti",
+      "start": 700,
+      "end": 745,
+      "text": "Oui, on maintient la date de l'audit. C'est noté. Merci Lucien, bonne journée."
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "meeting_id": "meeting-lumiere-entretien",
+  "turns": [
+    {
+      "speaker": "Basile Torrenti",
+      "start": 0,
+      "end": 18,
+      "text": "Salomé, merci d'être venue. C'est notre point de suivi de fin de trimestre. Comment te sens-tu en ce moment ?"
+    },
+    {
+      "speaker": "Salomé Vergnaud",
+      "start": 18,
+      "end": 62,
+      "text": "Plutôt bien, mais je dois dire que la charge est lourde depuis janvier. J'ai cinq études en parallèle et je n'arrive plus à relire mes calculs avec le recul nécessaire."
+    },
+    {
+      "speaker": "Basile Torrenti",
+      "start": 62,
+      "end": 104,
+      "text": "Je comprends. Qu'est-ce qui te pèserait le moins : qu'on décale une étude, ou qu'on te retire une tâche de relevé sur le terrain ?"
+    },
+    {
+      "speaker": "Salomé Vergnaud",
+      "start": 104,
+      "end": 160,
+      "text": "Les relevés me plaisent, c'est le rapport écrit qui prend du temps. Si quelqu'un pouvait relire mes rapports avant l'envoi, je gagnerais deux jours par étude."
+    },
+    {
+      "speaker": "Basile Torrenti",
+      "start": 160,
+      "end": 205,
+      "text": "On peut organiser ça. Je relirai tes rapports moi-même pendant le prochain mois, et on verra ensuite si on peut le confier à quelqu'un d'autre."
+    },
+    {
+      "speaker": "Salomé Vergnaud",
+      "start": 205,
+      "end": 262,
+      "text": "Merci. Autre chose : j'aimerais suivre la formation sur les logiciels de simulation de l'éclairage naturel. Elle dure trois jours, au printemps."
+    },
+    {
+      "speaker": "Basile Torrenti",
+      "start": 262,
+      "end": 318,
+      "text": "Je trouve l'idée excellente. Envoie-moi le programme et le prix, je le présente à la direction. Je te donne une réponse d'ici la fin du mois."
+    },
+    {
+      "speaker": "Salomé Vergnaud",
+      "start": 318,
+      "end": 372,
+      "text": "Je te l'envoie demain. Dernier sujet, plus délicat : je voudrais en savoir plus sur l'évolution vers un poste de cheffe de projet."
+    },
+    {
+      "speaker": "Basile Torrenti",
+      "start": 372,
+      "end": 450,
+      "text": "C'est une ambition légitime. Il faudrait d'abord que tu conduises une petite étude de bout en bout, avec le client. On en reparle quand l'étude de la halle sera avancée."
+    },
+    {
+      "speaker": "Salomé Vergnaud",
+      "start": 450,
+      "end": 490,
+      "text": "D'accord, c'est clair. Merci pour votre écoute, Basile."
+    },
+    {
+      "speaker": "Basile Torrenti",
+      "start": 490,
+      "end": 520,
+      "text": "Merci à toi. On se revoit dans trois mois, sauf si tu as besoin avant."
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "meeting_id": "meeting-moulin-point-rapide",
+  "turns": [
+    {
+      "speaker": "Éloïse Marchetti",
+      "start": 0,
+      "end": 8,
+      "text": "Bonjour Lucien, tu as bien dormi ?"
+    },
+    {
+      "speaker": "Lucien Delpierre",
+      "start": 8,
+      "end": 20,
+      "text": "Très bien merci, et toi ? Il fait un temps magnifique ce matin."
+    },
+    {
+      "speaker": "Éloïse Marchetti",
+      "start": 20,
+      "end": 41,
+      "text": "Oui, on dirait que le printemps arrive enfin. Tu as vu le match d'hier soir ?"
+    },
+    {
+      "speaker": "Lucien Delpierre",
+      "start": 41,
+      "end": 70,
+      "text": "Pas en entier, je me suis endormi à la mi-temps. Mon voisin m'a dit que la fin était incroyable."
+    },
+    {
+      "speaker": "Éloïse Marchetti",
+      "start": 70,
+      "end": 102,
+      "text": "Ah, dommage. Et le café, il est toujours aussi mauvais à la machine du couloir ?"
+    },
+    {
+      "speaker": "Lucien Delpierre",
+      "start": 102,
+      "end": 125,
+      "text": "Pire. Allez, je te laisse, bonne journée Éloïse."
+    },
+    {
+      "speaker": "Éloïse Marchetti",
+      "start": 125,
+      "end": 140,
+      "text": "Bonne journée, à tout à l'heure."
+    }
+  ]
+}
