@@ -4,23 +4,9 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import {
-  createSession,
-  deleteSession,
-  getSession,
-  getMeta,
-  listUsers,
-} from '@/lib/api';
+import { createSession, deleteSession, getSession, listUsers } from '@/lib/api';
 
 const UNAUTHORIZED = 401;
-
-export const metaQuery = queryOptions({
-  queryKey: ['meta'],
-  queryFn: async () => {
-    const { data } = await getMeta({ throwOnError: true });
-    return data;
-  },
-});
 
 export const usersQuery = queryOptions({
   queryKey: ['users'],
@@ -45,10 +31,6 @@ export const sessionQuery = queryOptions({
   },
 });
 
-export function useMeta() {
-  return useQuery(metaQuery);
-}
-
 export function useUsers() {
   return useQuery(usersQuery);
 }
@@ -57,14 +39,16 @@ export function useCurrentUser() {
   return useQuery(sessionQuery);
 }
 
-// Everything that depends on the current user is read again afterwards.
+// No data of the previous user may stay in the cache: reset, not invalidate.
 export function useChooseUser() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (userId: string) => {
       await createSession({ body: { userId }, throwOnError: true });
     },
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: () => queryClient.resetQueries(),
+    // The chosen user may be gone: read the list again.
+    onError: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
   });
 }
 
@@ -74,6 +58,7 @@ export function useEndSession() {
     mutationFn: async () => {
       await deleteSession({ throwOnError: true });
     },
-    onSuccess: () => queryClient.invalidateQueries(),
+    // No data of the previous user may stay in the cache.
+    onSuccess: () => queryClient.resetQueries(),
   });
 }

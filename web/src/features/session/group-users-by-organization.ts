@@ -11,18 +11,17 @@ export type OrganizationUsers = {
 export function groupUsersByOrganization(
   users: readonly SelectableUser[],
 ): OrganizationUsers[] {
-  return users.reduce<OrganizationUsers[]>((groups, user) => {
-    const known = groups.find(
-      (group) => group.organizationName === user.organizationName,
-    );
+  const usersByOrganization = new Map<string, SelectableUser[]>();
+  for (const user of users) {
+    const known = usersByOrganization.get(user.organizationName);
     if (known === undefined) {
-      return [
-        ...groups,
-        { organizationName: user.organizationName, users: [user] },
-      ];
+      usersByOrganization.set(user.organizationName, [user]);
+    } else {
+      known.push(user);
     }
-    return groups.map((group) =>
-      group === known ? { ...group, users: [...group.users, user] } : group,
-    );
-  }, []);
+  }
+  return Array.from(usersByOrganization, ([organizationName, groupUsers]) => ({
+    organizationName,
+    users: groupUsers,
+  }));
 }

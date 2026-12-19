@@ -25,6 +25,9 @@ export function CurrentUserBar({
       >
         {messages.currentUser.changeUser}
       </Button>
+      {endSession.isError ? (
+        <span role="alert">{messages.currentUser.changeUserError}</span>
+      ) : null}
     </div>
   );
 }

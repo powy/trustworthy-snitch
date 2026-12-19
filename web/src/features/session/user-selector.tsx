@@ -24,6 +24,10 @@ export function UserSelector() {
           {messages.userSelector.description}
         </p>
       </div>
+      {chooseUser.isError ? (
+        <p role="alert">{messages.userSelector.chooseError}</p>
+      ) : null}
+      {users.data.length === 0 ? <p>{messages.userSelector.empty}</p> : null}
       {groupUsersByOrganization(users.data).map((group) => (
         <div key={group.organizationName} className="space-y-3">
           <h2 className="text-lg font-medium">{group.organizationName}</h2>
@@ -35,9 +39,10 @@ export function UserSelector() {
                   disabled={chooseUser.isPending}
                   onClick={() => chooseUser.mutate(user.id)}
                 >
-                  {user.title === null
-                    ? user.name
-                    : `${user.name}, ${user.title}`}
+                  <span>{user.name}</span>
+                  {user.title === null ? null : (
+                    <span className="text-muted-foreground">{user.title}</span>
+                  )}
                 </Button>
               </li>
             ))}

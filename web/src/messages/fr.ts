@@ -4,6 +4,7 @@ export const messages = {
     name: 'Trustworthy Snitch',
   },
   dataSource: {
+    loadError: 'La source des données n’a pas pu être lue.',
     sampleBanner:
       'Données d’exemple : les organisations, les personnes et les réunions affichées sont inventées.',
   },
@@ -12,9 +13,11 @@ export const messages = {
     description:
       'Choisissez la personne au nom de laquelle vous utilisez l’application.',
     chooseError: 'Ce choix n’a pas abouti. Rechargez la liste et réessayez.',
+    empty: 'Aucun utilisateur n’est chargé.',
   },
   currentUser: {
     changeUser: 'Changer d’utilisateur',
+    changeUserError: 'Le changement d’utilisateur a échoué. Réessayez.',
   },
   home: {
     title: 'Accueil',
