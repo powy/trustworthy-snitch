@@ -147,6 +147,17 @@ export async function markRunningRunsFailed(db: QueryHandle): Promise<void> {
     .where(eq(extractionRuns.status, 'running'));
 }
 
+export async function listPendingRunIds(
+  db: QueryHandle,
+): Promise<readonly string[]> {
+  const rows = await db
+    .select({ id: extractionRuns.id })
+    .from(extractionRuns)
+    .where(eq(extractionRuns.status, 'pending'))
+    .orderBy(asc(extractionRuns.createdAt), asc(extractionRuns.id));
+  return rows.map((row) => row.id);
+}
+
 export async function countRunItems(
   db: QueryHandle,
   runId: string,
