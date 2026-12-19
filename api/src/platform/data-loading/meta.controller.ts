@@ -2,6 +2,7 @@ import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiProperty } from '@nestjs/swagger';
 import { DATABASE } from '../../core/database/database.module.js';
 import type { Database } from '../../core/database/database.js';
+import { PublicRoute } from '../current-user/public-route.decorator.js';
 import type { DataSourceKind } from './data-files.js';
 import { readLoadedSource } from './load-data.js';
 
@@ -22,6 +23,7 @@ class MetaResponse {
   loadedAt!: string | null;
 }
 
+@PublicRoute()
 @Controller('meta')
 export class MetaController {
   constructor(@Inject(DATABASE) private readonly db: Database) {}

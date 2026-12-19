@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export const USER_COOKIE_NAME = 'snitch_user';
 
 export type CurrentUser = Readonly<{
@@ -15,14 +17,21 @@ export type UserCookieOptions = Readonly<{
   path: '/';
 }>;
 
-// The value when it is a UUID string, null for anything else.
-export function parseUserIdCookie(_cookieValue: unknown): string | null {
-  throw new Error('not implemented');
+const userIdSchema = z.uuid();
+
+// The value when it is a UUID string, null for anything else (BASE-R12).
+export function parseUserIdCookie(cookieValue: unknown): string | null {
+  const parsed = userIdSchema.safeParse(cookieValue);
+  return parsed.success ? parsed.data : null;
 }
 
-// Secure only when the request came over HTTPS.
-export function userCookieOptions(
-  _isSecureRequest: boolean,
-): UserCookieOptions {
-  throw new Error('not implemented');
+// Secure only when the request came over HTTPS (BASE-R9). The same options
+// clear the cookie.
+export function userCookieOptions(isSecureRequest: boolean): UserCookieOptions {
+  return {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isSecureRequest,
+    path: '/',
+  };
 }

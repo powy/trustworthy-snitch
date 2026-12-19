@@ -30,8 +30,8 @@ export class ProblemError extends Error {
 const PROBLEM_TITLES: Readonly<Record<ProblemCode, string>> = {
   invalid_request: 'The request is invalid',
   not_found: 'The resource was not found',
-  no_current_user: 'The server could not process the request',
-  user_not_found: 'The server could not process the request',
+  no_current_user: 'No user is chosen',
+  user_not_found: 'The user was not found',
   internal_error: 'The server could not process the request',
 };
 
@@ -39,9 +39,8 @@ const PROBLEM_TITLES: Readonly<Record<ProblemCode, string>> = {
 const PROBLEM_STATUSES: Readonly<Record<ProblemCode, number>> = {
   invalid_request: 400,
   not_found: 404,
-  // Placeholders until the coder maps them (401 and 404).
-  no_current_user: 500,
-  user_not_found: 500,
+  no_current_user: 401,
+  user_not_found: 404,
   internal_error: 500,
 };
 
