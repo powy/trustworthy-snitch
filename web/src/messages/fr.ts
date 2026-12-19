@@ -44,6 +44,37 @@ export const messages = {
       `Retirer le partage avec ${name} ? Cette personne n’aura plus accès à la réunion.`,
     revokeShareError: 'Le retrait du partage a échoué. Réessayez.',
   },
+  extraction: {
+    title: 'Extraction des actions et des décisions',
+    start: 'Lancer l’extraction',
+    retry: 'Relancer',
+    notStarted: 'Aucune extraction n’a encore été lancée pour cette réunion.',
+    status: {
+      pending: 'Extraction en attente',
+      running: 'Extraction en cours',
+      done: 'Extraction terminée',
+      failed: 'Extraction en échec',
+    },
+    nothingDetected: 'Aucune action ni décision détectée',
+    errors: {
+      no_recorded_result:
+        'Aucun résultat enregistré n’existe pour cette réunion.',
+      simulated_failure: 'L’extraction a échoué (échec simulé). Relancez-la.',
+      invalid_output:
+        'Le résultat de l’extraction n’était pas valide : aucun élément n’a été enregistré.',
+      internal_error: 'Une erreur interne a interrompu l’extraction.',
+    },
+    startError: 'Le lancement de l’extraction a échoué. Réessayez.',
+  },
+  items: {
+    actions: 'Actions',
+    decisions: 'Décisions',
+    noActions: 'Aucune action.',
+    noDecisions: 'Aucune décision.',
+    owner: 'Responsable :',
+    dueDate: 'Échéance :',
+    noDueDate: 'Sans échéance',
+  },
   notFound: {
     title: 'Page introuvable',
     backHome: 'Retour à l’accueil',
