@@ -1,7 +1,7 @@
 #!/bin/sh
 # Full check of a fresh checkout: install, format, lint, typecheck, build, unit
-# tests, integration tests against a PostgreSQL started here, and the client
-# generation check. Run it from anywhere: `sh scripts/full-check.sh`.
+# tests, integration tests against a PostgreSQL started here, the client
+# generation check and the migrations check. Run it from anywhere: `sh scripts/full-check.sh`.
 #
 # Exit codes: 0 everything passed, 75 the environment failed (Docker, network)
 # and not the code, 1 a check failed.
@@ -171,6 +171,24 @@ if run_logged client-generation pnpm generate:client; then
   fi
 else
   record client-generation fail
+  is_check_failed=true
+fi
+
+# 5. The committed migrations match the schema.
+echo
+echo "== migrations check =="
+if run_logged migrations pnpm db:generate; then
+  stale_migrations=$(git status --porcelain -- api/drizzle)
+  if [ -z "$stale_migrations" ]; then
+    record migrations pass
+  else
+    echo "the schema differs from the committed migrations:"
+    echo "$stale_migrations"
+    record migrations fail
+    is_check_failed=true
+  fi
+else
+  record migrations fail
   is_check_failed=true
 fi
 
