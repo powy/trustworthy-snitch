@@ -132,7 +132,7 @@ None added.
 | --- | --- | --- | --- | --- | --- | --- |
 | MEET-P1 | Meetings are loaded; a user lists their meetings; the access function and its unit tests | MEET-R1 to R4, R12 | usable alone | feat/meet-p1 | | open |
 | MEET-P2 | A user opens a meeting and reads its transcript; the cross-organization view; the generic isolation test | MEET-R5 to R11, R14, R15, R17 | usable alone | feat/meet-p2 | | open |
-| MEET-P3 | The "shared outside the organization" mark, and the owner revokes a share | MEET-R13, R16 | usable alone | | | todo |
+| MEET-P3 | The "shared outside the organization" mark, and the owner revokes a share | MEET-R13, R16 | usable alone | feat/meet-p3 | | open |
 
 ### Why this cut
 
@@ -147,3 +147,28 @@ P1 puts the access rule in place before any route returns a transcript, so no ro
 | MEET-R15 to R17 | e2e | One journey, extended |
 
 ## Closing
+
+Delivered in three PRs (MEET-P1 to P3). Every requirement MEET-R1 to R17 is delivered, and each has at least one test whose name starts with its ID.
+
+Where the tests are, since the test plan above was written before the PRs:
+
+- MEET-R1 and R2: unit tests of the meeting files and the sample data in `api/src/platform/data-loading/`, and `api/test/meetings-loading.integration.spec.ts`.
+- MEET-R3 and R4: `api/test/meetings-list.integration.spec.ts` and the unit test of `meeting-list.ts`.
+- MEET-R5 to R8: `api/test/meeting-open.integration.spec.ts`, with unit tests of the meeting identifier and of `meeting-detail.ts`.
+- MEET-R9 to R11 and R14: the generic isolation test `api/test/meeting-isolation.integration.spec.ts` (its list `MEETING_ROUTES`), and for R14 a unit test that only the data loading writes transcript turns.
+- MEET-R12: the unit tests of `meetingAccess` and `grantedMeetingAccessOf` in `api/src/platform/meeting-access/`.
+- MEET-R13: `api/test/meeting-share-revocation.integration.spec.ts`, with unit tests of the ownership rule, the recipient identifier and the `not_meeting_owner` problem.
+- MEET-R15 to R17: the browser journeys of `e2e/meetings.spec.ts` (the list, a meeting and its transcript, the cross-organization notice; then the mark, the revoke control and a revocation), and the web unit tests of the formatting, the access label and the revoke control's rule.
+
+Choices made while building, the spec leaving them open:
+
+- Access to one meeting is checked by `requireMeetingAccess` in `api/src/platform/meeting-access/`, which every route carrying a meeting identifier calls first. A meeting or share identifier that is not a UUID answers `404 not_found`, like an unknown one.
+- `DELETE /api/meetings/:meetingId/shares/:userId` checks, in order, access (`404`), ownership (`403 not_meeting_owner`, for any user with access who is not the owner, `member` or `outside`), then the share's existence (`404`). A revocation takes effect on the next request: access is read from the database on each request.
+- In the web application, the meetings page is `/` and a meeting opens at `/meetings/:meetingId`. The owner has a revoke control on every share, not only on shares outside the organization, and confirms before revoking. Dates are shown in the browser's time zone.
+
+Left for later:
+
+- A request already past its access check when a share is revoked may still answer: the check and the read are separate statements.
+- An index on `meeting_external_participants (meeting_id)`; the detail route's eight sequential queries.
+- The isolation test's coverage check matches `{meetingId}`; it must also match item identifiers once the ITEM spec adds them.
+- The web failure message of a revocation and the "introuvable" text of a transcript answered with 404 have no automated test: the web unit tests cover pure functions only.
