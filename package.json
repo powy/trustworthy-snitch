@@ -14,6 +14,8 @@
     "test:integration": "pnpm --filter api test:integration",
     "build": "pnpm -r build",
     "dev": "pnpm -r --parallel dev",
+    "db:generate": "pnpm --filter api db:generate",
+    "db:migrate": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/db-migrate.js",
     "generate:client": "pnpm --filter api openapi && pnpm --filter web generate:client"
   },
   "devDependencies": {
