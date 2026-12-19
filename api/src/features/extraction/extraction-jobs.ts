@@ -87,7 +87,7 @@ export class ExtractionJobs implements OnApplicationBootstrap, OnModuleDestroy {
     } catch (error) {
       const errorName = error instanceof Error ? error.name : 'unknown';
       this.logger.error(
-        `extraction run ${runId} was not executed (${errorName})`,
+        `extraction run ${runId} stopped on an unexpected error (${errorName})`,
       );
     }
   }
