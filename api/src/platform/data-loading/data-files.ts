@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { MeetingRecord } from './meeting-files.js';
 
 export type DataSourceKind = 'sample' | 'data';
 
@@ -17,9 +18,16 @@ export type UserRecord = Readonly<{
   role: 'admin' | 'member';
 }>;
 
+export type {
+  ExternalParticipantRecord,
+  MeetingRecord,
+  TranscriptTurnRecord,
+} from './meeting-files.js';
+
 export type DataSet = Readonly<{
   organizations: readonly OrganizationRecord[];
   users: readonly UserRecord[];
+  meetings: readonly MeetingRecord[];
 }>;
 
 // Names the file and the field, never a value of the file.
@@ -146,7 +154,11 @@ function refuseDuplicates(
 export function parseDataFiles(files: {
   organizationsJson: string;
   usersJson: string;
+  meetingsJson?: string;
 }): DataSet {
+  if (files.meetingsJson !== undefined) {
+    throw new Error('not implemented');
+  }
   const organizations = parseFile(
     ORGANIZATIONS_FILE,
     files.organizationsJson,
@@ -197,5 +209,6 @@ export function parseDataFiles(files: {
       title: user.title,
       role: user.role,
     })),
+    meetings: [],
   };
 }
