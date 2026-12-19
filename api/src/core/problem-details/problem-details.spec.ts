@@ -40,11 +40,11 @@ describe('toProblemDetails', () => {
   it('BASE-R14: toProblemDetails turns an invalid request into 400 invalid_request listing the paths', () => {
     const schema = z.object({
       name: z.string(),
-      address: z.object({ city: z.string() }),
+      address: z.object({ city: z.number() }),
     });
     const result = schema.safeParse({
-      name: 'submitted-value-hw52',
-      address: { city: 42 },
+      name: 'Ada',
+      address: { city: 'submitted-value-hw52' },
     });
     if (result.success) {
       throw new Error('the schema should have rejected the input');
