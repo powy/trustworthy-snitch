@@ -19,9 +19,19 @@ export function serveOpenApiPage(
   app: INestApplication,
   document: OpenAPIObject,
 ): void {
-  SwaggerModule.setup(OPENAPI_PAGE_PATH, app, document, {
-    useGlobalPrefix: true,
-  });
+  // Outside the /api prefix, so the rules of the API routes do not apply to it.
+  SwaggerModule.setup(OPENAPI_PAGE_PATH, app, document);
+}
+
+// By code point, never by locale: the same bytes on every machine.
+function compareCodePoints(first: string, second: string): number {
+  if (first < second) {
+    return -1;
+  }
+  if (first > second) {
+    return 1;
+  }
+  return 0;
 }
 
 function sortKeysDeep(value: unknown): unknown {
@@ -31,7 +41,9 @@ function sortKeysDeep(value: unknown): unknown {
   if (typeof value === 'object' && value !== null) {
     return Object.fromEntries(
       Object.entries(value)
-        .sort(([firstKey], [secondKey]) => firstKey.localeCompare(secondKey))
+        .sort(([firstKey], [secondKey]) =>
+          compareCodePoints(firstKey, secondKey),
+        )
         .map(([key, entry]) => [key, sortKeysDeep(entry)]),
     );
   }
