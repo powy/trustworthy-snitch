@@ -1,0 +1,2 @@
+CREATE INDEX "item_sources_meeting_id_item_id_index" ON "item_sources" USING btree ("meeting_id","item_id");--> statement-breakpoint
+CREATE INDEX "items_organization_id_extraction_run_id_index" ON "items" USING btree ("organization_id","extraction_run_id");

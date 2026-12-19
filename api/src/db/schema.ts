@@ -391,6 +391,11 @@ export const items = pgTable(
       name: 'items_last_edited_by_fk',
     }),
     index('items_meeting_id_index').on(table.meetingId),
+    // The count of a run's items, and the composite foreign key to the run.
+    index('items_organization_id_extraction_run_id_index').on(
+      table.organizationId,
+      table.extractionRunId,
+    ),
   ],
 );
 
@@ -415,5 +420,10 @@ export const itemSources = pgTable(
       foreignColumns: [transcriptTurns.meetingId, transcriptTurns.turnIndex],
       name: 'item_sources_turn_fk',
     }),
+    // The sources of a meeting's items, and the composite foreign key.
+    index('item_sources_meeting_id_item_id_index').on(
+      table.meetingId,
+      table.itemId,
+    ),
   ],
 );
