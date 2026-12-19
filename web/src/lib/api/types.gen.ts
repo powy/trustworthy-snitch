@@ -12,6 +12,41 @@ export type HealthResponse = {
     status: 'ok';
 };
 
+export type ItemDto = {
+    actionStatus: 'open' | 'done' | 'dropped';
+    dueDate: string | null;
+    dueText: string | null;
+    id: string;
+    lastEditedAt: string | null;
+    lastEditedBy: ItemEditorDto | null;
+    newerExtraction: boolean;
+    origin: 'machine' | 'human';
+    owner: ItemOwnerDto;
+    ownerIsDefault: boolean;
+    reviewState: 'proposed' | 'validated' | 'rejected';
+    sourceTurns: Array<number>;
+    text: string;
+    type: 'action' | 'decision';
+};
+
+export type ItemEditorDto = {
+    name: string;
+};
+
+export type ItemOwnerDto = {
+    id?: string;
+    kind: 'user' | 'external' | 'name';
+    name: string;
+};
+
+export type ItemsResponseBody = {
+    items: Array<ItemDto>;
+};
+
+export type LatestRunResponseBody = {
+    run: RunDto | null;
+};
+
 export type ListedMeetingResponse = {
     access: 'member' | 'outside';
     accessReason: 'participant' | 'shared';
@@ -76,6 +111,26 @@ export type MetaResponse = {
      * When the data was loaded, null when nothing was.
      */
     loadedAt: string | null;
+};
+
+export type RunDto = {
+    actionCount: number;
+    attempt: number;
+    createdAt: string;
+    decisionCount: number;
+    droppedItems: number;
+    errorCode: string | null;
+    extractor: 'replay' | 'llm';
+    finishedAt: string | null;
+    id: string;
+    inputTokens: number | null;
+    outputTokens: number | null;
+    startedAt: string | null;
+    status: 'pending' | 'running' | 'done' | 'failed';
+};
+
+export type RunResponseBody = {
+    run: RunDto;
 };
 
 export type SelectableUserResponse = {
@@ -160,6 +215,59 @@ export type GetMeetingResponses = {
 };
 
 export type GetMeetingResponse = GetMeetingResponses[keyof GetMeetingResponses];
+
+export type StartExtractionData = {
+    body?: never;
+    path: {
+        meetingId: string;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/extractions';
+};
+
+export type StartExtractionErrors = {
+    /**
+     * An extraction is already in progress
+     */
+    409: unknown;
+};
+
+export type StartExtractionResponses = {
+    200: RunResponseBody;
+    202: RunResponseBody;
+};
+
+export type StartExtractionResponse = StartExtractionResponses[keyof StartExtractionResponses];
+
+export type GetLatestExtractionData = {
+    body?: never;
+    path: {
+        meetingId: string;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/extractions/latest';
+};
+
+export type GetLatestExtractionResponses = {
+    200: LatestRunResponseBody;
+};
+
+export type GetLatestExtractionResponse = GetLatestExtractionResponses[keyof GetLatestExtractionResponses];
+
+export type ListMeetingItemsData = {
+    body?: never;
+    path: {
+        meetingId: string;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/items';
+};
+
+export type ListMeetingItemsResponses = {
+    200: ItemsResponseBody;
+};
+
+export type ListMeetingItemsResponse = ListMeetingItemsResponses[keyof ListMeetingItemsResponses];
 
 export type RevokeMeetingShareData = {
     body?: never;

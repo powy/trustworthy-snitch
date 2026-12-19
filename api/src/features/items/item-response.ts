@@ -47,6 +47,43 @@ export type ItemResponse = Readonly<{
 
 // EXT-R18. The owner id is present for the kinds user and external, and the
 // key is absent for the kind name.
-export function itemResponseOf(_row: ItemRow): ItemResponse {
-  throw new Error('not implemented');
+function ownerResponseOf(row: ItemRow): ItemOwnerResponse {
+  if (row.ownerUserId !== null && row.ownerUserName !== null) {
+    return { kind: 'user', id: row.ownerUserId, name: row.ownerUserName };
+  }
+  if (
+    row.ownerExternalParticipantId !== null &&
+    row.ownerExternalParticipantName !== null
+  ) {
+    return {
+      kind: 'external',
+      id: row.ownerExternalParticipantId,
+      name: row.ownerExternalParticipantName,
+    };
+  }
+  if (row.ownerName !== null) {
+    return { kind: 'name', name: row.ownerName };
+  }
+  throw new Error('An item has no owner.');
+}
+
+export function itemResponseOf(row: ItemRow): ItemResponse {
+  return {
+    id: row.id,
+    type: row.type,
+    text: row.text,
+    owner: ownerResponseOf(row),
+    ownerIsDefault: row.ownerIsDefault,
+    dueText: row.dueText,
+    dueDate: row.dueDate,
+    actionStatus: row.actionStatus,
+    reviewState: row.reviewState,
+    origin: row.origin,
+    newerExtraction: row.newerExtraction,
+    sourceTurns: [...row.sourceTurns],
+    lastEditedBy:
+      row.lastEditedByName === null ? null : { name: row.lastEditedByName },
+    lastEditedAt:
+      row.lastEditedAt === null ? null : row.lastEditedAt.toISOString(),
+  };
 }
