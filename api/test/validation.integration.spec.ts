@@ -3,12 +3,17 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../src/core/validation/zod-validation.pipe.js';
+import { PublicRoute } from '../src/platform/current-user/public-route.decorator.js';
 import { createTestApp } from './helpers/create-test-app.js';
 
 const bodySchema = z.object({ name: z.string(), count: z.number() });
 const querySchema = z.object({ page: z.coerce.number().int().min(1) });
 const paramSchema = z.object({ id: z.uuid() });
 
+// Test-only controller, marked public so that its requests reach the pipe and
+// the handler: these tests are about validation, not access. Feature code must
+// not copy the mark (BASE-R12: every route needs a current user by default).
+@PublicRoute()
 @Controller('test-validation')
 class ValidationProbeController {
   @Post('body')

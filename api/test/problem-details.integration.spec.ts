@@ -2,8 +2,13 @@ import { Controller, Get } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { ProblemError } from '../src/core/problem-details/problem-details.js';
+import { PublicRoute } from '../src/platform/current-user/public-route.decorator.js';
 import { createTestApp } from './helpers/create-test-app.js';
 
+// Test-only controller, marked public so that its requests reach the handler:
+// these tests are about the error format, not access. Feature code must not
+// copy the mark (BASE-R12: every route needs a current user by default).
+@PublicRoute()
 @Controller('test-problems')
 class ProblemProbeController {
   @Get('unexpected')
