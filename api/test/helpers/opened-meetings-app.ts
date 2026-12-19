@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import type { Config } from '../../src/core/config/config.js';
+import type { Database } from '../../src/core/database/database.js';
 import { meetings } from '../../src/db/schema.js';
 import { seedDatabase } from '../../src/platform/data-loading/load-data.js';
 import { createTestApp } from './create-test-app.js';
@@ -21,6 +22,8 @@ export type MeetingsAppOptions = Readonly<{
   // Recorded results by file name inside the extractions/ folder.
   recordedResults?: Readonly<Record<string, unknown>>;
   configOverrides?: Partial<Config>;
+  // Runs on the seeded database, before the application starts.
+  beforeStart?: (db: Database) => Promise<void>;
 }>;
 
 export async function writeRecordedResults(
@@ -50,6 +53,7 @@ export async function startMeetingsApp(
     await writeRecordedResults(directory, options.recordedResults);
   }
   await seedDatabase(database.db, directory);
+  await options.beforeStart?.(database.db);
   const app: NestExpressApplication = await createTestApp([], {
     ...options.configOverrides,
     databaseUrl: database.url,

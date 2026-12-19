@@ -1,5 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import request from 'supertest';
+import type { Database } from '../../src/core/database/database.js';
 import { z } from 'zod';
 import {
   meetingEntry,
@@ -331,9 +332,13 @@ export async function startRun(
 
 // Loads the invented meetings and their recorded results, then starts the
 // application with the replay extractor waiting replayDelayMs (50 by default).
+// beforeStart may change the seeded database before the application starts.
 export async function startExtractionApp(
   resources: ReturnType<typeof createTestResources>,
-  options: Readonly<{ replayDelayMs?: number }> = {},
+  options: Readonly<{
+    replayDelayMs?: number;
+    beforeStart?: (db: Database) => Promise<void>;
+  }> = {},
 ) {
   return startMeetingsApp(resources, {
     contents: extractionMeetingsContents,
@@ -342,5 +347,6 @@ export async function startExtractionApp(
       options.replayDelayMs === undefined
         ? {}
         : { replayDelayMs: options.replayDelayMs },
+    beforeStart: options.beforeStart,
   });
 }

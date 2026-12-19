@@ -4,6 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
   extractionRuns,
   itemSources,
+  meetings,
   items,
   meetingExternalParticipants,
   recordedExtractions,
@@ -27,6 +28,7 @@ import {
   waitForRunToFinish,
   type ItemBody,
 } from './helpers/extraction-data.js';
+import { userIdOfSourceId } from './helpers/session-fixtures.js';
 import { createTestResources } from './helpers/test-resources.js';
 
 describe('the extraction API', () => {
@@ -527,6 +529,99 @@ describe('the extraction API', () => {
         .map((source) => source.turnIndex)
         .sort((first, second) => first - second),
     ).toEqual([1, 2]);
+  });
+
+  it('EXT-R5: a pending run left without a job (process stopped before the job was sent) is executed when the API starts', async () => {
+    let leftRunId = '';
+    const started = await startExtractionApp(resources, {
+      beforeStart: async (db) => {
+        const [meeting] = await db
+          .select()
+          .from(meetings)
+          .where(eq(meetings.sourceId, EXTRACT_MEETING));
+        if (meeting === undefined) {
+          throw new Error('the extract meeting was not loaded');
+        }
+        const [leftRun] = await db
+          .insert(extractionRuns)
+          .values({
+            organizationId: meeting.organizationId,
+            meetingId: meeting.id,
+            status: 'pending',
+            attempt: 1,
+            extractor: 'replay',
+            model: null,
+            promptVersion: 'left-without-a-job',
+            inputFingerprint: 'left-without-a-job',
+            requestedBy: await userIdOfSourceId(db, 'user-test-g3'),
+          })
+          .returning();
+        if (leftRun === undefined) {
+          throw new Error('the pending run was not inserted');
+        }
+        leftRunId = leftRun.id;
+      },
+    });
+    app = started.app;
+    const participant = await started.agentOf('user-test-g3');
+
+    const finished = await waitForRunToFinish(
+      participant,
+      started.meetingIdOf(EXTRACT_MEETING),
+    );
+
+    expect(finished.id).toBe(leftRunId);
+    expect(finished).toMatchObject({
+      status: 'done',
+      actionCount: 4,
+      decisionCount: 1,
+    });
+    expect(await itemRowsOf(started, EXTRACT_MEETING)).toHaveLength(5);
+  }, 20_000);
+
+  it('EXT-R16: an item a human created is kept even when touched_by_human is false', async () => {
+    const started = await start();
+    const db = started.database.db;
+    const participant = await started.agentOf('user-test-g3');
+    const meetingId = started.meetingIdOf(EXTRACT_MEETING);
+    expect((await startRun(participant, meetingId)).status).toBe(202);
+    const firstRun = await waitForRunToFinish(participant, meetingId);
+    expect(firstRun.status).toBe('done');
+    const [anyItem] = await itemRowsOf(started, EXTRACT_MEETING);
+    if (anyItem === undefined) {
+      throw new Error('the first run wrote no item');
+    }
+    const [humanItem] = await db
+      .insert(items)
+      .values({
+        organizationId: anyItem.organizationId,
+        meetingId,
+        type: 'decision',
+        text: 'Décision ajoutée à la main',
+        ownerName: 'Personne Test',
+        reviewState: 'proposed',
+        origin: 'human',
+        touchedByHuman: false,
+      })
+      .returning();
+    if (humanItem === undefined) {
+      throw new Error('the human item was not inserted');
+    }
+    await db
+      .update(extractionRuns)
+      .set({ inputFingerprint: 'stale' })
+      .where(eq(extractionRuns.meetingId, meetingId));
+
+    expect((await startRun(participant, meetingId)).status).toBe(202);
+    const secondRun = await waitForRunToFinish(participant, meetingId);
+
+    expect(secondRun.status).toBe('done');
+    expect(secondRun.id).not.toBe(firstRun.id);
+    const rowsAfter = await itemRowsOf(started, EXTRACT_MEETING);
+    expect(rowsAfter.find((row) => row.id === humanItem.id)).toEqual({
+      ...humanItem,
+      newerExtraction: true,
+    });
   });
 
   it('EXT-R17: GET latest answers null, then the latest run, to members, and 404 to the others', async () => {
