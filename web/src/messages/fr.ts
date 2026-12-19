@@ -19,11 +19,6 @@ export const messages = {
     changeUser: 'Changer d’utilisateur',
     changeUserError: 'Le changement d’utilisateur a échoué. Réessayez.',
   },
-  home: {
-    title: 'Accueil',
-    description:
-      'Les actions et les décisions de vos réunions apparaîtront ici.',
-  },
   meetings: {
     title: 'Mes réunions',
     empty: 'Aucune réunion ne vous est accessible.',

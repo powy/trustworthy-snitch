@@ -1,0 +1,98 @@
+import { Link, useParams } from '@tanstack/react-router';
+import {
+  formatDurationMinutes,
+  formatMeetingDate,
+  formatTurnTime,
+} from '@/features/meetings/format';
+import { useMeeting, useTranscript } from '@/features/meetings/queries';
+import { messages } from '@/messages/fr';
+
+export function MeetingPage() {
+  const { meetingId } = useParams({ from: '/meetings/$meetingId' });
+  const meeting = useMeeting(meetingId);
+
+  return (
+    <section className="space-y-4">
+      <Link to="/" className="underline">
+        {messages.meeting.backToList}
+      </Link>
+      {meeting.isPending ? <p>{messages.common.loading}</p> : null}
+      {meeting.isError ? <p role="alert">{messages.common.loadError}</p> : null}
+      {meeting.data === null ? <p>{messages.meeting.notFound}</p> : null}
+      {meeting.data ? (
+        <>
+          <h1 className="text-2xl font-semibold">{meeting.data.title}</h1>
+          <p className="text-sm text-muted-foreground">
+            {formatMeetingDate(meeting.data.startedAt)}
+            {' · '}
+            {formatDurationMinutes(meeting.data.durationMinutes)}
+            {' · '}
+            {meeting.data.organizationName}
+          </p>
+          {meeting.data.access === 'outside' ? (
+            <p role="note" className="rounded-md border p-3">
+              {messages.meeting.outsideNotice}
+            </p>
+          ) : null}
+          <p>
+            {messages.meeting.owner} {meeting.data.owner.name}
+          </p>
+          <div>
+            <h2 className="font-semibold">{messages.meeting.participants}</h2>
+            <ul>
+              {meeting.data.participants.map((participant) => (
+                <li key={participant.id}>{participant.name}</li>
+              ))}
+            </ul>
+          </div>
+          {meeting.data.externalParticipants.length > 0 ? (
+            <div>
+              <h2 className="font-semibold">
+                {messages.meeting.externalParticipants}
+              </h2>
+              <ul>
+                {meeting.data.externalParticipants.map((participant) => (
+                  <li key={participant.id}>{participant.name}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <Transcript meetingId={meetingId} />
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function Transcript({ meetingId }: { meetingId: string }) {
+  const turns = useTranscript(meetingId);
+
+  if (turns.isPending) {
+    return <p>{messages.common.loading}</p>;
+  }
+  if (turns.isError) {
+    return <p role="alert">{messages.common.loadError}</p>;
+  }
+  return (
+    <div className="space-y-2">
+      <h2 className="font-semibold">{messages.meeting.transcript}</h2>
+      {turns.data === null || turns.data.length === 0 ? (
+        <p className="text-muted-foreground">
+          {messages.meeting.emptyTranscript}
+        </p>
+      ) : (
+        <ol aria-label={messages.meeting.transcript} className="space-y-2">
+          {turns.data.map((turn) => (
+            <li key={turn.index}>
+              <span className="font-medium">{turn.speaker}</span>{' '}
+              <span className="text-sm text-muted-foreground">
+                {formatTurnTime(turn.startSeconds)}
+              </span>
+              <p>{turn.text}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
