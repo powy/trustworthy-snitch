@@ -1,0 +1,12 @@
+[
+  {
+    "id": "org-lumiere",
+    "name": "Atelier Lumière du Nord",
+    "sector": "Conseil en éclairage"
+  },
+  {
+    "id": "org-moulin",
+    "name": "Coopérative du Moulin Bleu",
+    "sector": "Agroalimentaire"
+  }
+]
