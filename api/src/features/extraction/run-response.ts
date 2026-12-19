@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { extractionRuns } from '../../db/schema.js';
+import type { LatestRunFacts } from './extraction-start.js';
 
 export type ExtractionRunRow = typeof extractionRuns.$inferSelect;
 
@@ -48,5 +49,14 @@ export function runResponseOf(
     createdAt: row.createdAt.toISOString(),
     startedAt: isoOrNull(row.startedAt),
     finishedAt: isoOrNull(row.finishedAt),
+  };
+}
+
+// What decideExtractionStart needs of the latest run.
+export function latestRunFactsOf(row: ExtractionRunRow): LatestRunFacts {
+  return {
+    status: runStatusSchema.parse(row.status),
+    attempt: row.attempt,
+    inputFingerprint: row.inputFingerprint,
   };
 }

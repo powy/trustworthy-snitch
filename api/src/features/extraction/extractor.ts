@@ -1,5 +1,8 @@
 export const PROMPT_VERSION = 'ext-prompt-v1';
 
+// The injection token of the extractor in use.
+export const EXTRACTOR = Symbol('EXTRACTOR');
+
 export type ExtractionInput = Readonly<{
   meetingId: string;
   attempt: number;
