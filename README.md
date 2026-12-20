@@ -20,7 +20,9 @@ docker compose up --build
 `pnpm demo` runs the same command.
 
 It starts PostgreSQL, loads the data, then serves the API on
-`http://127.0.0.1:3000` and the web application on `http://127.0.0.1:5173`.
+`http://127.0.0.1:3000` and the web application on `http://localhost:5173`
+(open it at that address: sign-in is refused from any other origin, see
+`WEB_ORIGIN` below).
 `GET /api/meta` tells which data was loaded.
 
 A banner says when the data shown is the invented sample.
@@ -35,6 +37,11 @@ Every loaded user, sample or `data/`, gets the same demonstration password:
 environment of `seed`, `reset` or the demo load. It is stored only as an
 argon2id hash. One shared password is acceptable only because every user is
 fictional: never load real users with it.
+
+A database loaded before sign-in existed has users without a password, and
+the demo load does not load unchanged data again: after upgrading, run
+`docker compose run --rm load node api/dist/cli/reset.js` (or `pnpm reset`,
+or `docker compose down -v`) so that every user gets the password.
 
 The users of the sample data, all with that password. When the sample is
 loaded, the sign-in page also lists them, and a click fills the email:
