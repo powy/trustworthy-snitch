@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, notExists, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../../core/database/database.js';
 import {
   extractionRuns,
+  itemShares,
   itemSources,
   items,
   meetingExternalParticipants,
@@ -279,6 +280,9 @@ function ownerColumnsOf(item: PlannedItem) {
 // EXT-R16: the items of machine origin that no human touched are replaced by
 // the new ones; every other item (created or changed by a human) stays as it
 // is and gets the mark "a newer extraction exists".
+// An item that has an item share stays too, as if a human had touched it
+// (EXT-D5, SHARE-R6): deleting it would fail on the foreign key of
+// item_shares, and a cascade would silently take it from its recipient.
 // Items are inserted one by one so that their identifiers, which grow with
 // time, follow the order of the output.
 export async function replaceMachineItems(
@@ -293,6 +297,12 @@ export async function replaceMachineItems(
         eq(items.meetingId, run.meetingId),
         eq(items.origin, 'machine'),
         eq(items.touchedByHuman, false),
+        notExists(
+          transaction
+            .select({ itemId: itemShares.itemId })
+            .from(itemShares)
+            .where(eq(itemShares.itemId, items.id)),
+        ),
       ),
     );
   await transaction
