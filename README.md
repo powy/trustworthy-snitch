@@ -84,7 +84,10 @@ transcript is then sent to the Anthropic API. Nothing is sent when
 | `LLM_MAX_OUTPUT_TOKENS` | the upper limit of an answer | `4000` |
 
 The API refuses to start with `EXTRACTOR=llm` when one of the required
-variables is missing, and names it. A run records the input and output
+variables is missing, and names it. It also refuses to start with
+`EXTRACTOR=llm` when `ANTHROPIC_CUSTOM_HEADERS` is set: the provider's client
+library would add those headers to every request carrying a transcript, and
+could replace the key. A run records the input and output
 tokens the provider reports, and a run already done from the same inputs is
 reused without calling the provider again.
 
