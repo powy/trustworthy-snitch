@@ -63,6 +63,31 @@ The data comes from the `data/` folder when it holds `organizations.json`
 when there are meetings), and from `sample-data/` otherwise. `data/` is never
 committed.
 
+## Extraction by a real model
+
+By default, an extraction replays the result recorded for the meeting in
+`extractions/` beside the data: no transcript leaves the application and no
+model is called.
+
+With `EXTRACTOR=llm`, each extraction a user starts sends the meeting's
+transcript (one line per turn: index, speaker, text) and the meeting date to
+the configured provider. The only provider written is Anthropic: the
+transcript is then sent to the Anthropic API. Nothing is sent when
+`EXTRACTOR` is `replay` or unset.
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `EXTRACTOR` | `replay` or `llm` | `replay` |
+| `LLM_PROVIDER` | `anthropic` | none, required with `llm` |
+| `LLM_MODEL` | the model's name, from the provider's documentation | none, required with `llm` |
+| `LLM_API_KEY` | the provider's key, only in `.env`, never committed | none, required with `llm` |
+| `LLM_MAX_OUTPUT_TOKENS` | the upper limit of an answer | `4000` |
+
+The API refuses to start with `EXTRACTOR=llm` when one of the required
+variables is missing, and names it. A run records the input and output
+tokens the provider reports, and a run already done from the same inputs is
+reused without calling the provider again.
+
 ## Status
 
 Work in progress.

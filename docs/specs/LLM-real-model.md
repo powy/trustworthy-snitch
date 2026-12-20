@@ -88,7 +88,7 @@ Run error codes added: `provider_unavailable`, `provider_error`.
 
 | PR | Behavior | Requirements | Safe on main | Branch | Number | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| LLM-P1 | The provider interface, the Anthropic implementation, the configuration, validation, retries, token counts | LLM-R1 to R10 | usable alone: off unless `EXTRACTOR=llm` | | | todo |
+| LLM-P1 | The provider interface, the Anthropic implementation, the configuration, validation, retries, token counts | LLM-R1 to R10 | usable alone: off unless `EXTRACTOR=llm` | `feat/llm-p1` | | open |
 | LLM-P2 | The `extraction:record` command and the token counts in the page | LLM-R11, R12 | usable alone | | | todo |
 
 ### Why this cut
