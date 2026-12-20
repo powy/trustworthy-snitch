@@ -12,6 +12,7 @@ import {
   users,
 } from '../../db/schema.js';
 import type { PlannedItem } from './extracted-items.js';
+import type { OrganizationLanguage } from './extraction-prompt.js';
 import type { ExtractionRunRow, RunErrorCode } from './run-response.js';
 import type { MeetingPeople } from './owner-resolution.js';
 import { nextRunStatus, type RunStatus } from './run-status.js';
@@ -182,6 +183,17 @@ export async function findMeetingForExtraction(
     .from(meetings)
     .where(eq(meetings.id, meetingId));
   return meeting ?? null;
+}
+
+export async function findMeetingBySourceId(
+  db: QueryHandle,
+  sourceId: string,
+): Promise<Readonly<{
+  id: string;
+  startedAt: Date;
+  organizationLanguage: OrganizationLanguage;
+}> | null> {
+  throw new Error('not implemented');
 }
 
 export async function findMeetingPeople(

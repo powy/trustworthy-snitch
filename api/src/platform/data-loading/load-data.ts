@@ -177,6 +177,13 @@ async function readRecordedResults(
   return resultsBySourceId;
 }
 
+// EXT-R20: one recorded result file, named `<meeting source id>.json`.
+export async function readRecordedResultFile(
+  path: string,
+): Promise<Readonly<{ meetingSourceId: string; result: RecordedResult }>> {
+  throw new Error('not implemented');
+}
+
 async function readTranscriptTurns(
   directory: string,
   meetings: DataSet['meetings'],
