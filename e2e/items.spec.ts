@@ -122,8 +122,15 @@ test('ITEM-R14, ITEM-R15, ITEM-R16, ITEM-R17, ITEM-R18, ITEM-R19, ITEM-R21: a me
     return turn;
   };
 
+  // The rows are looked for in the item lists only: a transcript turn may
+  // quote an item's text.
+  const itemLists = page
+    .getByRole('list', { name: messages.items.actions, exact: true })
+    .or(
+      page.getByRole('list', { name: messages.items.decisions, exact: true }),
+    );
   const rowOf = (item: RecordedItem | string): Locator =>
-    page
+    itemLists
       .getByRole('listitem')
       .filter({ hasText: typeof item === 'string' ? item : item.text });
   const transcript = page.getByRole('list', {
@@ -189,7 +196,8 @@ test('ITEM-R14, ITEM-R15, ITEM-R16, ITEM-R17, ITEM-R18, ITEM-R19, ITEM-R21: a me
     .getByRole('textbox', { name: messages.items.textLabel, exact: true })
     .fill(CORRECTED_TEXT);
   await page
-    .getByLabel(messages.items.ownerLabel, { exact: true })
+    // The label wraps the options, so its name is longer than the text.
+    .getByRole('combobox', { name: messages.items.ownerLabel })
     .selectOption({ label: colleague.name });
   await buttonNamed(page, messages.items.save).click();
   const correctedRow = rowOf(CORRECTED_TEXT);
@@ -227,7 +235,7 @@ test('ITEM-R14, ITEM-R15, ITEM-R16, ITEM-R17, ITEM-R18, ITEM-R19, ITEM-R21: a me
     messages.meeting.outsideNotice,
   );
   for (const item of readRecordedExtraction(sharedMeeting.id)?.items ?? []) {
-    await expect(page.getByText(item.text)).toHaveCount(0);
+    await expect(itemLists.getByText(item.text)).toHaveCount(0);
   }
   for (const name of controlNames) {
     await expect(buttonNamed(page, name)).toHaveCount(0);
