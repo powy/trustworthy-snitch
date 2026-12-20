@@ -90,7 +90,7 @@ None added.
 
 | PR | Behavior | Requirements | Safe on main | Branch | Number | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| SHARE-P1 | Share an item with a colleague; the "Partagé avec moi" page; the cross-organization test | SHARE-R1 to R9, R12, R13 | usable alone | | | todo |
+| SHARE-P1 | Share an item with a colleague; the "Partagé avec moi" page; the cross-organization test | SHARE-R1 to R9, R12, R13 | usable alone | feat/share-p1 | | open |
 | SHARE-P2 | The "Mes actions" page | SHARE-R10, R11, R14 | usable alone | | | todo |
 
 ### Why this cut
