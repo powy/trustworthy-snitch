@@ -1,3 +1,4 @@
+import { parseExtractorOutput } from './extractor-output.js';
 import { extractorOutputJsonSchema } from './extractor-output-json-schema.js';
 
 const REFUSED_KEYWORDS = [
@@ -88,5 +89,37 @@ describe('extractorOutputJsonSchema', () => {
     expect(decision?.['required']).toEqual(
       expect.arrayContaining(['type', 'text', 'owner', 'sourceTurns']),
     );
+  });
+
+  it('LLM-R4: a document following the JSON schema parses with the output format', () => {
+    const document = {
+      formatVersion: 1,
+      items: [
+        {
+          type: 'action',
+          text: 'Transmettre la fiche des fournisseurs',
+          owner: 'Ismaël Testeur',
+          dueText: 'vendredi',
+          dueDate: '2026-03-06',
+          sourceTurns: [1, 2],
+        },
+        {
+          type: 'action',
+          text: 'Nettoyer les cuves',
+          owner: null,
+          dueText: null,
+          dueDate: null,
+          sourceTurns: [0],
+        },
+        {
+          type: 'decision',
+          text: 'Reporter le brassage à avril',
+          owner: null,
+          sourceTurns: [3],
+        },
+      ],
+    };
+
+    expect(parseExtractorOutput(document)).toEqual(document);
   });
 });

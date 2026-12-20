@@ -231,4 +231,51 @@ describe('parseConfig: the extractor and the model', () => {
     expect(error.message).not.toContain(markedKey);
     expect(JSON.stringify(error)).not.toContain(markedKey);
   });
+
+  it('LLM-R2: EXTRACTOR=llm refuses ANTHROPIC_CUSTOM_HEADERS, naming it and never its value', () => {
+    const markedValue = 'x-marker-9d41: header-value-not-real';
+    const alone = configErrorOf({
+      ...llmEnv,
+      ANTHROPIC_CUSTOM_HEADERS: markedValue,
+    });
+    const withOtherBadVariable = configErrorOf({
+      ...llmEnv,
+      LLM_MODEL: undefined,
+      ANTHROPIC_CUSTOM_HEADERS: markedValue,
+    });
+
+    expect(alone.variableNames).toEqual(['ANTHROPIC_CUSTOM_HEADERS']);
+    expect(alone.message).toContain('ANTHROPIC_CUSTOM_HEADERS');
+    expect(alone.message).not.toContain(markedValue);
+    expect(withOtherBadVariable.variableNames).toEqual(
+      expect.arrayContaining(['LLM_MODEL', 'ANTHROPIC_CUSTOM_HEADERS']),
+    );
+    expect(withOtherBadVariable.message).not.toContain(markedValue);
+  });
+
+  it('LLM-R2: EXTRACTOR=llm accepts a blank ANTHROPIC_CUSTOM_HEADERS', () => {
+    for (const blank of ['', '   ']) {
+      const config = parseConfig({
+        ...llmEnv,
+        ANTHROPIC_CUSTOM_HEADERS: blank,
+      });
+
+      expect(config.extractor).toBe('llm');
+    }
+  });
+
+  it('LLM-R1: ANTHROPIC_CUSTOM_HEADERS is ignored with the replay extractor', () => {
+    const headers = 'x-marker-9d41: header-value-not-real';
+
+    for (const extractorEnv of [{}, { EXTRACTOR: 'replay' }]) {
+      const config = parseConfig({
+        DATABASE_URL: validUrl,
+        ...extractorEnv,
+        ANTHROPIC_CUSTOM_HEADERS: headers,
+      });
+
+      expect(config.extractor).toBe('replay');
+      expect(config.llm).toBeNull();
+    }
+  });
 });
