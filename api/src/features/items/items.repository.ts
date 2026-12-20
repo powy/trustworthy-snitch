@@ -1,4 +1,4 @@
-import { and, asc, eq, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { Database } from '../../core/database/database.js';
@@ -6,6 +6,7 @@ import {
   itemSources,
   items,
   meetingExternalParticipants,
+  transcriptTurns,
   users,
 } from '../../db/schema.js';
 import type {
@@ -14,6 +15,7 @@ import type {
   OwnerRequest,
 } from './item-patch.js';
 import type { ItemRow } from './item-response.js';
+import type { NewItem } from './new-item.js';
 
 // The enum-like columns are plain text in the database: they are parsed.
 const itemTypeSchema = z.enum(['action', 'decision']);
@@ -228,4 +230,72 @@ export async function updateItem(
     .where(
       and(eq(items.organizationId, item.organizationId), eq(items.id, item.id)),
     );
+}
+
+// ITEM-R10: the requested turn indexes that the meeting's transcript has. No
+// query when none is requested.
+export async function findExistingTurnIndexes(
+  db: Database,
+  meetingId: string,
+  turnIndexes: readonly number[],
+): Promise<ReadonlySet<number>> {
+  if (turnIndexes.length === 0) {
+    return new Set();
+  }
+  const found = await db
+    .select({ turnIndex: transcriptTurns.turnIndex })
+    .from(transcriptTurns)
+    .where(
+      and(
+        eq(transcriptTurns.meetingId, meetingId),
+        inArray(transcriptTurns.turnIndex, [...turnIndexes]),
+      ),
+    );
+  return new Set(found.map((turn) => turn.turnIndex));
+}
+
+// ITEM-R10: the item and its source turns, in one transaction. Answers the
+// new item's id.
+export async function insertItem(
+  db: Database,
+  meeting: Readonly<{ organizationId: string; meetingId: string }>,
+  item: NewItem,
+): Promise<string> {
+  return db.transaction(async (transaction) => {
+    const [inserted] = await transaction
+      .insert(items)
+      .values({
+        organizationId: meeting.organizationId,
+        meetingId: meeting.meetingId,
+        type: item.type,
+        text: item.text,
+        ownerUserId: item.owner.userId,
+        ownerExternalParticipantId: item.owner.externalParticipantId,
+        ownerName: item.owner.name,
+        ownerIsDefault: item.ownerIsDefault,
+        dueText: item.dueText,
+        dueDate: item.dueDate,
+        actionStatus: item.actionStatus,
+        reviewState: item.reviewState,
+        origin: item.origin,
+        touchedByHuman: item.touchedByHuman,
+        newerExtraction: item.newerExtraction,
+        lastEditedBy: item.lastEditedBy,
+        lastEditedAt: item.lastEditedAt,
+      })
+      .returning({ id: items.id });
+    if (inserted === undefined) {
+      throw new Error('The inserted item was not returned');
+    }
+    if (item.sourceTurns.length > 0) {
+      await transaction.insert(itemSources).values(
+        item.sourceTurns.map((turnIndex) => ({
+          itemId: inserted.id,
+          meetingId: meeting.meetingId,
+          turnIndex,
+        })),
+      );
+    }
+    return inserted.id;
+  });
 }

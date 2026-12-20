@@ -14,6 +14,21 @@ export type ColleaguesResponse = {
     users: Array<ColleagueResponse>;
 };
 
+export type CreateItemBody = {
+    dueDate?: string | null;
+    dueText?: string | null;
+    owner: CreateItemOwnerBody;
+    sourceTurns?: Array<number>;
+    text: string;
+    type: 'action' | 'decision';
+};
+
+export type CreateItemOwnerBody = {
+    externalParticipantId?: string;
+    name?: string;
+    userId?: string;
+};
+
 export type CreateSessionBody = {
     userId: string;
 };
@@ -321,6 +336,21 @@ export type ListMeetingItemsResponses = {
 };
 
 export type ListMeetingItemsResponse = ListMeetingItemsResponses[keyof ListMeetingItemsResponses];
+
+export type CreateItemData = {
+    body: CreateItemBody;
+    path: {
+        meetingId: string;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/items';
+};
+
+export type CreateItemResponses = {
+    201: MeetingItemResponse;
+};
+
+export type CreateItemResponse = CreateItemResponses[keyof CreateItemResponses];
 
 export type RevokeMeetingShareData = {
     body?: never;

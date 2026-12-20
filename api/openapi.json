@@ -36,6 +36,69 @@
         ],
         "type": "object"
       },
+      "CreateItemBody": {
+        "properties": {
+          "dueDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "dueText": {
+            "maxLength": 200,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/CreateItemOwnerBody"
+          },
+          "sourceTurns": {
+            "items": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "maxItems": 100,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "action",
+              "decision"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "text",
+          "owner"
+        ],
+        "type": "object"
+      },
+      "CreateItemOwnerBody": {
+        "properties": {
+          "externalParticipantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CreateSessionBody": {
         "properties": {
           "userId": {
@@ -1044,6 +1107,46 @@
           }
         },
         "summary": "The actions and decisions of a meeting the user takes part in",
+        "tags": [
+          "Items"
+        ]
+      },
+      "post": {
+        "operationId": "createItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meetingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateItemBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingItemResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Add an action or a decision to a meeting by hand",
         "tags": [
           "Items"
         ]
