@@ -201,8 +201,27 @@ export type ItemEditPlan =
 // choice, or when the choice is "other" and the trimmed name differs from the
 // item's owner name.
 export function itemEditPlanOf(
-  _item: Readonly<{ text: string; owner: MeetingItemResponse['owner'] }>,
-  _form: ItemEditForm,
+  item: Readonly<{ text: string; owner: MeetingItemResponse['owner'] }>,
+  form: ItemEditForm,
 ): ItemEditPlan {
-  throw new Error('not implemented');
+  const text = form.text.trim();
+  const ownerRequest = ownerRequestOf(form.choice, form.otherName);
+  if (text === '' || ownerRequest === null) {
+    return { kind: 'invalid' };
+  }
+  const isOwnerChanged =
+    form.choice !== ownerChoiceValueOf(item.owner) ||
+    (form.choice === OTHER_OWNER_CHOICE &&
+      form.otherName.trim() !== item.owner.name);
+  const isTextChanged = text !== item.text;
+  if (!isOwnerChanged && !isTextChanged) {
+    return { kind: 'unchanged' };
+  }
+  return {
+    kind: 'changes',
+    body: {
+      ...(isTextChanged ? { text } : {}),
+      ...(isOwnerChanged ? { owner: ownerRequest } : {}),
+    },
+  };
 }

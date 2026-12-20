@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import type { UpdateItemBody } from '@/lib/api';
 import { messages } from '@/messages/fr';
 import {
   OTHER_OWNER_CHOICE,
   dueLabelOf,
+  itemEditPlanOf,
   itemMarksOf,
   originLabelOf,
   ownerChoiceValueOf,
   ownerChoicesOf,
-  ownerRequestOf,
   sourceTurnsOf,
   splitItemsByType,
   type TranscriptTurn,
@@ -211,8 +210,8 @@ type EditItemFormProps = Readonly<{
   onDone: () => void;
 }>;
 
-// ITEM-R18: the text and the owner of an item. Only what changed is sent, so
-// a correction of the text alone keeps the default-owner mark (ITEM-R5).
+// ITEM-R18: the text and the owner of an item. What is sent is decided by
+// itemEditPlanOf.
 function EditItemForm({
   item,
   externalParticipants,
@@ -220,33 +219,24 @@ function EditItemForm({
   onDone,
 }: EditItemFormProps) {
   const colleagues = useColleagues();
-  const initialChoice = ownerChoiceValueOf(item.owner);
   const [text, setText] = useState(item.text);
-  const [choice, setChoice] = useState(initialChoice);
+  const [choice, setChoice] = useState(ownerChoiceValueOf(item.owner));
   const [otherName, setOtherName] = useState(
     item.owner.kind === 'name' ? item.owner.name : '',
   );
   const choices = ownerChoicesOf(colleagues.data ?? [], externalParticipants);
-  const ownerRequest = ownerRequestOf(choice, otherName);
-  const isOwnerChanged =
-    choice !== initialChoice ||
-    (choice === OTHER_OWNER_CHOICE && otherName.trim() !== item.owner.name);
-  const isTextChanged = text.trim() !== item.text;
-  const canSave =
-    text.trim() !== '' && ownerRequest !== null && !updateItem.isPending;
+  const plan = itemEditPlanOf(item, { text, choice, otherName });
 
   function save() {
-    const body: UpdateItemBody = {
-      ...(isTextChanged ? { text: text.trim() } : {}),
-      ...(isOwnerChanged && ownerRequest !== null
-        ? { owner: ownerRequest }
-        : {}),
-    };
-    if (Object.keys(body).length === 0) {
+    if (plan.kind === 'unchanged') {
       onDone();
-      return;
     }
-    updateItem.mutate({ itemId: item.id, body }, { onSuccess: onDone });
+    if (plan.kind === 'changes') {
+      updateItem.mutate(
+        { itemId: item.id, body: plan.body },
+        { onSuccess: onDone },
+      );
+    }
   }
 
   return (
@@ -303,7 +293,11 @@ function EditItemForm({
         </label>
       ) : null}
       <div className="flex gap-1">
-        <Button type="submit" size="xs" disabled={!canSave}>
+        <Button
+          type="submit"
+          size="xs"
+          disabled={plan.kind === 'invalid' || updateItem.isPending}
+        >
           {messages.items.save}
         </Button>
         <Button type="button" size="xs" variant="outline" onClick={onDone}>
