@@ -97,7 +97,7 @@ None added.
 | PR | Behavior | Requirements | Safe on main | Branch | Number | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | ITEM-P1 | Items shown with their transcript lines; edit the text and the owner; validate and reject; the marks | ITEM-R1 to R7, R11 to R19, R21 | usable alone | feat/item-p1 | | open |
-| ITEM-P2 | Deadline and status of an action; adding an item by hand | ITEM-R8 to R10, R20 | usable alone | | | todo |
+| ITEM-P2 | Deadline and status of an action; adding an item by hand | ITEM-R8 to R10, R20 | usable alone | feat/item-p2 | | open |
 
 ### Why this cut
 
@@ -112,3 +112,29 @@ P1 is the smallest complete answer to "review and correct". P2 adds what only ac
 | ITEM-R14 to R21 | e2e | One journey, extended |
 
 ## Closing
+
+Delivered in two PRs (ITEM-P1 and P2). Every requirement ITEM-R1 to R21 is delivered, and each has at least one test whose name starts with its ID, or lists it among the IDs it starts with.
+
+Where the tests are, since the test plan above was written before the PRs:
+
+- ITEM-R2 to R9 and R12: the unit tests of `planItemPatch` (`api/src/features/items/item-patch.spec.ts`), then the same rules through the route in `api/test/items.integration.spec.ts`. ITEM-R3's text limits are checked by the body schema, so their tests are integration tests only.
+- ITEM-R10: the unit tests of `planNewItem` (`api/src/features/items/new-item.spec.ts`) and `api/test/items.integration.spec.ts`.
+- ITEM-R1 and R11: `api/test/items.integration.spec.ts`. ITEM-R13: `api/test/colleagues.integration.spec.ts`.
+- Both item routes are in `MEETING_ROUTES` (`api/test/meeting-isolation.integration.spec.ts`) and in `ITEM_ROUTES` (`api/test/cross-organization-items.integration.spec.ts`).
+- ITEM-R14 to R21: the browser journey of `e2e/items.spec.ts`, and the web unit tests of `web/src/features/items/meeting-items.spec.ts` (marks, visible items, source turns, owner choices, what the edit form and the add form send).
+
+Choices made while building, the spec leaving them open:
+
+- A `PATCH` writes only the columns of the fields sent, the marks it removes, and its editor and time. Two changes of different fields sent at the same time both keep their field.
+- Request bodies are strict: an unknown key or an empty `PATCH` answers `400 invalid_request`. A missing text, type or owner in a `POST` is `400`; an owner that is present but not exactly one of its three forms is `422 invalid_owner`.
+- The item text, a free owner name and `dueText` are trimmed, then must be 1 to 2000, 1 to 200 and 1 to 200 characters. `dueDate` is a real calendar date. `null` clears `dueText` or `dueDate`. On a decision, a `dueText`, `dueDate` or `actionStatus` key answers `422 not_an_action`, even with the value `null`.
+- The source turns of an added item are at most 100, without duplicates, and each must exist in the transcript (`422 invalid_source_turn`). An added item is stored as touched by a human, with its creator and the time as its last editor. An added action starts `open`.
+- `GET /api/colleagues` includes the current user, ordered by name, then id.
+- In the web application, the edit form sends only what changed: a correction of the text alone keeps the "Responsable attribué par défaut" mark. The add form has no choice of source turns. A member sees it even before the meeting has an item.
+
+Left for later:
+
+- The OpenAPI schema of an owner lists three optional properties instead of exactly one (`oneOf`); the server refuses anything else with `422`.
+- The end-to-end step for an outside user relies on `e2e/extraction.spec.ts` having extracted the shared meeting first.
+- The design clean-ups listed in the review documents of ITEM-P1 and ITEM-P2.
+- The Test plan's integration row still says "Filled when each PR is planned": this section replaces it.
