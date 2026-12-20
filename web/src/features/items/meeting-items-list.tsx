@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { messages } from '@/messages/fr';
 import {
+  ACTION_STATUSES,
   OTHER_OWNER_CHOICE,
+  actionStatusLabelOf,
+  actionStatusOfValue,
+  type ActionStatus,
   dueLabelOf,
   itemEditPlanOf,
   itemMarksOf,
@@ -149,6 +153,9 @@ function ItemRow({ item, rowContext, withDueDate }: ItemRowProps) {
         {withDueDate
           ? ` · ${messages.items.dueDate} ${dueLabelOf(item)}`
           : null}
+        {item.actionStatus === null
+          ? null
+          : ` · ${messages.items.status} ${actionStatusLabelOf(item.actionStatus)}`}
       </p>
       <p className="text-sm">
         {itemMarksOf(item).map((mark) => (
@@ -224,15 +231,19 @@ function EditItemForm({
   const [otherName, setOtherName] = useState(
     item.owner.kind === 'name' ? item.owner.name : '',
   );
+  const [dueText, setDueText] = useState(item.dueText ?? '');
+  const [dueDate, setDueDate] = useState(item.dueDate ?? '');
+  const [actionStatus, setActionStatus] = useState<ActionStatus>(
+    item.actionStatus ?? 'open',
+  );
   const choices = ownerChoicesOf(colleagues.data ?? [], externalParticipants);
   const plan = itemEditPlanOf(item, {
     text,
     choice,
     otherName,
-    // The form's deadline and status fields come with ITEM-P2's web commits.
-    dueText: item.dueText ?? '',
-    dueDate: item.dueDate ?? '',
-    actionStatus: item.actionStatus ?? 'open',
+    dueText,
+    dueDate,
+    actionStatus,
   });
 
   function save() {
@@ -303,6 +314,44 @@ function EditItemForm({
             onChange={(event) => setOtherName(event.target.value)}
           />
         </label>
+      ) : null}
+      {item.type === 'action' ? (
+        <>
+          <label className="block">
+            {messages.items.dueTextLabel}
+            <input
+              type="text"
+              className="block rounded-md border p-1"
+              value={dueText}
+              onChange={(event) => setDueText(event.target.value)}
+            />
+          </label>
+          <label className="block">
+            {messages.items.dueDateLabel}
+            <input
+              type="date"
+              className="block rounded-md border p-1"
+              value={dueDate}
+              onChange={(event) => setDueDate(event.target.value)}
+            />
+          </label>
+          <label className="block">
+            {messages.items.statusLabel}
+            <select
+              className="block rounded-md border p-1"
+              value={actionStatus}
+              onChange={(event) =>
+                setActionStatus(actionStatusOfValue(event.target.value))
+              }
+            >
+              {ACTION_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {actionStatusLabelOf(status)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
       ) : null}
       <div className="flex gap-1">
         <Button

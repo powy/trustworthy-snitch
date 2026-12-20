@@ -179,9 +179,20 @@ export function ownerChoiceValueOf(
 
 export type ActionStatus = 'open' | 'done' | 'dropped';
 
+export const ACTION_STATUSES: readonly ActionStatus[] = [
+  'open',
+  'done',
+  'dropped',
+];
+
+// ITEM-R9: the status the select holds; 'open' for a value that is none.
+export function actionStatusOfValue(value: string): ActionStatus {
+  return ACTION_STATUSES.find((status) => status === value) ?? 'open';
+}
+
 // ITEM-R9: the label of the status of an action.
-export function actionStatusLabelOf(_status: ActionStatus): string {
-  throw new Error('not implemented');
+export function actionStatusLabelOf(status: ActionStatus): string {
+  return messages.items.actionStatus[status];
 }
 
 export type ItemEditForm = Readonly<{
@@ -264,7 +275,21 @@ export function itemEditPlanOf(
     (form.choice === OTHER_OWNER_CHOICE &&
       form.otherName.trim() !== item.owner.name);
   const isTextChanged = text !== item.text;
-  if (!isOwnerChanged && !isTextChanged) {
+  // ITEM-R8: the deadline and the status belong to an action; a decision
+  // never sends them.
+  const isAction = item.type === 'action';
+  const dueText = form.dueText.trim() === '' ? null : form.dueText.trim();
+  const dueDate = form.dueDate === '' ? null : form.dueDate;
+  const isDueTextChanged = isAction && dueText !== item.dueText;
+  const isDueDateChanged = isAction && dueDate !== item.dueDate;
+  const isStatusChanged = isAction && form.actionStatus !== item.actionStatus;
+  if (
+    !isOwnerChanged &&
+    !isTextChanged &&
+    !isDueTextChanged &&
+    !isDueDateChanged &&
+    !isStatusChanged
+  ) {
     return { kind: 'unchanged' };
   }
   return {
@@ -272,6 +297,9 @@ export function itemEditPlanOf(
     body: {
       ...(isTextChanged ? { text } : {}),
       ...(isOwnerChanged ? { owner: ownerRequest } : {}),
+      ...(isDueTextChanged ? { dueText } : {}),
+      ...(isDueDateChanged ? { dueDate } : {}),
+      ...(isStatusChanged ? { actionStatus: form.actionStatus } : {}),
     },
   };
 }
