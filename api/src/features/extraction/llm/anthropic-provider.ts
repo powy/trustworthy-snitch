@@ -50,7 +50,9 @@ export function createAnthropicProvider(
 ): LlmProvider {
   // Explicit values, so that no ANTHROPIC_* variable changes where the
   // transcripts go, and the SDK neither retries (the retries are counted by
-  // withProviderRetries, LLM-R9) nor logs (LLM-R10).
+  // withProviderRetries, LLM-R9) nor logs (LLM-R10). ANTHROPIC_CUSTOM_HEADERS
+  // is read by the SDK whatever the options: the configuration refuses it at
+  // startup when EXTRACTOR=llm.
   const client = new Anthropic({
     apiKey: config.apiKey,
     authToken: null,

@@ -103,8 +103,20 @@ export function parseConfig(
     ...(parsed.success ? [] : parsed.error.issues),
     ...(llmParsed === null || llmParsed.success ? [] : llmParsed.error.issues),
   ];
-  if (!parsed.success || (llmParsed !== null && !llmParsed.success)) {
-    throw new ConfigError(badVariableNames(issues));
+  // The Anthropic SDK reads this variable whatever the client options, and
+  // merges it after the authentication header: it could replace the key or
+  // add headers to the requests that carry transcripts (LLM-R2).
+  const customHeaders =
+    env['EXTRACTOR'] === 'llm' &&
+    (env['ANTHROPIC_CUSTOM_HEADERS'] ?? '').trim() !== ''
+      ? ['ANTHROPIC_CUSTOM_HEADERS']
+      : [];
+  if (
+    !parsed.success ||
+    (llmParsed !== null && !llmParsed.success) ||
+    customHeaders.length > 0
+  ) {
+    throw new ConfigError([...badVariableNames(issues), ...customHeaders]);
   }
   return Object.freeze({
     databaseUrl: parsed.data.DATABASE_URL,
