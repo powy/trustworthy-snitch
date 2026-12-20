@@ -171,6 +171,18 @@ export type TranscriptTurnResponse = {
     text: string;
 };
 
+export type UpdateItemBody = {
+    owner?: UpdateItemOwnerBody;
+    reviewState?: 'proposed' | 'validated' | 'rejected';
+    text?: string;
+};
+
+export type UpdateItemOwnerBody = {
+    externalParticipantId?: string;
+    name?: string;
+    userId?: string;
+};
+
 export type UsersResponse = {
     users: Array<SelectableUserResponse>;
 };
@@ -187,6 +199,21 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type UpdateItemData = {
+    body: UpdateItemBody;
+    path: {
+        itemId: string;
+    };
+    query?: never;
+    url: '/api/items/{itemId}';
+};
+
+export type UpdateItemResponses = {
+    200: MeetingItemResponse;
+};
+
+export type UpdateItemResponse = UpdateItemResponses[keyof UpdateItemResponses];
 
 export type ListMeetingsData = {
     body?: never;

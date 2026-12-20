@@ -683,6 +683,45 @@
         ],
         "type": "object"
       },
+      "UpdateItemBody": {
+        "properties": {
+          "owner": {
+            "$ref": "#/components/schemas/UpdateItemOwnerBody"
+          },
+          "reviewState": {
+            "enum": [
+              "proposed",
+              "validated",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateItemOwnerBody": {
+        "properties": {
+          "externalParticipantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "UsersResponse": {
         "properties": {
           "users": {
@@ -726,6 +765,48 @@
         "summary": "Liveness probe",
         "tags": [
           "Health"
+        ]
+      }
+    },
+    "/api/items/{itemId}": {
+      "patch": {
+        "operationId": "updateItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateItemBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingItemResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Change the text, the owner or the review state of an item",
+        "tags": [
+          "Item"
         ]
       }
     },
