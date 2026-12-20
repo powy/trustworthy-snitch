@@ -1,15 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, request, test, type Page } from '@playwright/test';
+import { expect, request, test } from '@playwright/test';
 import { accessLabelOf } from '../web/src/features/meetings/access-label.ts';
 import { formatDurationMinutes } from '../web/src/features/meetings/format.ts';
 import { formatTurnTime } from '../web/src/lib/format-turn-time.ts';
 import { messages } from '../web/src/messages/fr.ts';
+import { DEMO_PASSWORD, signIn, switchUser } from './session.ts';
 
 // The journey reads every name and title from the sample data files: it never
 // writes one.
 type SampleOrganization = { id: string; name: string };
-type SampleUser = { id: string; organizationId: string; name: string };
+type SampleUser = {
+  id: string;
+  organizationId: string;
+  name: string;
+  email: string;
+};
 type SampleMeeting = {
   id: string;
   organizationId: string;
@@ -83,6 +89,7 @@ function readSampleUsers(): SampleUser[] {
     id: textField(record, 'id'),
     organizationId: textField(record, 'organization_id'),
     name: textField(record, 'name'),
+    email: textField(record, 'email'),
   }));
 }
 
@@ -146,25 +153,19 @@ function findCrossOrganizationShare() {
   throw new Error('the sample has no cross-organization share');
 }
 
-async function choose(page: Page, userName: string): Promise<void> {
-  await page.goto('/');
-  await page.getByRole('button', { name: userName }).click();
-  await expect(page.getByRole('banner')).toContainText(userName);
-}
-
 // The identifier a meeting has in the database, found through the API as one
 // of its participants: the journey never assumes a generated identifier.
 async function meetingIdOf(
   baseURL: string,
-  asUserName: string,
+  asUser: SampleUser,
   meetingTitle: string,
 ): Promise<string> {
   const context = await request.newContext({ baseURL });
   try {
-    const usersResponse = await context.get('/api/users');
-    const usersBody: unknown = await usersResponse.json();
-    const userId = findIdByName(usersBody, 'users', asUserName);
-    await context.post('/api/session', { data: { userId } });
+    const signedIn = await context.post('/api/auth/sign-in', {
+      data: { email: asUser.email, password: DEMO_PASSWORD },
+    });
+    expect(signedIn.status()).toBe(204);
     const meetingsResponse = await context.get('/api/meetings');
     const meetingsBody: unknown = await meetingsResponse.json();
     return findIdByName(meetingsBody, 'meetings', meetingTitle, 'title');
@@ -241,7 +242,7 @@ test('MEET-R15, MEET-R17: a user sees their meetings, opens one with its transcr
     name: messages.meeting.transcript,
   });
 
-  await choose(page, recipient.name);
+  await signIn(page, recipient);
 
   // The page lists exactly the user's meetings, each with its duration and why
   // it is visible.
@@ -316,7 +317,7 @@ test('MEET-R15, MEET-R17: a user sees their meetings, opens one with its transcr
   // A meeting the user may not see, by its URL.
   const hiddenMeetingId = await meetingIdOf(
     baseURL,
-    hiddenMeetingParticipant.name,
+    hiddenMeetingParticipant,
     hiddenMeeting.title,
   );
   await page.goto(`/meetings/${hiddenMeetingId}`);
@@ -326,16 +327,6 @@ test('MEET-R15, MEET-R17: a user sees their meetings, opens one with its transcr
   ).toBeVisible();
   await expect(page.getByText(hiddenMeeting.title)).toHaveCount(0);
 });
-
-// Ends the current session through the interface, then chooses another user.
-async function switchUser(page: Page, userName: string): Promise<void> {
-  await page
-    .getByRole('banner')
-    .getByRole('button', { name: messages.currentUser.changeUser })
-    .click();
-  await expect(page.getByRole('button', { name: userName })).toBeVisible();
-  await choose(page, userName);
-}
 
 // A meeting shared inside its own organization: its owner and a recipient who
 // belongs to the same organization.
@@ -395,7 +386,7 @@ test('MEET-R16, MEET-R13: the owner sees who a meeting is shared with and revoke
 
   // The owner of the cross-organization share: the mark and the revoke button
   // (not clicked: the first journey's data).
-  await choose(page, outsideOwner.name);
+  await signIn(page, outsideOwner);
   await page
     .getByRole('link', { name: outsideMeeting.title, exact: true })
     .click();
@@ -409,7 +400,7 @@ test('MEET-R16, MEET-R13: the owner sees who a meeting is shared with and revoke
 
   // A member of that organization who is not the owner sees the mark, and
   // cannot revoke.
-  await switchUser(page, otherMember.name);
+  await switchUser(page, otherMember);
   await page
     .getByRole('link', { name: outsideMeeting.title, exact: true })
     .click();
@@ -426,10 +417,10 @@ test('MEET-R16, MEET-R13: the owner sees who a meeting is shared with and revoke
   // confirmed, removes the row.
   const insideMeetingId = await meetingIdOf(
     baseURL,
-    insideOwner.name,
+    insideOwner,
     insideMeeting.title,
   );
-  await switchUser(page, insideOwner.name);
+  await switchUser(page, insideOwner);
   await page
     .getByRole('link', { name: insideMeeting.title, exact: true })
     .click();
@@ -452,7 +443,7 @@ test('MEET-R16, MEET-R13: the owner sees who a meeting is shared with and revoke
   ).toBeVisible();
 
   // The recipient no longer has the meeting, by the list or by its URL.
-  await switchUser(page, insideRecipient.name);
+  await switchUser(page, insideRecipient);
   await expect(
     page.getByRole('heading', { name: messages.meetings.title }),
   ).toBeVisible();

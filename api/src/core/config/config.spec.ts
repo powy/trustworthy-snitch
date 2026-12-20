@@ -26,6 +26,8 @@ describe('parseConfig', () => {
       replayDelayMs: 3000,
       extractor: 'replay',
       llm: null,
+      seedDemoPassword: 'demo-password',
+      webOrigin: 'http://localhost:5173',
     });
     expect(Object.isFrozen(config)).toBe(true);
   });
@@ -46,7 +48,35 @@ describe('parseConfig', () => {
       replayDelayMs: 3000,
       extractor: 'replay',
       llm: null,
+      seedDemoPassword: 'demo-password',
+      webOrigin: 'http://localhost:5173',
     });
+  });
+
+  it('AUTH-R1: parseConfig reads SEED_DEMO_PASSWORD, with demo-password as the default', () => {
+    expect(parseConfig({ DATABASE_URL: validUrl }).seedDemoPassword).toBe(
+      'demo-password',
+    );
+    expect(
+      parseConfig({
+        DATABASE_URL: validUrl,
+        SEED_DEMO_PASSWORD: 'another-pass',
+      }).seedDemoPassword,
+    ).toBe('another-pass');
+
+    const tooLong = 'x'.repeat(1025);
+    for (const refused of ['', tooLong]) {
+      const error = configErrorOf({
+        DATABASE_URL: validUrl,
+        SEED_DEMO_PASSWORD: refused,
+      });
+
+      expect(error.variableNames).toEqual(['SEED_DEMO_PASSWORD']);
+    }
+    expect(
+      configErrorOf({ DATABASE_URL: validUrl, SEED_DEMO_PASSWORD: tooLong })
+        .message,
+    ).not.toContain(tooLong);
   });
 
   it('BASE-R15: parseConfig names a missing DATABASE_URL', () => {

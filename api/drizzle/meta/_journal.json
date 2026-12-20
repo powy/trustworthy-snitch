@@ -43,6 +43,13 @@
       "when": 1797745970505,
       "tag": "0005_previous_warlock",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797750130724,
+      "tag": "0006_parched_tana_nile",
+      "breakpoints": true
     }
   ]
 }

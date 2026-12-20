@@ -24,6 +24,10 @@ export type Config = Readonly<{
   // 'llm' (LLM-R1, LLM-R2).
   extractor: 'replay' | 'llm';
   llm: LlmConfig | null;
+  // AUTH-R1: the password every loaded user gets.
+  seedDemoPassword: string;
+  // AUTH-R4, AUTH-R7: the application's own origin, without a trailing slash.
+  webOrigin: string;
 }>;
 
 // Names the bad variables and never their values: DATABASE_URL may hold a
@@ -35,6 +39,8 @@ export class ConfigError extends Error {
   }
 }
 
+export const DEFAULT_SEED_DEMO_PASSWORD = 'demo-password';
+export const DEFAULT_WEB_ORIGIN = 'http://localhost:5173';
 const DEFAULT_API_PORT = 3000;
 const DEFAULT_DATA_DIR = './data';
 const DEFAULT_LOG_LEVEL = 'info';
@@ -134,6 +140,9 @@ export function parseConfig(
             apiKey: llmParsed.data.LLM_API_KEY,
             maxOutputTokens: llmParsed.data.LLM_MAX_OUTPUT_TOKENS,
           }),
+    // Stub: SEED_DEMO_PASSWORD and WEB_ORIGIN are not read yet (AUTH-R1).
+    seedDemoPassword: DEFAULT_SEED_DEMO_PASSWORD,
+    webOrigin: DEFAULT_WEB_ORIGIN,
   });
 }
 

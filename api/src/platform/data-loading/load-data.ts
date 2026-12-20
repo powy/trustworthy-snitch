@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { getTableName, is, sql } from 'drizzle-orm';
 import { PgTable } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { DEFAULT_SEED_DEMO_PASSWORD } from '../../core/config/config.js';
 import type { Database } from '../../core/database/database.js';
 import * as schema from '../../db/schema.js';
 import { recordedResultFileSchema } from '../extraction-output/extractor-output.js';
@@ -516,6 +517,7 @@ async function hasLoadedData(transaction: Transaction): Promise<boolean> {
 export async function seedDatabase(
   db: Database,
   dataDir: string,
+  _demoPassword: string = DEFAULT_SEED_DEMO_PASSWORD,
 ): Promise<LoadSummary> {
   const { source, loaded } = await readAndParseSource(dataDir);
   return db.transaction(async (transaction) => {
@@ -544,6 +546,7 @@ async function truncateAllTables(transaction: Transaction): Promise<void> {
 export async function resetDatabase(
   db: Database,
   dataDir: string,
+  _demoPassword: string = DEFAULT_SEED_DEMO_PASSWORD,
 ): Promise<LoadSummary> {
   const { source, loaded } = await readAndParseSource(dataDir);
   return db.transaction(async (transaction) => {
@@ -577,14 +580,15 @@ export async function readLoadedSource(
 export async function runDemoLoad(
   db: Database,
   dataDir: string,
+  demoPassword: string = DEFAULT_SEED_DEMO_PASSWORD,
 ): Promise<DemoLoadStep> {
   const loaded = await readLoadedSource(db);
   const available = await resolveDataSource(dataDir);
   const step = chooseDemoLoadStep(loaded?.source ?? null, available.kind);
   if (step === 'seed') {
-    await seedDatabase(db, dataDir);
+    await seedDatabase(db, dataDir, demoPassword);
   } else if (step === 'reset') {
-    await resetDatabase(db, dataDir);
+    await resetDatabase(db, dataDir, demoPassword);
   }
   return step;
 }

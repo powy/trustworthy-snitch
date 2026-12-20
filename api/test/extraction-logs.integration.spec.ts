@@ -19,7 +19,7 @@ import {
 } from './helpers/extraction-data.js';
 import { meetingDataFiles, writeMeetingFiles } from './helpers/meeting-data.js';
 import { writeRecordedResults } from './helpers/opened-meetings-app.js';
-import { userIdOfSourceId } from './helpers/session-fixtures.js';
+import { DEMO_PASSWORD, emailOfSourceId } from './helpers/session-fixtures.js';
 import { createTestResources } from './helpers/test-resources.js';
 
 const apiRoot = fileURLToPath(new URL('../', import.meta.url));
@@ -133,11 +133,12 @@ describe('the logs of an extraction', () => {
         output += chunk.toString();
       });
       await waitUntilHealthy(baseUrl, spawned);
-      const session = await fetch(`${baseUrl}/api/session`, {
+      const session = await fetch(`${baseUrl}/api/auth/sign-in`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          userId: await userIdOfSourceId(database.db, 'user-test-g3'),
+          email: await emailOfSourceId(database.db, 'user-test-g3'),
+          password: DEMO_PASSWORD,
         }),
       });
       expect(session.status).toBe(204);

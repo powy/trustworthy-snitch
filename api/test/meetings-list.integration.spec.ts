@@ -8,7 +8,7 @@ import {
   meetingDataFiles,
   writeMeetingFiles,
 } from './helpers/meeting-data.js';
-import { userIdOfSourceId } from './helpers/session-fixtures.js';
+import { DEMO_PASSWORD, emailOfSourceId } from './helpers/session-fixtures.js';
 import { createTestResources } from './helpers/test-resources.js';
 import { meetings } from '../src/db/schema.js';
 
@@ -54,8 +54,11 @@ describe('GET /api/meetings', () => {
     );
     async function listFor(userSourceId: string) {
       const agent = request.agent(server);
-      const userId = await userIdOfSourceId(database.db, userSourceId);
-      await agent.post('/api/session').send({ userId }).expect(204);
+      const email = await emailOfSourceId(database.db, userSourceId);
+      await agent
+        .post('/api/auth/sign-in')
+        .send({ email, password: DEMO_PASSWORD })
+        .expect(204);
       return agent.get('/api/meetings');
     }
     return { sourceIdOfMeeting, listFor };

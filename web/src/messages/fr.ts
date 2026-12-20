@@ -15,7 +15,18 @@ export const messages = {
     chooseError: 'Ce choix n’a pas abouti. Rechargez la liste et réessayez.',
     empty: 'Aucun utilisateur n’est chargé.',
   },
+  signIn: {
+    title: 'Connexion',
+    email: 'Adresse e-mail',
+    password: 'Mot de passe',
+    submit: 'Se connecter',
+    invalidCredentials: 'L’adresse e-mail ou le mot de passe est incorrect.',
+    error: 'La connexion a échoué. Réessayez.',
+    sampleUsersTitle: 'Utilisateurs de démonstration',
+  },
   currentUser: {
+    signOut: 'Se déconnecter',
+    signOutError: 'La déconnexion a échoué. Réessayez.',
     changeUser: 'Changer d’utilisateur',
     changeUserError: 'Le changement d’utilisateur a échoué. Réessayez.',
   },

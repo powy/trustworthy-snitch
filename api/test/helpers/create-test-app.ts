@@ -16,6 +16,8 @@ export function createTestConfig(): Config {
     replayDelayMs: 50,
     extractor: 'replay',
     llm: null,
+    seedDemoPassword: 'demo-password',
+    webOrigin: 'http://localhost:5173',
   });
 }
 

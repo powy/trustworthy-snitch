@@ -6,6 +6,8 @@ export type ProblemCode =
   | 'not_found'
   | 'not_meeting_owner'
   | 'no_current_user'
+  | 'invalid_credentials'
+  | 'invalid_origin'
   | 'user_not_found'
   | 'extraction_in_progress'
   | 'invalid_owner'
@@ -38,6 +40,8 @@ const PROBLEM_TITLES: Readonly<Record<ProblemCode, string>> = {
   not_found: 'The resource was not found',
   not_meeting_owner: 'Only the owner of the meeting may do this',
   no_current_user: 'No user is chosen',
+  invalid_credentials: 'The email or the password is wrong',
+  invalid_origin: 'The request comes from another origin',
   user_not_found: 'The user was not found',
   extraction_in_progress:
     'An extraction of this meeting is already in progress',
@@ -57,6 +61,8 @@ const PROBLEM_STATUSES: Readonly<Record<ProblemCode, number>> = {
   not_found: 404,
   not_meeting_owner: 403,
   no_current_user: 401,
+  invalid_credentials: 401,
+  invalid_origin: 403,
   user_not_found: 404,
   extraction_in_progress: 409,
   invalid_owner: 422,
