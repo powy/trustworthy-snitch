@@ -42,23 +42,8 @@ export function sharedItemOf(
   row: SharedItemRow,
   grantedAccess: GrantedMeetingAccess | null,
 ): SharedItem {
-  return {
-    id: row.id,
-    type: row.type,
-    text: row.text,
-    owner: { kind: row.ownerKind, name: row.ownerName },
-    dueText: row.dueText,
-    dueDate: row.dueDate,
-    actionStatus: row.actionStatus,
-    reviewState: row.reviewState,
-    meeting: {
-      id: grantedAccess === null ? null : row.meetingId,
-      title: row.meetingTitle,
-      startedAt: row.meetingStartedAt.toISOString(),
-    },
-    sharedBy: { name: row.sharedByName },
-    sharedAt: row.sharedAt.toISOString(),
-  };
+  const { sharedByName, sharedAt, ...fields } = row;
+  return sharedItemFrom(fields, grantedAccess, { sharedByName, sharedAt });
 }
 
 // The fields of an item as the repository reads them, without its share.
@@ -71,9 +56,25 @@ export type ItemShareFacts = Readonly<{ sharedByName: string; sharedAt: Date }>;
 // it. meeting.id is the meeting's id only when grantedAccess is not null;
 // sharedBy and sharedAt are null when share is null.
 export function sharedItemFrom(
-  _fields: SharedItemFields,
-  _grantedAccess: GrantedMeetingAccess | null,
-  _share: ItemShareFacts | null,
+  fields: SharedItemFields,
+  grantedAccess: GrantedMeetingAccess | null,
+  share: ItemShareFacts | null,
 ): SharedItem {
-  throw new Error('not implemented');
+  return {
+    id: fields.id,
+    type: fields.type,
+    text: fields.text,
+    owner: { kind: fields.ownerKind, name: fields.ownerName },
+    dueText: fields.dueText,
+    dueDate: fields.dueDate,
+    actionStatus: fields.actionStatus,
+    reviewState: fields.reviewState,
+    meeting: {
+      id: grantedAccess === null ? null : fields.meetingId,
+      title: fields.meetingTitle,
+      startedAt: fields.meetingStartedAt.toISOString(),
+    },
+    sharedBy: share === null ? null : { name: share.sharedByName },
+    sharedAt: share === null ? null : share.sharedAt.toISOString(),
+  };
 }

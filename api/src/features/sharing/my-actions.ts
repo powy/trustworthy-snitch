@@ -1,8 +1,9 @@
 import type { GrantedMeetingAccess } from '../../platform/meeting-access/meeting-access.js';
-import type {
-  ItemShareFacts,
-  SharedItem,
-  SharedItemFields,
+import {
+  sharedItemFrom,
+  type ItemShareFacts,
+  type SharedItem,
+  type SharedItemFields,
 } from './shared-item.js';
 
 // An open, not rejected action owned by the current user, with its share to
@@ -24,7 +25,43 @@ export type MyActionCandidate = Readonly<{
 // first, those without a date last; ties by meeting.startedAt ascending, then
 // item id ascending.
 export function myActionsOf(
-  _candidates: readonly MyActionCandidate[],
+  candidates: readonly MyActionCandidate[],
 ): SharedItem[] {
-  throw new Error('not implemented');
+  return candidates
+    .flatMap(({ row, grantedAccess }) => {
+      if (grantedAccess !== null) {
+        return [{ row, item: sharedItemFrom(row, grantedAccess, null) }];
+      }
+      if (row.share !== null) {
+        return [{ row, item: sharedItemFrom(row, grantedAccess, row.share) }];
+      }
+      return [];
+    })
+    .sort((left, right) => compareMyActionRows(left.row, right.row))
+    .map(({ item }) => item);
+}
+
+function compareText(left: string, right: string): number {
+  if (left === right) {
+    return 0;
+  }
+  return left < right ? -1 : 1;
+}
+
+function compareMyActionRows(left: MyActionRow, right: MyActionRow): number {
+  if (left.dueDate !== right.dueDate) {
+    if (left.dueDate === null) {
+      return 1;
+    }
+    if (right.dueDate === null) {
+      return -1;
+    }
+    return compareText(left.dueDate, right.dueDate);
+  }
+  const startedAtDifference =
+    left.meetingStartedAt.getTime() - right.meetingStartedAt.getTime();
+  if (startedAtDifference !== 0) {
+    return startedAtDifference;
+  }
+  return compareText(left.id, right.id);
 }

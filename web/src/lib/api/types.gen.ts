@@ -169,6 +169,10 @@ export type MetaResponse = {
     loadedAt: string | null;
 };
 
+export type MyActionsResponse = {
+    actions: Array<SharedItemResponse>;
+};
+
 export type SelectableUserResponse = {
     id: string;
     name: string;
@@ -467,6 +471,19 @@ export type GetMetaResponses = {
 };
 
 export type GetMetaResponse = GetMetaResponses[keyof GetMetaResponses];
+
+export type ListMyActionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/my-actions';
+};
+
+export type ListMyActionsResponses = {
+    200: MyActionsResponse;
+};
+
+export type ListMyActionsResponse = ListMyActionsResponses[keyof ListMyActionsResponses];
 
 export type DeleteSessionData = {
     body?: never;

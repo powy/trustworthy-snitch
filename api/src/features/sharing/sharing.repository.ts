@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, ne } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { Database } from '../../core/database/database.js';
@@ -222,8 +222,82 @@ export async function listSharedItemRows(
 // with the user's share of it when there is one. The organization condition is
 // a second guard beside the composite keys. No source turn is read.
 export async function listMyActionRows(
-  _db: Database,
-  _user: Readonly<{ id: string; organizationId: string }>,
+  db: Database,
+  user: Readonly<{ id: string; organizationId: string }>,
 ): Promise<readonly MyActionRow[]> {
-  throw new Error('not implemented');
+  const ownerUsers = alias(users, 'owner_users');
+  const sharers = alias(users, 'sharers');
+  const rows = await db
+    .select({
+      id: items.id,
+      type: items.type,
+      text: items.text,
+      ownerUserName: ownerUsers.name,
+      dueText: items.dueText,
+      dueDate: items.dueDate,
+      actionStatus: items.actionStatus,
+      reviewState: items.reviewState,
+      meetingId: meetings.id,
+      meetingTitle: meetings.title,
+      meetingStartedAt: meetings.startedAt,
+      sharedByName: sharers.name,
+      sharedAt: itemShares.createdAt,
+    })
+    .from(items)
+    .innerJoin(
+      meetings,
+      and(
+        eq(meetings.organizationId, items.organizationId),
+        eq(meetings.id, items.meetingId),
+      ),
+    )
+    .innerJoin(
+      ownerUsers,
+      and(
+        eq(ownerUsers.organizationId, items.organizationId),
+        eq(ownerUsers.id, items.ownerUserId),
+      ),
+    )
+    .leftJoin(
+      itemShares,
+      and(
+        eq(itemShares.organizationId, items.organizationId),
+        eq(itemShares.itemId, items.id),
+        eq(itemShares.userId, user.id),
+      ),
+    )
+    .leftJoin(
+      sharers,
+      and(
+        eq(sharers.organizationId, itemShares.organizationId),
+        eq(sharers.id, itemShares.sharedBy),
+      ),
+    )
+    .where(
+      and(
+        eq(items.ownerUserId, user.id),
+        eq(items.organizationId, user.organizationId),
+        eq(items.type, 'action'),
+        eq(items.actionStatus, 'open'),
+        ne(items.reviewState, 'rejected'),
+      ),
+    );
+  return rows.map((row) => ({
+    id: row.id,
+    type: itemTypeSchema.parse(row.type),
+    text: row.text,
+    ownerKind: 'user',
+    ownerName: row.ownerUserName,
+    dueText: row.dueText,
+    dueDate: row.dueDate,
+    actionStatus: actionStatusSchema.parse(row.actionStatus),
+    reviewState: reviewStateSchema.parse(row.reviewState),
+    meetingId: row.meetingId,
+    meetingTitle: row.meetingTitle,
+    meetingStartedAt: row.meetingStartedAt,
+    share:
+      row.sharedByName === null || row.sharedAt === null
+        ? null
+        : { sharedByName: row.sharedByName, sharedAt: row.sharedAt },
+  }));
 }
