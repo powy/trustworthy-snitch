@@ -79,6 +79,39 @@ describe('parseConfig', () => {
     ).not.toContain(tooLong);
   });
 
+  it('AUTH-R7: config reads WEB_ORIGIN as an origin, default http://localhost:5173', () => {
+    expect(parseConfig({ DATABASE_URL: validUrl }).webOrigin).toBe(
+      'http://localhost:5173',
+    );
+    expect(
+      parseConfig({
+        DATABASE_URL: validUrl,
+        WEB_ORIGIN: 'https://snitch.example',
+      }).webOrigin,
+    ).toBe('https://snitch.example');
+    expect(
+      parseConfig({
+        DATABASE_URL: validUrl,
+        WEB_ORIGIN: 'https://snitch.example/',
+      }).webOrigin,
+    ).toBe('https://snitch.example');
+
+    for (const refused of [
+      'http://localhost:5173/app',
+      'https://snitch.example?x=1',
+      'ftp://snitch.example',
+      'not a url',
+    ]) {
+      const error = configErrorOf({
+        DATABASE_URL: validUrl,
+        WEB_ORIGIN: refused,
+      });
+
+      expect(error.variableNames, refused).toContain('WEB_ORIGIN');
+      expect(error.message, refused).not.toContain(refused);
+    }
+  });
+
   it('BASE-R15: parseConfig names a missing DATABASE_URL', () => {
     const error = configErrorOf({});
 
