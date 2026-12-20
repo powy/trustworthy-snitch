@@ -104,7 +104,7 @@ P1 changes nothing for anyone who does not set `EXTRACTOR=llm`, so main stays as
 
 ## Closing
 
-Delivered in two PRs (LLM-P1, LLM-P2). Every requirement LLM-R1 to R12 is delivered, and each has at least one test whose name starts with its ID, or lists it among the IDs it starts with. No test calls a model: they use a fake provider, or a local HTTP server standing in for the Anthropic API.
+Delivered in two PRs (LLM-P1, LLM-P2). Every requirement LLM-R1 to R12 is delivered, and each has at least one test whose name starts with its ID, or lists it among the IDs it starts with. No test calls a model: they use a fake provider, or a local HTTP server standing in for the Anthropic API. One constraint is not met yet: the measured tokens (end of this section).
 
 Where the tests are, since the test plan above was written before the PRs:
 
@@ -121,4 +121,5 @@ Choices made while building, the spec leaving them open:
 - The tokens a model spent are recorded on the run even when its answer is then refused as `invalid_output`.
 - `extraction:record` requires `EXTRACTOR=llm`, writes into `DATA_DIR/extractions/` whatever data is loaded, never replaces an existing file, and writes nothing when the answer does not match the output format or the meeting's turns. The file holds the validated output only.
 - The page shows the token counts of the latest run whatever its state.
-- The README's table of the tokens on the sample data is written without values: no model is called in the environment where the application was built. It is filled by running `extraction:record` with a key.
+
+Not met yet: the constraint "The README carries a table of the tokens measured on the sample data". The table is there, with the sample meetings and their turns, but without values: no model is called in the environment where the application was built. It is filled by running `extraction:record` on each sample meeting with a provider key.

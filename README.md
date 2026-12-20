@@ -98,12 +98,16 @@ counts of its latest run when it has them.
 and with the variables above (`EXTRACTOR=llm` included), sends that meeting's
 transcript to the configured provider and writes its answer as
 `DATA_DIR/extractions/<meeting source id>.json`, the recorded result the replay
-extractor uses; `pnpm reset` then loads it when the data comes from
-`DATA_DIR` (the sample data keeps its own `sample-data/extractions/`). The answer is checked against the
-output format and the meeting's turns before it is written, and nothing is
-written when it does not match. An existing file is never replaced: remove it
-first to record the meeting again. The command prints the file name, the
-counts of actions and decisions and the tokens spent.
+extractor uses; `pnpm reset` then loads it when the data comes from `DATA_DIR`.
+The answer is checked against the output format and the meeting's turns before
+it is written, and nothing is written when it does not match. An existing file
+is never replaced: remove it first to record the meeting again. The command
+prints the file name, the counts of actions and decisions and the tokens spent.
+
+With the sample data loaded, the file still goes to `DATA_DIR/extractions/`:
+the sample keeps its own `sample-data/extractions/`, so `pnpm reset` does not
+load it. Remove such files before putting real data in `DATA_DIR`: loading
+refuses a recorded result that names no meeting of `meetings.json`.
 
 ### Tokens on the sample data
 
