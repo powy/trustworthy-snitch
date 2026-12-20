@@ -258,6 +258,7 @@ function EditItemForm({
       <label className="block">
         {messages.items.ownerLabel}
         <select
+          disabled={colleagues.isPending}
           className="block rounded-md border p-1"
           value={choice}
           onChange={(event) => setChoice(event.target.value)}
@@ -281,6 +282,9 @@ function EditItemForm({
           <option value={OTHER_OWNER_CHOICE}>{messages.items.otherName}</option>
         </select>
       </label>
+      {colleagues.isError ? (
+        <p role="alert">{messages.common.loadError}</p>
+      ) : null}
       {choice === OTHER_OWNER_CHOICE ? (
         <label className="block">
           {messages.items.otherNameLabel}
