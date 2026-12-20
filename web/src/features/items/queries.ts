@@ -1,9 +1,16 @@
 import {
   keepPreviousData,
   queryOptions,
+  useMutation,
   useQuery,
+  useQueryClient,
 } from '@tanstack/react-query';
-import { listMeetingItems } from '@/lib/api';
+import {
+  listColleagues,
+  listMeetingItems,
+  updateItem,
+  type UpdateItemBody,
+} from '@/lib/api';
 
 // The version of the latest extraction is part of the key: the list is read
 // again when a run ends, and the previous list stays shown meanwhile.
@@ -26,4 +33,35 @@ export function meetingItemsQuery(
 
 export function useMeetingItems(meetingId: string, extractionVersion: string) {
   return useQuery(meetingItemsQuery(meetingId, extractionVersion));
+}
+
+// ITEM-R13: the users of the current user's organization.
+export function useColleagues() {
+  return useQuery({
+    queryKey: ['colleagues'],
+    queryFn: async () => {
+      const { data } = await listColleagues({ throwOnError: true });
+      return data.users;
+    },
+  });
+}
+
+// ITEM-R1: a change of one item; the lists of the meeting are read again.
+export function useUpdateItem(meetingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (
+      variables: Readonly<{ itemId: string; body: UpdateItemBody }>,
+    ) => {
+      await updateItem({
+        path: { itemId: variables.itemId },
+        body: variables.body,
+        throwOnError: true,
+      });
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['meetings', meetingId, 'items'],
+      }),
+  });
 }

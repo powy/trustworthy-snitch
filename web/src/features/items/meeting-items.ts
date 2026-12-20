@@ -114,13 +114,22 @@ type NamedPerson = Readonly<{ id: string; name: string }>;
 // colleague and "external:<id>" for an external participant; the label is the
 // name.
 export function ownerChoicesOf(
-  _colleagues: readonly NamedPerson[],
-  _externalParticipants: readonly NamedPerson[],
+  colleagues: readonly NamedPerson[],
+  externalParticipants: readonly NamedPerson[],
 ): Readonly<{
   colleagues: OwnerChoice[];
   externalParticipants: OwnerChoice[];
 }> {
-  throw new Error('not implemented');
+  return {
+    colleagues: colleagues.map((colleague) => ({
+      value: `user:${colleague.id}`,
+      label: colleague.name,
+    })),
+    externalParticipants: externalParticipants.map((participant) => ({
+      value: `external:${participant.id}`,
+      label: participant.name,
+    })),
+  };
 }
 
 export type OwnerRequestBody =
@@ -131,17 +140,36 @@ export type OwnerRequestBody =
 // ITEM-R18: the owner of the PATCH body for the value chosen in the select:
 // "user:<id>" gives { userId }, "external:<id>" { externalParticipantId },
 // "other" { name: otherName trimmed }, or null when the other name is blank.
+const USER_CHOICE_PREFIX = 'user:';
+const EXTERNAL_CHOICE_PREFIX = 'external:';
+export const OTHER_OWNER_CHOICE = 'other';
+
 export function ownerRequestOf(
-  _choiceValue: string,
-  _otherName: string,
+  choiceValue: string,
+  otherName: string,
 ): OwnerRequestBody | null {
-  throw new Error('not implemented');
+  if (choiceValue.startsWith(USER_CHOICE_PREFIX)) {
+    return { userId: choiceValue.slice(USER_CHOICE_PREFIX.length) };
+  }
+  if (choiceValue.startsWith(EXTERNAL_CHOICE_PREFIX)) {
+    return {
+      externalParticipantId: choiceValue.slice(EXTERNAL_CHOICE_PREFIX.length),
+    };
+  }
+  const name = otherName.trim();
+  return name === '' ? null : { name };
 }
 
 // ITEM-R18: the select's current value for the owner of an item: a user gives
 // "user:<id>", an external participant "external:<id>", a name "other".
 export function ownerChoiceValueOf(
-  _owner: Readonly<MeetingItemResponse['owner']>,
+  owner: Readonly<MeetingItemResponse['owner']>,
 ): string {
-  throw new Error('not implemented');
+  if (owner.kind === 'user') {
+    return `${USER_CHOICE_PREFIX}${owner.id}`;
+  }
+  if (owner.kind === 'external') {
+    return `${EXTERNAL_CHOICE_PREFIX}${owner.id}`;
+  }
+  return OTHER_OWNER_CHOICE;
 }
