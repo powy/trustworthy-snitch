@@ -51,14 +51,14 @@ api/drizzle.config.ts  Drizzle Kit configuration (generation only)
 api/test/            setup, helpers, integration tests
 web/src/
   routes/            pages; they compose features
-  features/          one folder per feature
+  features/          one folder per feature: session, data-source, meetings, extraction (start a run, its state, polling), items (the list of a meeting's actions and decisions)
   components/ui/     shadcn/ui components
   messages/fr.ts     every text of the interface
   lib/api/           generated client, never edited by hand
 sample-data/         invented data, in the same file shape as real data; extractions/ holds the recorded extraction results, one file per meeting source id
 Dockerfile           one image for the loader, the API and the web preview
 compose.yaml         PostgreSQL, the demo load, the API and the web preview
-e2e/                 browser journeys
+e2e/                 browser journeys; sample-data.ts reads the sample files for them
 docs/specs/          one spec per feature
 ```
 
