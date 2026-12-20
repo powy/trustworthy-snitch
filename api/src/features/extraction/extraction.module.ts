@@ -5,6 +5,8 @@ import { DATABASE } from '../../core/database/database.module.js';
 import { ExtractionController } from './extraction.controller.js';
 import { ExtractionJobs } from './extraction-jobs.js';
 import { EXTRACTOR, type Extractor } from './extractor.js';
+import { LLM_PROVIDER } from './llm/llm-provider.js';
+import { createLlmProvider } from './llm/llm-providers.js';
 import { createReplayExtractor } from './replay-extractor.js';
 
 // The delivered application replays recorded results (EXT-D2): the LLM spec
@@ -16,6 +18,11 @@ export class ExtractionModule {
       module: ExtractionModule,
       controllers: [ExtractionController],
       providers: [
+        {
+          provide: LLM_PROVIDER,
+          useFactory: () =>
+            config.llm === null ? null : createLlmProvider(config.llm),
+        },
         {
           provide: EXTRACTOR,
           inject: [DATABASE],

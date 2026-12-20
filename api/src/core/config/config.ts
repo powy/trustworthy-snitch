@@ -2,6 +2,16 @@ import { z } from 'zod';
 
 export type LogLevel = 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace';
 
+export const LLM_PROVIDER_NAMES = ['anthropic'] as const;
+export type LlmProviderName = (typeof LLM_PROVIDER_NAMES)[number];
+
+export type LlmConfig = Readonly<{
+  provider: LlmProviderName;
+  model: string;
+  apiKey: string;
+  maxOutputTokens: number;
+}>;
+
 export type Config = Readonly<{
   databaseUrl: string;
   apiPort: number;
@@ -10,6 +20,10 @@ export type Config = Readonly<{
   // EXT-R7: how long the replay extractor waits before answering, in
   // milliseconds, 0 to 600000.
   replayDelayMs: number;
+  // EXTRACTOR: 'replay' by default; the model settings are null unless it is
+  // 'llm' (LLM-R1, LLM-R2).
+  extractor: 'replay' | 'llm';
+  llm: LlmConfig | null;
 }>;
 
 // Names the bad variables and never their values: DATABASE_URL may hold a
@@ -74,6 +88,8 @@ export function parseConfig(
     dataDir: parsed.data.DATA_DIR,
     logLevel: parsed.data.LOG_LEVEL,
     replayDelayMs: parsed.data.REPLAY_DELAY_MS,
+    extractor: 'replay',
+    llm: null,
   });
 }
 

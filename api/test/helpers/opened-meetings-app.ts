@@ -22,6 +22,10 @@ export type MeetingsAppOptions = Readonly<{
   // Recorded results by file name inside the extractions/ folder.
   recordedResults?: Readonly<Record<string, unknown>>;
   configOverrides?: Partial<Config>;
+  // Providers the application uses in place of its own (a fake model).
+  providerOverrides?: ReadonlyArray<
+    Readonly<{ token: symbol; value: unknown }>
+  >;
   // Runs on the seeded database, before the application starts.
   beforeStart?: (db: Database) => Promise<void>;
 }>;
@@ -54,10 +58,11 @@ export async function startMeetingsApp(
   }
   await seedDatabase(database.db, directory);
   await options.beforeStart?.(database.db);
-  const app: NestExpressApplication = await createTestApp([], {
-    ...options.configOverrides,
-    databaseUrl: database.url,
-  });
+  const app: NestExpressApplication = await createTestApp(
+    [],
+    { ...options.configOverrides, databaseUrl: database.url },
+    options.providerOverrides,
+  );
   const server = app.getHttpServer();
   const meetingRows = await database.db.select().from(meetings);
 

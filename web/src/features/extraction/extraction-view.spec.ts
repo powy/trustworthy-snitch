@@ -13,6 +13,8 @@ type ErrorCode =
   | 'no_recorded_result'
   | 'simulated_failure'
   | 'invalid_output'
+  | 'provider_unavailable'
+  | 'provider_error'
   | 'internal_error';
 
 function runOf(
@@ -88,6 +90,8 @@ describe('extractionViewOf', () => {
       'no_recorded_result',
       'simulated_failure',
       'invalid_output',
+      'provider_unavailable',
+      'provider_error',
       'internal_error',
     ];
     const messagesShown = codes.map((errorCode) => {
@@ -98,7 +102,10 @@ describe('extractionViewOf', () => {
       });
       return messages.extraction.errors[errorCode];
     });
-    expect(new Set(messagesShown).size).toBe(4);
+    expect(new Set(messagesShown).size).toBe(6);
+    expect(runErrorMessageOf('provider_unavailable')).toBe(
+      messages.extraction.errors.provider_unavailable,
+    );
     expect(runErrorMessageOf(null)).toBe(
       messages.extraction.errors.internal_error,
     );

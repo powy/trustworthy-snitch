@@ -7,6 +7,8 @@ export const RUN_ERROR_CODES = [
   'no_recorded_result',
   'simulated_failure',
   'invalid_output',
+  'provider_unavailable',
+  'provider_error',
   'internal_error',
 ] as const;
 

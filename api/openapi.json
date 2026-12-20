@@ -117,6 +117,8 @@
               "no_recorded_result",
               "simulated_failure",
               "invalid_output",
+              "provider_unavailable",
+              "provider_error",
               "internal_error",
               null
             ],

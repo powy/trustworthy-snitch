@@ -14,6 +14,8 @@ export function createTestConfig(): Config {
     dataDir: './data',
     logLevel: 'error',
     replayDelayMs: 50,
+    extractor: 'replay',
+    llm: null,
   });
 }
 
@@ -21,12 +23,19 @@ export function createTestConfig(): Config {
 export async function createTestApp(
   testControllers: Type<unknown>[] = [],
   configOverrides: Partial<Config> = {},
+  providerOverrides: ReadonlyArray<
+    Readonly<{ token: symbol; value: unknown }>
+  > = [],
 ): Promise<NestExpressApplication> {
   const config = Object.freeze({ ...createTestConfig(), ...configOverrides });
-  const moduleRef = await Test.createTestingModule({
+  const builder = Test.createTestingModule({
     imports: [AppModule.forRoot(config)],
     controllers: testControllers,
-  }).compile();
+  });
+  for (const override of providerOverrides) {
+    builder.overrideProvider(override.token).useValue(override.value);
+  }
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>();
   configureApp(app);
   await app.init();

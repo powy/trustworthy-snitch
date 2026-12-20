@@ -179,12 +179,29 @@ export async function countRunItems(
 export async function findMeetingForExtraction(
   db: QueryHandle,
   meetingId: string,
-): Promise<Readonly<{ startedAt: Date; ownerId: string }> | null> {
+): Promise<Readonly<{
+  startedAt: Date;
+  ownerId: string;
+  organizationLanguage: OrganizationLanguage;
+}> | null> {
   const [meeting] = await db
-    .select({ startedAt: meetings.startedAt, ownerId: meetings.ownerId })
+    .select({
+      startedAt: meetings.startedAt,
+      ownerId: meetings.ownerId,
+      organizationLanguage: organizations.language,
+    })
     .from(meetings)
+    .innerJoin(organizations, eq(organizations.id, meetings.organizationId))
     .where(eq(meetings.id, meetingId));
-  return meeting ?? null;
+  if (meeting === undefined) {
+    return null;
+  }
+  return {
+    ...meeting,
+    organizationLanguage: organizationLanguageSchema.parse(
+      meeting.organizationLanguage,
+    ),
+  };
 }
 
 const organizationLanguageSchema = z.literal('fr');

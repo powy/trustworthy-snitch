@@ -24,6 +24,8 @@ describe('parseConfig', () => {
       dataDir: './data',
       logLevel: 'info',
       replayDelayMs: 3000,
+      extractor: 'replay',
+      llm: null,
     });
     expect(Object.isFrozen(config)).toBe(true);
   });
@@ -42,6 +44,8 @@ describe('parseConfig', () => {
       dataDir: '/var/snitch-data',
       logLevel: 'debug',
       replayDelayMs: 3000,
+      extractor: 'replay',
+      llm: null,
     });
   });
 
@@ -120,5 +124,111 @@ describe('parseConfig', () => {
     );
     expect(error.message).toContain('DATABASE_URL');
     expect(error.message).toContain('API_PORT');
+  });
+});
+
+describe('parseConfig: the extractor and the model', () => {
+  const llmEnv = {
+    DATABASE_URL: validUrl,
+    EXTRACTOR: 'llm',
+    LLM_PROVIDER: 'anthropic',
+    LLM_MODEL: 'test-model',
+    LLM_API_KEY: 'test-key-not-a-real-key',
+  };
+
+  it('LLM-R1: without EXTRACTOR the extractor is replay and llm is null, whatever LLM_* holds', () => {
+    const plain = parseConfig({ DATABASE_URL: validUrl });
+    const withModelVariables = parseConfig({
+      DATABASE_URL: validUrl,
+      LLM_PROVIDER: 'not-a-provider',
+      LLM_MODEL: '',
+      LLM_API_KEY: '',
+      LLM_MAX_OUTPUT_TOKENS: 'abc',
+    });
+    const replay = parseConfig({ DATABASE_URL: validUrl, EXTRACTOR: 'replay' });
+
+    for (const config of [plain, withModelVariables, replay]) {
+      expect(config.extractor).toBe('replay');
+      expect(config.llm).toBeNull();
+    }
+  });
+
+  it('LLM-R1: EXTRACTOR=llm with the three variables gives the llm config', () => {
+    const config = parseConfig(llmEnv);
+    const customized = parseConfig({
+      ...llmEnv,
+      LLM_MAX_OUTPUT_TOKENS: '1500',
+    });
+
+    expect(config.extractor).toBe('llm');
+    expect(config.llm).toEqual({
+      provider: 'anthropic',
+      model: 'test-model',
+      apiKey: 'test-key-not-a-real-key',
+      maxOutputTokens: 4000,
+    });
+    expect(customized.llm?.maxOutputTokens).toBe(1500);
+    expect(
+      parseConfig({ ...llmEnv, LLM_MAX_OUTPUT_TOKENS: '128000' }).llm
+        ?.maxOutputTokens,
+    ).toBe(128000);
+    expect(Object.isFrozen(config)).toBe(true);
+  });
+
+  it.each(['LLM_PROVIDER', 'LLM_MODEL', 'LLM_API_KEY'])(
+    'LLM-R2: EXTRACTOR=llm refuses %s absent or empty and names it',
+    (variable) => {
+      const withoutVariable = { ...llmEnv, [variable]: undefined };
+      const withEmptyVariable = { ...llmEnv, [variable]: '' };
+
+      for (const env of [withoutVariable, withEmptyVariable]) {
+        const error = configErrorOf(env);
+        expect(error.variableNames).toEqual([variable]);
+        expect(error.message).toContain(variable);
+      }
+    },
+  );
+
+  it('LLM-R2: EXTRACTOR=llm with none of the three variables names all three', () => {
+    const error = configErrorOf({ DATABASE_URL: validUrl, EXTRACTOR: 'llm' });
+
+    expect(error.variableNames).toEqual(
+      expect.arrayContaining(['LLM_PROVIDER', 'LLM_MODEL', 'LLM_API_KEY']),
+    );
+    expect(error.variableNames).toHaveLength(3);
+  });
+
+  it.each([
+    ['EXTRACTOR', 'an unknown extractor', 'gpt'],
+    ['EXTRACTOR', 'an empty value', ''],
+    ['LLM_PROVIDER', 'an unknown provider', 'other'],
+    ['LLM_MODEL', '201 characters', 'm'.repeat(201)],
+    ['LLM_API_KEY', '501 characters', 'k'.repeat(501)],
+    ['LLM_MAX_OUTPUT_TOKENS', 'zero', '0'],
+    ['LLM_MAX_OUTPUT_TOKENS', 'negative', '-1'],
+    ['LLM_MAX_OUTPUT_TOKENS', 'letters', 'abc'],
+    ['LLM_MAX_OUTPUT_TOKENS', 'a decimal', '1.5'],
+    ['LLM_MAX_OUTPUT_TOKENS', 'above 128000', '128001'],
+  ])(
+    'LLM-R2: bad value of %s is refused by name (%s)',
+    (variable, _label, badValue) => {
+      const error = configErrorOf({ ...llmEnv, [variable]: badValue });
+
+      expect(error.variableNames).toEqual([variable]);
+      expect(error.message).toContain(variable);
+    },
+  );
+
+  it('LLM-R10: the configuration error never contains the API key', () => {
+    const markedKey = 'sk-test-marker-7f3a9c-not-a-real-key';
+    const error = configErrorOf({
+      ...llmEnv,
+      LLM_API_KEY: markedKey,
+      LLM_MODEL: undefined,
+    });
+
+    expect(error.variableNames).toEqual(['LLM_MODEL']);
+    expect(error.message).not.toContain(markedKey);
+    expect(JSON.stringify(error)).not.toContain(markedKey);
   });
 });

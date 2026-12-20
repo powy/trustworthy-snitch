@@ -55,6 +55,7 @@ async function loadExtractionContext(db: Database, run: ExtractionRunRow) {
     meetingId: run.meetingId,
     attempt: run.attempt,
     meetingStartedAt: meeting.startedAt,
+    organizationLanguage: meeting.organizationLanguage,
     turns,
   };
   return { input, people };
@@ -68,8 +69,8 @@ async function produceItems(
 ): Promise<number> {
   const { input, people } = await loadExtractionContext(db, run);
   // Rule 10: no transaction is open during the call to the extractor.
-  const untrustedOutput = await extractor.extract(input);
-  const output = parseExtractorOutput(untrustedOutput);
+  const result = await extractor.extract(input);
+  const output = parseExtractorOutput(result.output);
   if (output === null) {
     throw new InvalidExtractorOutputError();
   }
