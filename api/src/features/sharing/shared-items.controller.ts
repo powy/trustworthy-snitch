@@ -29,10 +29,9 @@ export class SharedItemsController {
     });
     // SHARE-R7: the meeting id goes out only where the one access function
     // grants the user an access.
-    const accessFacts = await findMeetingAccessFactsOfMeetings(
-      this.db,
-      rows.map((row) => row.meetingId),
-    );
+    const accessFacts = await findMeetingAccessFactsOfMeetings(this.db, [
+      ...new Set(rows.map((row) => row.meetingId)),
+    ]);
     return {
       items: rows.map((row) =>
         sharedItemOf(
