@@ -30,6 +30,8 @@ import {
 import { planNewItem } from './new-item.js';
 
 const SOURCE_TURNS_MAX_COUNT = 100;
+// A turn index is stored in a PostgreSQL integer column.
+const SOURCE_TURN_MAX_INDEX = 2147483647;
 
 // ITEM-R10: a strict body. The owner stays unknown but required: a malformed
 // owner answers 422 invalid_owner (ITEM-R4), a missing one 400. There is no
@@ -41,7 +43,7 @@ const createItemBodySchema = z.strictObject({
   dueText: dueTextSchema.optional(),
   dueDate: dueDateSchema.optional(),
   sourceTurns: z
-    .array(z.int().min(0))
+    .array(z.int32().min(0))
     .max(SOURCE_TURNS_MAX_COUNT)
     .refine((turns) => new Set(turns).size === turns.length)
     .optional(),
@@ -79,8 +81,8 @@ class CreateItemBody {
 
   // Indexes of transcript turns, without duplicates.
   @ApiProperty({
-    type: [Number],
-    minimum: 0,
+    type: 'array',
+    items: { type: 'integer', minimum: 0, maximum: SOURCE_TURN_MAX_INDEX },
     maxItems: SOURCE_TURNS_MAX_COUNT,
     uniqueItems: true,
     required: false,

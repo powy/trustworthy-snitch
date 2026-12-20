@@ -22,8 +22,11 @@ export const dueTextSchema = z
   .refine(hasNoNul)
   .nullable();
 
+// PostgreSQL has no year 0000 in a date column, though the ISO format allows it.
+const hasStorableYear = (date: string): boolean => !date.startsWith('0000-');
+
 // ITEM-R8: a real calendar date, YYYY-MM-DD; null clears it.
-export const dueDateSchema = z.iso.date().nullable();
+export const dueDateSchema = z.iso.date().refine(hasStorableYear).nullable();
 
 // ITEM-R9
 export const actionStatusSchema = z.enum(['open', 'done', 'dropped']);
