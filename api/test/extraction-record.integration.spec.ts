@@ -1,5 +1,5 @@
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { Database } from '../src/core/database/database.js';
 import { buildExtractionPrompt } from '../src/features/extraction/extraction-prompt.js';
 import {
@@ -280,6 +280,27 @@ describe('extraction:record', () => {
 
       expect(fake.calls).toHaveLength(0);
       expect(await readFile(path, 'utf8')).toBe(knownContent);
+    },
+    RECORD_TEST_TIMEOUT_MS,
+  );
+
+  it(
+    'LLM-R11: a target folder that cannot be used is refused before any call',
+    async () => {
+      const { database, extractionsDirectory } = await loadedEnvironment();
+      const knownContent = 'not a folder\n';
+      await mkdir(dirname(extractionsDirectory), { recursive: true });
+      await writeFile(extractionsDirectory, knownContent);
+      const { attempt, fake } = await record(
+        database.db,
+        extractionsDirectory,
+        [completionOf(VALID_ANSWER)],
+      );
+
+      await expect(attempt).rejects.toThrow();
+
+      expect(fake.calls).toHaveLength(0);
+      expect(await readFile(extractionsDirectory, 'utf8')).toBe(knownContent);
     },
     RECORD_TEST_TIMEOUT_MS,
   );
