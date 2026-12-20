@@ -37,7 +37,8 @@ type MeetingItemsListProps = Readonly<{
   onSelectSourceTurn: (turnIndex: number) => void;
 }>;
 
-// Nothing is shown while the meeting has no item.
+// While the meeting has no item, only the control to add one is shown: the
+// lists and the checkbox are hidden.
 export function MeetingItemsList({
   meetingId,
   extractionVersion,
@@ -235,8 +236,8 @@ type EditItemFormProps = Readonly<{
   onDone: () => void;
 }>;
 
-// ITEM-R18: the text and the owner of an item. What is sent is decided by
-// itemEditPlanOf.
+// ITEM-R18: the text and the owner of an item, and the deadline and the status
+// of an action. What is sent is decided by itemEditPlanOf.
 function EditItemForm({
   item,
   externalParticipants,

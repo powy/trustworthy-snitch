@@ -293,13 +293,19 @@ export function itemEditPlanOf(
     form.choice !== ownerChoiceValueOf(item.owner) ||
     (form.choice === OTHER_OWNER_CHOICE &&
       form.otherName.trim() !== item.owner.name);
-  const isTextChanged = text !== item.text;
+  // An item may be stored with surrounding spaces: compare what the form
+  // would send with the stored value read the same way.
+  const isTextChanged = text !== item.text.trim();
   // ITEM-R8: the deadline and the status belong to an action; a decision
   // never sends them.
   const isAction = item.type === 'action';
   const dueText = form.dueText.trim() === '' ? null : form.dueText.trim();
   const dueDate = form.dueDate === '' ? null : form.dueDate;
-  const isDueTextChanged = isAction && dueText !== item.dueText;
+  const storedDueText =
+    item.dueText === null || item.dueText.trim() === ''
+      ? null
+      : item.dueText.trim();
+  const isDueTextChanged = isAction && dueText !== storedDueText;
   const isDueDateChanged = isAction && dueDate !== item.dueDate;
   const isStatusChanged = isAction && form.actionStatus !== item.actionStatus;
   if (
