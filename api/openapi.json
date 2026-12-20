@@ -792,6 +792,141 @@
         ],
         "type": "object"
       },
+      "SharedItemMeetingResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "SharedItemOwnerResponse": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "user",
+              "external",
+              "name"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "type": "object"
+      },
+      "SharedItemResponse": {
+        "properties": {
+          "actionStatus": {
+            "enum": [
+              "open",
+              "done",
+              "dropped",
+              null
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "dueDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "dueText": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "meeting": {
+            "$ref": "#/components/schemas/SharedItemMeetingResponse"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/SharedItemOwnerResponse"
+          },
+          "reviewState": {
+            "enum": [
+              "proposed",
+              "validated",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "sharedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "sharedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ItemShareSharerResponse"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "text": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "action",
+              "decision"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "text",
+          "owner",
+          "dueText",
+          "dueDate",
+          "actionStatus",
+          "reviewState",
+          "meeting",
+          "sharedBy",
+          "sharedAt"
+        ],
+        "type": "object"
+      },
+      "SharedItemsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SharedItemResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "StartExtractionResponse": {
         "properties": {
           "run": {
@@ -1405,6 +1540,28 @@
         "summary": "Choose the current user",
         "tags": [
           "Session"
+        ]
+      }
+    },
+    "/api/shared-items": {
+      "get": {
+        "operationId": "listSharedItems",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedItemsResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "List the items shared with the current user",
+        "tags": [
+          "SharedItems"
         ]
       }
     },

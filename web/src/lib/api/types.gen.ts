@@ -199,6 +199,35 @@ export type ShareItemBody = {
     userId: string;
 };
 
+export type SharedItemMeetingResponse = {
+    id: string | null;
+    startedAt: string;
+    title: string;
+};
+
+export type SharedItemOwnerResponse = {
+    kind: 'user' | 'external' | 'name';
+    name: string;
+};
+
+export type SharedItemResponse = {
+    actionStatus: 'open' | 'done' | 'dropped' | null;
+    dueDate: string | null;
+    dueText: string | null;
+    id: string;
+    meeting: SharedItemMeetingResponse;
+    owner: SharedItemOwnerResponse;
+    reviewState: 'proposed' | 'validated' | 'rejected';
+    sharedAt: string | null;
+    sharedBy: ItemShareSharerResponse | null;
+    text: string;
+    type: 'action' | 'decision';
+};
+
+export type SharedItemsResponse = {
+    items: Array<SharedItemResponse>;
+};
+
 export type StartExtractionResponse = {
     run: ExtractionRunResponse;
 };
@@ -477,6 +506,19 @@ export type CreateSessionResponses = {
 };
 
 export type CreateSessionResponse = CreateSessionResponses[keyof CreateSessionResponses];
+
+export type ListSharedItemsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/shared-items';
+};
+
+export type ListSharedItemsResponses = {
+    200: SharedItemsResponse;
+};
+
+export type ListSharedItemsResponse = ListSharedItemsResponses[keyof ListSharedItemsResponses];
 
 export type ListUsersData = {
     body?: never;

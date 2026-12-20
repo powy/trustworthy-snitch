@@ -39,8 +39,24 @@ export type SharedItem = Readonly<{
 // SHARE-R6, SHARE-R7: meeting.id is the meeting's id only when grantedAccess
 // is not null.
 export function sharedItemOf(
-  _row: SharedItemRow,
-  _grantedAccess: GrantedMeetingAccess | null,
+  row: SharedItemRow,
+  grantedAccess: GrantedMeetingAccess | null,
 ): SharedItem {
-  throw new Error('not implemented');
+  return {
+    id: row.id,
+    type: row.type,
+    text: row.text,
+    owner: { kind: row.ownerKind, name: row.ownerName },
+    dueText: row.dueText,
+    dueDate: row.dueDate,
+    actionStatus: row.actionStatus,
+    reviewState: row.reviewState,
+    meeting: {
+      id: grantedAccess === null ? null : row.meetingId,
+      title: row.meetingTitle,
+      startedAt: row.meetingStartedAt.toISOString(),
+    },
+    sharedBy: { name: row.sharedByName },
+    sharedAt: row.sharedAt.toISOString(),
+  };
 }
