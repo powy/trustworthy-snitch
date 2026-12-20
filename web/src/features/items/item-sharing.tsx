@@ -23,6 +23,7 @@ export function ItemSharing({ itemId, currentUserId }: ItemSharingProps) {
           {messages.sharing.sharedWith} {recipientNames.join(', ')}
         </p>
       ) : null}
+      {shares.isError ? <p role="alert">{messages.common.loadError}</p> : null}
       {isSharing ? (
         <ShareItemForm
           itemId={itemId}
