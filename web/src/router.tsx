@@ -7,6 +7,7 @@ import { MeetingPage } from '@/routes/meeting-page';
 import { MeetingsPage } from '@/routes/meetings-page';
 import { NotFoundPage } from '@/routes/not-found-page';
 import { RootLayout } from '@/routes/root-layout';
+import { SharedItemsPage } from '@/routes/shared-items-page';
 
 const rootRoute = createRootRoute({
   component: RootLayout,
@@ -25,7 +26,17 @@ const meetingRoute = createRoute({
   component: MeetingPage,
 });
 
-const routeTree = rootRoute.addChildren([meetingsRoute, meetingRoute]);
+const sharedItemsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/shared-with-me',
+  component: SharedItemsPage,
+});
+
+const routeTree = rootRoute.addChildren([
+  meetingsRoute,
+  meetingRoute,
+  sharedItemsRoute,
+]);
 
 export const router = createRouter({ routeTree });
 

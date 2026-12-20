@@ -1,4 +1,4 @@
-import { Outlet } from '@tanstack/react-router';
+import { Link, Outlet } from '@tanstack/react-router';
 import { SampleDataBanner } from '@/features/data-source/sample-data-banner';
 import { CurrentUserBar } from '@/features/session/current-user-bar';
 import { useCurrentUser } from '@/features/session/queries';
@@ -13,6 +13,16 @@ export function RootLayout() {
       <SampleDataBanner />
       <header className="flex items-center justify-between border-b px-4 py-3">
         <span className="text-lg font-semibold">{messages.app.name}</span>
+        {currentUser.data ? (
+          <nav aria-label={messages.nav.label} className="flex gap-4">
+            <Link to="/" className="underline">
+              {messages.nav.meetings}
+            </Link>
+            <Link to="/shared-with-me" className="underline">
+              {messages.nav.sharedWithMe}
+            </Link>
+          </nav>
+        ) : null}
         {currentUser.data ? (
           <CurrentUserBar
             userName={currentUser.data.name}
