@@ -1,7 +1,15 @@
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranscript } from '@/features/meetings/queries';
 import { messages } from '@/messages/fr';
-import { dueLabelOf, sourceTurnsOf, splitItemsByType } from './meeting-items';
+import {
+  dueLabelOf,
+  itemMarksOf,
+  originLabelOf,
+  sourceTurnsOf,
+  splitItemsByType,
+  visibleItemsOf,
+} from './meeting-items';
 import { useMeetingItems } from './queries';
 
 type MeetingItemsListProps = Readonly<{
@@ -19,6 +27,7 @@ export function MeetingItemsList({
   const items = useMeetingItems(meetingId, extractionVersion);
   const transcript = useTranscript(meetingId);
   const turns = transcript.data ?? [];
+  const [showRejected, setShowRejected] = useState(false);
 
   if (items.isError) {
     return <p role="alert">{messages.common.loadError}</p>;
@@ -26,9 +35,19 @@ export function MeetingItemsList({
   if (items.data === undefined || items.data.length === 0) {
     return null;
   }
-  const { actions, decisions } = splitItemsByType(items.data);
+  const { actions, decisions } = splitItemsByType(
+    visibleItemsOf(items.data, showRejected),
+  );
   return (
     <div className="space-y-4">
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={showRejected}
+          onChange={(event) => setShowRejected(event.target.checked)}
+        />
+        {messages.items.showRejected}
+      </label>
       <ItemsBlock
         title={messages.items.actions}
         emptyText={messages.items.noActions}
@@ -85,6 +104,16 @@ function ItemsBlock({
                 {withDueDate
                   ? ` · ${messages.items.dueDate} ${dueLabelOf(item)}`
                   : null}
+              </p>
+              <p className="text-sm">
+                {itemMarksOf(item).map((mark) => (
+                  <span key={mark} className="mr-2 rounded-md border px-1">
+                    {mark}
+                  </span>
+                ))}
+                <span className="text-muted-foreground">
+                  {originLabelOf(item)}
+                </span>
               </p>
               <SourceTurns
                 sourceTurns={sourceTurnsOf(item, turns)}

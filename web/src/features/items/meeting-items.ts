@@ -42,31 +42,42 @@ type ReviewedItem = Readonly<Pick<MeetingItemResponse, 'reviewState'>>;
 // ITEM-R19: the rejected items are removed unless showRejected; the order is
 // kept and the list received is not changed.
 export function visibleItemsOf<Item extends ReviewedItem>(
-  _items: readonly Item[],
-  _showRejected: boolean,
+  items: readonly Item[],
+  showRejected: boolean,
 ): Item[] {
-  throw new Error('not implemented');
+  return showRejected
+    ? [...items]
+    : items.filter((item) => item.reviewState !== 'rejected');
 }
 
 // ITEM-R15, ITEM-R16, ITEM-R17: the marks of an item, in this order: its review
 // state (toValidate, validated or rejected), then defaultOwner when
 // ownerIsDefault, then newerExtraction when newerExtraction.
 export function itemMarksOf(
-  _item: Readonly<
+  item: Readonly<
     Pick<
       MeetingItemResponse,
       'reviewState' | 'ownerIsDefault' | 'newerExtraction'
     >
   >,
 ): string[] {
-  throw new Error('not implemented');
+  const reviewStateMarks = {
+    proposed: messages.items.toValidate,
+    validated: messages.items.validated,
+    rejected: messages.items.rejected,
+  } as const;
+  return [
+    reviewStateMarks[item.reviewState],
+    ...(item.ownerIsDefault ? [messages.items.defaultOwner] : []),
+    ...(item.newerExtraction ? [messages.items.newerExtraction] : []),
+  ];
 }
 
 // ITEM-R15: the text of the origin of an item.
 export function originLabelOf(
-  _item: Readonly<Pick<MeetingItemResponse, 'origin'>>,
+  item: Readonly<Pick<MeetingItemResponse, 'origin'>>,
 ): string {
-  throw new Error('not implemented');
+  return messages.items.origin[item.origin];
 }
 
 export type SourceTurn = Readonly<{ index: number; label: string }>;
