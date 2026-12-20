@@ -187,7 +187,7 @@ P1 is the uncertain part (the job engine, the states, the validation), so it com
 
 ## Closing
 
-Delivered in three PRs (EXT-P1 to P3). Every requirement EXT-R1 to R26 is delivered, and each has at least one test whose name starts with its ID.
+Delivered in three PRs (EXT-P1 to P3). Every requirement EXT-R1 to R26 is delivered, and each has at least one test whose name starts with its ID, or lists it among the IDs it starts with (EXT-R8: `EXT-R4, EXT-R8: …`).
 
 Where the tests are, since the test plan above was written before the PRs:
 
