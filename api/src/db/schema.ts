@@ -274,7 +274,7 @@ export const extractionRuns = pgTable(
     ),
     check(
       'extraction_runs_error_code_check',
-      sql`${table.errorCode} is null or ${table.errorCode} in ('no_recorded_result', 'simulated_failure', 'invalid_output', 'internal_error')`,
+      sql`${table.errorCode} is null or ${table.errorCode} in ('no_recorded_result', 'simulated_failure', 'invalid_output', 'provider_unavailable', 'provider_error', 'internal_error')`,
     ),
     check('extraction_runs_attempt_check', sql`${table.attempt} >= 1`),
     check(

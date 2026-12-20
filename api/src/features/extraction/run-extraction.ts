@@ -13,6 +13,7 @@ import {
   markRunDone,
   markRunFailed,
   markRunRunning,
+  recordRunTokens,
   replaceMachineItems,
 } from './extraction.repository.js';
 import type { ExtractionRunRow, RunErrorCode } from './run-response.js';
@@ -70,6 +71,10 @@ async function produceItems(
   const { input, people } = await loadExtractionContext(db, run);
   // Rule 10: no transaction is open during the call to the extractor.
   const result = await extractor.extract(input);
+  // LLM-R6: the tokens are recorded even when the output turns out invalid.
+  if (result.usage !== null) {
+    await recordRunTokens(db, run.id, result.usage);
+  }
   const output = parseExtractorOutput(result.output);
   if (output === null) {
     throw new InvalidExtractorOutputError();
