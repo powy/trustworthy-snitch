@@ -54,10 +54,6 @@ export function createAnthropicProvider(
   const client = new Anthropic({
     apiKey: config.apiKey,
     authToken: null,
-    // The SDK 1.x sends `apiKey` as a Bearer token; the Messages API takes an
-    // API key in `x-api-key`, so the key goes there and Authorization is
-    // omitted (null).
-    defaultHeaders: { 'x-api-key': config.apiKey, Authorization: null },
     baseURL: options.baseUrl ?? ANTHROPIC_API_URL,
     maxRetries: 0,
     timeout: options.timeoutMs ?? ANTHROPIC_TIMEOUT_MS,
