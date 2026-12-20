@@ -119,11 +119,20 @@ export function ownerColumnsOf(
 // ITEM-R1 to R7: from the item and the request to the columns to write, or an
 // error. Only the fields sent are written (ITEM-R12).
 export function planItemPatch(
-  _item: ItemBeforePatch,
+  item: ItemBeforePatch,
   request: ItemPatchRequest,
   ownerCandidates: OwnerCandidates,
   editor: Readonly<{ userId: string; now: Date }>,
 ): ItemPatchPlan {
+  // ITEM-R8: the deadline and the status exist on an action only; a key sent
+  // with null counts.
+  const sendsActionField =
+    request.dueText !== undefined ||
+    request.dueDate !== undefined ||
+    request.actionStatus !== undefined;
+  if (item.type === 'decision' && sendsActionField) {
+    return { kind: 'not_an_action' };
+  }
   const ownerColumns =
     request.owner === undefined
       ? undefined
@@ -145,6 +154,12 @@ export function planItemPatch(
         ? {}
         : { reviewState: request.reviewState }),
       ...(isValidating ? { newerExtraction: false as const } : {}),
+      // ITEM-R8, ITEM-R9: written as received, null included; no mark removed.
+      ...(request.dueText === undefined ? {} : { dueText: request.dueText }),
+      ...(request.dueDate === undefined ? {} : { dueDate: request.dueDate }),
+      ...(request.actionStatus === undefined
+        ? {}
+        : { actionStatus: request.actionStatus }),
       // ITEM-R2
       touchedByHuman: true,
       lastEditedBy: editor.userId,

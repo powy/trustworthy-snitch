@@ -182,6 +182,9 @@ export type TranscriptTurnResponse = {
 };
 
 export type UpdateItemBody = {
+    actionStatus?: 'open' | 'done' | 'dropped';
+    dueDate?: string | null;
+    dueText?: string | null;
     owner?: UpdateItemOwnerBody;
     reviewState?: 'proposed' | 'validated' | 'rejected';
     text?: string;

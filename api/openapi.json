@@ -720,6 +720,25 @@
       },
       "UpdateItemBody": {
         "properties": {
+          "actionStatus": {
+            "enum": [
+              "open",
+              "done",
+              "dropped"
+            ],
+            "type": "string"
+          },
+          "dueDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "dueText": {
+            "maxLength": 200,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
           "owner": {
             "$ref": "#/components/schemas/UpdateItemOwnerBody"
           },
@@ -861,7 +880,7 @@
             "description": ""
           }
         },
-        "summary": "Change the text, the owner or the review state of an item",
+        "summary": "Change the text, the owner, the deadline, the status or the review state of an item",
         "tags": [
           "Item"
         ]

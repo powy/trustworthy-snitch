@@ -29,7 +29,7 @@ export const listColleagues = <ThrowOnError extends boolean = false>(options?: O
 export const getHealth = <ThrowOnError extends boolean = false>(options?: Options<GetHealthData, ThrowOnError>): RequestResult<GetHealthResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetHealthResponses, unknown, ThrowOnError>({ url: '/api/healthz', ...options });
 
 /**
- * Change the text, the owner or the review state of an item
+ * Change the text, the owner, the deadline, the status or the review state of an item
  */
 export const updateItem = <ThrowOnError extends boolean = false>(options: Options<UpdateItemData, ThrowOnError>): RequestResult<UpdateItemResponses, unknown, ThrowOnError> => (options.client ?? client).patch<UpdateItemResponses, unknown, ThrowOnError>({
     url: '/api/items/{itemId}',
