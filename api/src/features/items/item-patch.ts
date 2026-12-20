@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export type ReviewState = 'proposed' | 'validated' | 'rejected';
 
 // The shape of an owner in a request, already parsed (ids are UUIDs).
@@ -51,21 +53,91 @@ export type ItemPatchPlan =
   | Readonly<{ kind: 'changes'; changes: ItemChanges }>
   | Readonly<{ kind: 'invalid_owner' }>;
 
-// ITEM-R1 to R7: from the item and the request to the columns to write, or an
-// error.
-export function planItemPatch(
-  _item: ItemBeforePatch,
-  _request: ItemPatchRequest,
-  _ownerCandidates: OwnerCandidates,
-  _editor: Readonly<{ userId: string; now: Date }>,
-): ItemPatchPlan {
-  throw new Error('not implemented');
-}
+const OWNER_NAME_MAX_LENGTH = 200;
+
+const ownerRequestSchema = z.union([
+  z.strictObject({ userId: z.uuid() }),
+  z.strictObject({ externalParticipantId: z.uuid() }),
+  z.strictObject({ name: z.string() }),
+]);
 
 // ITEM-R4: the owner of a request body (unknown) when it has one of the three
 // forms, with exactly one key: { userId: uuid } | { externalParticipantId:
 // uuid } | { name: string }. null otherwise (the route answers 422
 // invalid_owner).
-export function parseOwnerRequest(_value: unknown): OwnerRequest | null {
-  throw new Error('not implemented');
+export function parseOwnerRequest(value: unknown): OwnerRequest | null {
+  const parsed = ownerRequestSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+type OwnerColumns = NonNullable<ItemChanges['owner']>;
+
+// ITEM-R4: the three owner columns with exactly one set, or null when the
+// owner is not a candidate or the name is not 1 to 200 characters.
+function ownerColumnsOf(
+  owner: OwnerRequest,
+  ownerCandidates: OwnerCandidates,
+): OwnerColumns | null {
+  if ('userId' in owner) {
+    return ownerCandidates.userIds.has(owner.userId)
+      ? { userId: owner.userId, externalParticipantId: null, name: null }
+      : null;
+  }
+  if ('externalParticipantId' in owner) {
+    return ownerCandidates.externalParticipantIds.has(
+      owner.externalParticipantId,
+    )
+      ? {
+          userId: null,
+          externalParticipantId: owner.externalParticipantId,
+          name: null,
+        }
+      : null;
+  }
+  const name = owner.name.trim();
+  // PostgreSQL cannot store a NUL character in a text column.
+  const isStorableName =
+    name.length >= 1 &&
+    name.length <= OWNER_NAME_MAX_LENGTH &&
+    !name.includes('\u0000');
+  return isStorableName
+    ? { userId: null, externalParticipantId: null, name }
+    : null;
+}
+
+// ITEM-R1 to R7: from the item and the request to the columns to write, or an
+// error. Only the fields sent are written (ITEM-R12).
+export function planItemPatch(
+  _item: ItemBeforePatch,
+  request: ItemPatchRequest,
+  ownerCandidates: OwnerCandidates,
+  editor: Readonly<{ userId: string; now: Date }>,
+): ItemPatchPlan {
+  const ownerColumns =
+    request.owner === undefined
+      ? undefined
+      : ownerColumnsOf(request.owner, ownerCandidates);
+  if (ownerColumns === null) {
+    return { kind: 'invalid_owner' };
+  }
+  const isValidating = request.reviewState === 'validated';
+  return {
+    kind: 'changes',
+    changes: {
+      ...(request.text === undefined ? {} : { text: request.text }),
+      ...(ownerColumns === undefined ? {} : { owner: ownerColumns }),
+      // ITEM-R5, ITEM-R7: choosing an owner or validating removes the mark.
+      ...(ownerColumns !== undefined || isValidating
+        ? { ownerIsDefault: false as const }
+        : {}),
+      ...(request.reviewState === undefined
+        ? {}
+        : { reviewState: request.reviewState }),
+      ...(isValidating ? { newerExtraction: false as const } : {}),
+      // ITEM-R2
+      touchedByHuman: true,
+      lastEditedBy: editor.userId,
+      lastEditedAt: editor.now,
+    },
+  };
 }
