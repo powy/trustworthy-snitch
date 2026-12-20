@@ -49,7 +49,7 @@ function buttonNamed(scope: Page | Locator, name: string): Locator {
 // The journeys run after the extraction journey, which extracts the meeting
 // whose recorded result fails first and retries it to done (the items journey
 // relies on it in the same way).
-test('SHARE-R12, SHARE-R13: a participant shares an item with a colleague outside the meeting and another with a participant; the colleague reads the first on "Partagé avec moi" without the transcript and the participant gets a link to the meeting', async ({
+test('SHARE-R12, SHARE-R13, SHARE-R14: a participant shares an item with a colleague outside the meeting and another with a participant; the colleague reads the first on "Partagé avec moi" without the transcript, the participant gets a link to the meeting, and finds their open actions on "Mes actions"', async ({
   page,
 }) => {
   const users = readSampleUsers();
@@ -90,6 +90,23 @@ test('SHARE-R12, SHARE-R13: a participant shares an item with a colleague outsid
     itemSharedWithParticipant === undefined
   ) {
     throw new Error('the sample lacks a user or an item for this journey');
+  }
+  // The recorded actions with a deadline that the participant recipient owns,
+  // soonest first.
+  const recipientActions = recordedItems
+    .filter(
+      (item) =>
+        item.type === 'action' &&
+        item.owner === participantRecipient.name &&
+        item.dueDate !== null,
+    )
+    .sort((first, second) =>
+      (first.dueDate ?? '').localeCompare(second.dueDate ?? ''),
+    );
+  if (new Set(recipientActions.map((item) => item.dueDate)).size < 2) {
+    throw new Error(
+      'the sample lacks two actions with distinct deadlines owned by the participant recipient',
+    );
   }
   const itemLists = page
     .getByRole('list', { name: messages.items.actions, exact: true })
@@ -190,4 +207,50 @@ test('SHARE-R12, SHARE-R13: a participant shares an item with a colleague outsid
   await expect(
     page.getByRole('heading', { level: 1, name: meeting.title }),
   ).toBeVisible();
+
+  // 4. The participant recipient, who owns some of the meeting's actions,
+  // finds them on "Mes actions": soonest deadline first, with the meeting and
+  // a link to it, and no sharer for an action of their own meeting.
+  await page
+    .getByRole('navigation', { name: messages.nav.label })
+    .getByRole('link', { name: messages.nav.myActions })
+    .click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: messages.myActions.title }),
+  ).toBeVisible();
+  const myActionsList = page.getByRole('list', {
+    name: messages.myActions.title,
+    exact: true,
+  });
+  for (const action of recipientActions) {
+    const row = myActionsList
+      .getByRole('listitem')
+      .filter({ hasText: action.text });
+    await expect(row).toBeVisible();
+    await expect(row).toContainText(dueLabelOf(action));
+    await expect(row).toContainText(meeting.title);
+    await expect(row).toContainText(formatMeetingDate(meeting.startedAt));
+    await expect(
+      row.getByRole('link', {
+        name: messages.sharing.openMeeting,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(row).not.toContainText(messages.sharing.sharedBy(sharer.name));
+  }
+  const rowTexts = await myActionsList.getByRole('listitem').allInnerTexts();
+  const positionOf = (text: string): number =>
+    rowTexts.findIndex((rowText) => rowText.includes(text));
+  for (const [index, earlier] of recipientActions.entries()) {
+    for (const later of recipientActions.slice(index + 1)) {
+      if (later.dueDate !== earlier.dueDate) {
+        expect(positionOf(earlier.text), earlier.text).toBeGreaterThanOrEqual(
+          0,
+        );
+        expect(positionOf(earlier.text), earlier.text).toBeLessThan(
+          positionOf(later.text),
+        );
+      }
+    }
+  }
 });

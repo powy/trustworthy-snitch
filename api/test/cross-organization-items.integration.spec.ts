@@ -70,6 +70,9 @@ export const ITEM_ROUTES: readonly ItemRoute[] = [
     accessCallerSourceId: 'user-test-g5',
     refusedStatus: 200,
   },
+  // SHARE-R9: g3 owns the supplier sheet by extraction. d2 gets 200 with no
+  // item: the actions it owns are looked up in its own organization only.
+  { method: 'get', path: '/api/my-actions', refusedStatus: 200 },
 ];
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
@@ -90,8 +93,9 @@ function documentedLabel(route: ItemRoute): string {
   return `${route.method.toUpperCase()} ${route.path.replace(/:(\w+)/g, '{$1}')}`;
 }
 
-// The documented operations whose 2xx JSON response has an `items` property or
-// a `reviewState` property (one item).
+// The documented operations whose 2xx JSON response has an `items` property, an
+// `actions` property (SHARE-R9: the list of my actions answers items under
+// `actions`) or a `reviewState` property (one item).
 function documentedItemOperations(document: OpenAPIObject): string[] {
   const schemas = document.components?.schemas ?? {};
   const operations: string[] = [];
@@ -121,6 +125,7 @@ function documentedItemOperations(document: OpenAPIObject): string[] {
           !('$ref' in resolved) &&
           resolved.properties !== undefined &&
           ('items' in resolved.properties ||
+            'actions' in resolved.properties ||
             'reviewState' in resolved.properties)
         ) {
           operations.push(`${method.toUpperCase()} ${path}`);

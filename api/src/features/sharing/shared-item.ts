@@ -60,3 +60,20 @@ export function sharedItemOf(
     sharedAt: row.sharedAt.toISOString(),
   };
 }
+
+// The fields of an item as the repository reads them, without its share.
+export type SharedItemFields = Omit<SharedItemRow, 'sharedByName' | 'sharedAt'>;
+
+// Who shared the item with the user, and when.
+export type ItemShareFacts = Readonly<{ sharedByName: string; sharedAt: Date }>;
+
+// SHARE-R7, SHARE-R10: the one builder of a SharedItem. No source turn reaches
+// it. meeting.id is the meeting's id only when grantedAccess is not null;
+// sharedBy and sharedAt are null when share is null.
+export function sharedItemFrom(
+  _fields: SharedItemFields,
+  _grantedAccess: GrantedMeetingAccess | null,
+  _share: ItemShareFacts | null,
+): SharedItem {
+  throw new Error('not implemented');
+}

@@ -10,6 +10,7 @@ import {
   users,
 } from '../../db/schema.js';
 import type { ShareRecipient } from './item-share.js';
+import type { MyActionRow } from './my-actions.js';
 import type { SharedItemRow } from './shared-item.js';
 
 export type ItemForShare = Readonly<{
@@ -215,4 +216,14 @@ export async function listSharedItemRows(
     sharedByName: row.sharedByName,
     sharedAt: row.sharedAt,
   }));
+}
+
+// SHARE-R10, SHARE-R9: the open, not rejected actions owned by the user, each
+// with the user's share of it when there is one. The organization condition is
+// a second guard beside the composite keys. No source turn is read.
+export async function listMyActionRows(
+  _db: Database,
+  _user: Readonly<{ id: string; organizationId: string }>,
+): Promise<readonly MyActionRow[]> {
+  throw new Error('not implemented');
 }
