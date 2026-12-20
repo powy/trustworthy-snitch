@@ -21,7 +21,7 @@ export class AppModule {
         LoggerModule.forRoot(createLoggerParams(config)),
         DatabaseModule.forRoot(config),
         DataLoadingModule,
-        CurrentUserModule,
+        CurrentUserModule.forRoot(config),
         UsersModule,
         MeetingsModule,
         ExtractionModule.forRoot(config),
