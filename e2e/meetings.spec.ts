@@ -2,10 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, request, test, type Page } from '@playwright/test';
 import { accessLabelOf } from '../web/src/features/meetings/access-label.ts';
-import {
-  formatDurationMinutes,
-  formatTurnTime,
-} from '../web/src/features/meetings/format.ts';
+import { formatDurationMinutes } from '../web/src/features/meetings/format.ts';
+import { formatTurnTime } from '../web/src/lib/format-turn-time.ts';
 import { messages } from '../web/src/messages/fr.ts';
 
 // The journey reads every name and title from the sample data files: it never

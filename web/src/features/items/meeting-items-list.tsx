@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { useTranscript } from '@/features/meetings/queries';
 import type { UpdateItemBody } from '@/lib/api';
 import { messages } from '@/messages/fr';
 import {
@@ -13,6 +12,7 @@ import {
   ownerRequestOf,
   sourceTurnsOf,
   splitItemsByType,
+  type TranscriptTurn,
   visibleItemsOf,
 } from './meeting-items';
 import { useColleagues, useMeetingItems, useUpdateItem } from './queries';
@@ -23,6 +23,7 @@ type MeetingItemsListProps = Readonly<{
   meetingId: string;
   extractionVersion: string;
   externalParticipants: readonly ExternalParticipant[];
+  turns: readonly TranscriptTurn[];
   onSelectSourceTurn: (turnIndex: number) => void;
 }>;
 
@@ -31,11 +32,10 @@ export function MeetingItemsList({
   meetingId,
   extractionVersion,
   externalParticipants,
+  turns,
   onSelectSourceTurn,
 }: MeetingItemsListProps) {
   const items = useMeetingItems(meetingId, extractionVersion);
-  const transcript = useTranscript(meetingId);
-  const turns = transcript.data ?? [];
   const [showRejected, setShowRejected] = useState(false);
 
   if (items.isError) {
@@ -87,7 +87,7 @@ type ListedItem = NonNullable<
 
 type ItemRowContext = Readonly<{
   meetingId: string;
-  turns: Parameters<typeof sourceTurnsOf>[1];
+  turns: readonly TranscriptTurn[];
   externalParticipants: readonly ExternalParticipant[];
   onSelectSourceTurn: (turnIndex: number) => void;
 }>;

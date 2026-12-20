@@ -1,6 +1,6 @@
 // Relative imports: the browser journeys load this file without the "@/" alias.
 import { messages } from '../../messages/fr.ts';
-import { formatTurnTime } from '../meetings/format.ts';
+import { formatTurnTime } from '../../lib/format-turn-time.ts';
 import type {
   MeetingItemResponse,
   TranscriptTurnResponse,
@@ -80,6 +80,11 @@ export function originLabelOf(
   return messages.items.origin[item.origin];
 }
 
+// The part of a transcript turn the items need to label a source.
+export type TranscriptTurn = Readonly<
+  Pick<TranscriptTurnResponse, 'index' | 'speaker' | 'startSeconds'>
+>;
+
 export type SourceTurn = Readonly<{ index: number; label: string }>;
 
 // ITEM-R14: the turns of the transcript an item cites, in the item's order,
@@ -87,9 +92,7 @@ export type SourceTurn = Readonly<{ index: number; label: string }>;
 // left out.
 export function sourceTurnsOf(
   item: Readonly<Pick<MeetingItemResponse, 'sourceTurns'>>,
-  turns: ReadonlyArray<
-    Readonly<Pick<TranscriptTurnResponse, 'index' | 'speaker' | 'startSeconds'>>
-  >,
+  turns: readonly TranscriptTurn[],
 ): SourceTurn[] {
   return item.sourceTurns.flatMap((index) => {
     const turn = turns.find((candidate) => candidate.index === index);

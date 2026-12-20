@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { messages } from '@/messages/fr';
-import { formatTurnTime } from '../meetings/format.ts';
+import { formatTurnTime } from '../../lib/format-turn-time.ts';
 import {
   dueLabelOf,
   itemEditPlanOf,

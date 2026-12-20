@@ -7,12 +7,12 @@ import { MeetingItemsList } from '@/features/items/meeting-items-list';
 import {
   formatDurationMinutes,
   formatMeetingDate,
-  formatTurnTime,
 } from '@/features/meetings/format';
 import { MeetingShares } from '@/features/meetings/meeting-shares';
 import { useMeeting, useTranscript } from '@/features/meetings/queries';
 import { canRevokeSharesOf } from '@/features/meetings/share-revocation';
 import { useCurrentUser } from '@/features/session/queries';
+import { formatTurnTime } from '@/lib/format-turn-time';
 import { messages } from '@/messages/fr';
 
 export function MeetingPage() {
@@ -111,6 +111,7 @@ function MemberExtraction({
   onSelectSourceTurn: (turnIndex: number) => void;
 }) {
   const latestRun = useLatestExtraction(meetingId);
+  const transcript = useTranscript(meetingId);
   return (
     <>
       <ExtractionPanel meetingId={meetingId} />
@@ -118,6 +119,7 @@ function MemberExtraction({
         meetingId={meetingId}
         extractionVersion={extractionVersionOf(latestRun.data ?? null)}
         externalParticipants={externalParticipants}
+        turns={transcript.data ?? []}
         onSelectSourceTurn={onSelectSourceTurn}
       />
     </>

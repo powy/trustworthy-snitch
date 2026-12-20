@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { formatTurnTime } from '../web/src/features/meetings/format.ts';
+import { formatTurnTime } from '../web/src/lib/format-turn-time.ts';
 import { messages } from '../web/src/messages/fr.ts';
 import {
   readRecordedExtraction,
