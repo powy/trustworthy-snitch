@@ -5,6 +5,8 @@ import { runCommand } from './run-command.js';
 
 await runCommand(
   async ({ config, db }) =>
-    describeLoad(await resetDatabase(db, config.dataDir)),
+    describeLoad(
+      await resetDatabase(db, config.dataDir, config.seedDemoPassword),
+    ),
   [DataFileError],
 );

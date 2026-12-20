@@ -8,6 +8,8 @@ import { runCommand } from './run-command.js';
 
 await runCommand(
   async ({ config, db }) =>
-    describeLoad(await seedDatabase(db, config.dataDir)),
+    describeLoad(
+      await seedDatabase(db, config.dataDir, config.seedDemoPassword),
+    ),
   [DataFileError, DatabaseAlreadyLoadedError],
 );

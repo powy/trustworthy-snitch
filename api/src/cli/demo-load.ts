@@ -10,7 +10,7 @@ import { runCommand } from './run-command.js';
 await runCommand(
   async ({ config, db }) => {
     await applyMigrations(db);
-    const step = await runDemoLoad(db, config.dataDir);
+    const step = await runDemoLoad(db, config.dataDir, config.seedDemoPassword);
     return `Demo data load: ${step}.`;
   },
   [DataFileError, DatabaseAlreadyLoadedError],
