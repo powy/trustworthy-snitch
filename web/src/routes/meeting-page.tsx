@@ -1,5 +1,5 @@
 import { Link, useParams } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ExtractionPanel } from '@/features/extraction/extraction-panel';
 import { extractionVersionOf } from '@/features/extraction/extraction-view';
 import { useLatestExtraction } from '@/features/extraction/queries';
@@ -22,6 +22,14 @@ export function MeetingPage() {
   const [highlightedTurnIndex, setHighlightedTurnIndex] = useState<
     number | null
   >(null);
+  // ITEM-R14: in the click handler, not an effect, so that choosing the same
+  // turn again brings it back into view.
+  function selectSourceTurn(turnIndex: number) {
+    setHighlightedTurnIndex(turnIndex);
+    document
+      .getElementById(`turn-${turnIndex}`)
+      ?.scrollIntoView({ block: 'center' });
+  }
   const canRevokeShares =
     meeting.data !== undefined &&
     meeting.data !== null &&
@@ -87,7 +95,7 @@ export function MeetingPage() {
             <MemberExtraction
               meetingId={meetingId}
               externalParticipants={meeting.data.externalParticipants}
-              onSelectSourceTurn={setHighlightedTurnIndex}
+              onSelectSourceTurn={selectSourceTurn}
             />
           ) : null}
           <Transcript
@@ -134,15 +142,6 @@ function Transcript({
   highlightedTurnIndex: number | null;
 }) {
   const turns = useTranscript(meetingId);
-
-  // ITEM-R14: the chosen turn is brought into view.
-  useEffect(() => {
-    if (highlightedTurnIndex !== null) {
-      document
-        .getElementById(`turn-${highlightedTurnIndex}`)
-        ?.scrollIntoView({ block: 'center' });
-    }
-  }, [highlightedTurnIndex]);
 
   if (turns.isPending) {
     return <p>{messages.common.loading}</p>;
