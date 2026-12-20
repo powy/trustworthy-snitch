@@ -172,6 +172,9 @@ test('EXT-R22, EXT-R23, EXT-R24, EXT-R25, EXT-R26: a member starts an extraction
   ).toBeVisible();
   await expect(statusOf([messages.extraction.status.failed])).toHaveCount(0);
   await expect(retryButton).toHaveCount(0);
+  for (const errorMessage of Object.values(messages.extraction.errors)) {
+    await expect(page.getByText(errorMessage)).toHaveCount(0);
+  }
   await expect(actionsList).toHaveCount(0);
 
   // 5. A user outside the organization sees the meeting without extraction.

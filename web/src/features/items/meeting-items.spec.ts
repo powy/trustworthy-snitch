@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { messages } from '@/messages/fr';
 import { dueLabelOf, splitItemsByType } from './meeting-items.ts';
 
@@ -39,5 +39,30 @@ describe('dueLabelOf', () => {
     expect(dueLabelOf({ dueDate: null, dueText: null })).toBe(
       messages.items.noDueDate,
     );
+  });
+
+  describe('in a zone west of UTC', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    });
+
+    it('EXT-R26: the due date does not shift to the day before', async () => {
+      // The formatter is created when the module loads: pin the zone first.
+      vi.stubEnv('TZ', 'America/Los_Angeles');
+      vi.resetModules();
+      const { dueLabelOf: dueLabelInWestZone } =
+        await import('./meeting-items.ts');
+
+      expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(
+        'America/Los_Angeles',
+      );
+      expect(dueLabelInWestZone({ dueDate: '2026-01-01', dueText: null })).toBe(
+        '1 janvier 2026',
+      );
+      expect(dueLabelInWestZone({ dueDate: '2026-03-06', dueText: null })).toBe(
+        '6 mars 2026',
+      );
+    });
   });
 });
