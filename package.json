@@ -20,6 +20,7 @@
     "reset": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/reset.js",
     "extraction:prompt": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/extraction-prompt.js",
     "extraction:check": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/extraction-check.js",
+    "extraction:record": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/extraction-record.js",
     "demo": "docker compose up --build",
     "generate:client": "pnpm --filter api openapi && pnpm --filter web generate:client",
     "e2e": "playwright test --config e2e/playwright.config.ts"
