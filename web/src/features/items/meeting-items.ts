@@ -177,16 +177,61 @@ export function ownerChoiceValueOf(
   return OTHER_OWNER_CHOICE;
 }
 
+export type ActionStatus = 'open' | 'done' | 'dropped';
+
+// ITEM-R9: the label of the status of an action.
+export function actionStatusLabelOf(_status: ActionStatus): string {
+  throw new Error('not implemented');
+}
+
 export type ItemEditForm = Readonly<{
   text: string;
   choice: string;
   otherName: string;
+  // '' = none, else YYYY-MM-DD as an <input type="date"> gives.
+  dueText: string;
+  dueDate: string;
+  actionStatus: ActionStatus;
 }>;
 
 export type ItemEditBody = Readonly<{
   text?: string;
   owner?: OwnerRequestBody;
+  dueText?: string | null;
+  dueDate?: string | null;
+  actionStatus?: ActionStatus;
 }>;
+
+// ITEM-R20: the value of the owner select before a choice is made.
+export const NEW_ITEM_NO_OWNER_CHOICE = '';
+
+export type NewItemForm = Readonly<{
+  type: 'action' | 'decision';
+  text: string;
+  choice: string;
+  otherName: string;
+  dueText: string;
+  dueDate: string;
+}>;
+
+export type NewItemBody = Readonly<{
+  type: 'action' | 'decision';
+  text: string;
+  owner: OwnerRequestBody;
+  dueText?: string;
+  dueDate?: string;
+}>;
+
+export type NewItemPlan =
+  | Readonly<{ kind: 'invalid' }>
+  | Readonly<{ kind: 'ready'; body: NewItemBody }>;
+
+// ITEM-R20: what the add form sends: invalid when the text is blank, no owner
+// is chosen, or "other" has a blank name; else the body. A decision never
+// carries a deadline.
+export function newItemPlanOf(_form: NewItemForm): NewItemPlan {
+  throw new Error('not implemented');
+}
 
 export type ItemEditPlan =
   // Blank text, or the choice "other" with a blank name.
@@ -201,7 +246,12 @@ export type ItemEditPlan =
 // choice, or when the choice is "other" and the trimmed name differs from the
 // item's owner name.
 export function itemEditPlanOf(
-  item: Readonly<{ text: string; owner: MeetingItemResponse['owner'] }>,
+  item: Readonly<
+    Pick<
+      MeetingItemResponse,
+      'type' | 'text' | 'owner' | 'dueText' | 'dueDate' | 'actionStatus'
+    >
+  >,
   form: ItemEditForm,
 ): ItemEditPlan {
   const text = form.text.trim();

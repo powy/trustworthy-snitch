@@ -225,7 +225,15 @@ function EditItemForm({
     item.owner.kind === 'name' ? item.owner.name : '',
   );
   const choices = ownerChoicesOf(colleagues.data ?? [], externalParticipants);
-  const plan = itemEditPlanOf(item, { text, choice, otherName });
+  const plan = itemEditPlanOf(item, {
+    text,
+    choice,
+    otherName,
+    // The form's deadline and status fields come with ITEM-P2's web commits.
+    dueText: item.dueText ?? '',
+    dueDate: item.dueDate ?? '',
+    actionStatus: item.actionStatus ?? 'open',
+  });
 
   function save() {
     if (plan.kind === 'unchanged') {

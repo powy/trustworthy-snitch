@@ -2,9 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { messages } from '@/messages/fr';
 import { formatTurnTime } from '../../lib/format-turn-time.ts';
 import {
+  NEW_ITEM_NO_OWNER_CHOICE,
+  actionStatusLabelOf,
   dueLabelOf,
   itemEditPlanOf,
   itemMarksOf,
+  newItemPlanOf,
   originLabelOf,
   ownerChoiceValueOf,
   ownerChoicesOf,
@@ -217,6 +220,14 @@ describe('the owner of an item', () => {
   });
 });
 
+describe('actionStatusLabelOf', () => {
+  it('ITEM-R9: the label of each action status', () => {
+    expect(actionStatusLabelOf('open')).toBe('À faire');
+    expect(actionStatusLabelOf('done')).toBe('Fait');
+    expect(actionStatusLabelOf('dropped')).toBe('Abandonné');
+  });
+});
+
 describe('itemEditPlanOf', () => {
   const colleagueOwner = {
     kind: 'user',
@@ -224,12 +235,113 @@ describe('itemEditPlanOf', () => {
     name: 'Hugo Testeur',
   } as const;
   const freeNameOwner = { kind: 'name', name: 'Gaëtan Invité' } as const;
-  const item = { text: 'Envoyer le devis', owner: colleagueOwner };
+  const item = {
+    type: 'action',
+    text: 'Envoyer le devis',
+    owner: colleagueOwner,
+    dueText: 'vendredi',
+    dueDate: '2026-03-06',
+    actionStatus: 'open',
+  } as const;
   const unchangedForm = {
     text: item.text,
     choice: 'user:u1',
     otherName: '',
-  };
+    dueText: 'vendredi',
+    dueDate: '2026-03-06',
+    actionStatus: 'open',
+  } as const;
+
+  it('ITEM-R8, ITEM-R9, ITEM-R18: the edit form of an action sends the deadline and the status only when they changed', () => {
+    expect(
+      itemEditPlanOf(item, { ...unchangedForm, dueText: '  lundi prochain ' }),
+    ).toEqual({ kind: 'changes', body: { dueText: 'lundi prochain' } });
+    expect(itemEditPlanOf(item, { ...unchangedForm, dueText: '   ' })).toEqual({
+      kind: 'changes',
+      body: { dueText: null },
+    });
+    expect(itemEditPlanOf(item, { ...unchangedForm, dueDate: '' })).toEqual({
+      kind: 'changes',
+      body: { dueDate: null },
+    });
+    expect(
+      itemEditPlanOf(item, { ...unchangedForm, dueDate: '2026-04-01' }),
+    ).toEqual({ kind: 'changes', body: { dueDate: '2026-04-01' } });
+    expect(
+      itemEditPlanOf(item, { ...unchangedForm, actionStatus: 'done' }),
+    ).toEqual({ kind: 'changes', body: { actionStatus: 'done' } });
+    expect(
+      itemEditPlanOf(item, {
+        ...unchangedForm,
+        text: 'Envoyer le devis signé',
+        dueDate: '2026-04-01',
+        actionStatus: 'dropped',
+      }),
+    ).toEqual({
+      kind: 'changes',
+      body: {
+        text: 'Envoyer le devis signé',
+        dueDate: '2026-04-01',
+        actionStatus: 'dropped',
+      },
+    });
+
+    // Unchanged: not in the body, and nothing to send.
+    expect(itemEditPlanOf(item, unchangedForm)).toEqual({ kind: 'unchanged' });
+    expect(
+      itemEditPlanOf(item, { ...unchangedForm, dueText: ' vendredi ' }),
+    ).toEqual({ kind: 'unchanged' });
+    const textOnly = itemEditPlanOf(item, {
+      ...unchangedForm,
+      text: 'Autre texte',
+    });
+    expect(textOnly).toEqual({
+      kind: 'changes',
+      body: { text: 'Autre texte' },
+    });
+
+    // No deadline before: blank stays blank, nothing sent.
+    const noDeadline = { ...item, dueText: null, dueDate: null };
+    expect(
+      itemEditPlanOf(noDeadline, {
+        ...unchangedForm,
+        dueText: '',
+        dueDate: '',
+      }),
+    ).toEqual({ kind: 'unchanged' });
+    expect(
+      itemEditPlanOf(noDeadline, {
+        ...unchangedForm,
+        dueText: 'demain',
+        dueDate: '',
+      }),
+    ).toEqual({ kind: 'changes', body: { dueText: 'demain' } });
+
+    // A decision never sends them.
+    const decision = {
+      ...item,
+      type: 'decision',
+      dueText: null,
+      dueDate: null,
+      actionStatus: null,
+    } as const;
+    expect(
+      itemEditPlanOf(decision, {
+        ...unchangedForm,
+        dueText: 'vendredi',
+        dueDate: '2026-03-06',
+        actionStatus: 'done',
+      }),
+    ).toEqual({ kind: 'unchanged' });
+    expect(
+      itemEditPlanOf(decision, {
+        ...unchangedForm,
+        text: 'Décision reformulée',
+        dueText: 'vendredi',
+        actionStatus: 'dropped',
+      }),
+    ).toEqual({ kind: 'changes', body: { text: 'Décision reformulée' } });
+  });
 
   it('ITEM-R5, ITEM-R18: a correction of the text alone sends the text and no owner', () => {
     const plan = itemEditPlanOf(item, {
@@ -270,6 +382,7 @@ describe('itemEditPlanOf', () => {
   it('ITEM-R18: a change of both sends both', () => {
     expect(
       itemEditPlanOf(item, {
+        ...unchangedForm,
         text: 'Envoyer le devis signé',
         choice: 'external:e1',
         otherName: '',
@@ -289,9 +402,9 @@ describe('itemEditPlanOf', () => {
       itemEditPlanOf(item, { ...unchangedForm, text: '  Envoyer le devis  ' }),
     ).toEqual({ kind: 'unchanged' });
 
-    const namedItem = { text: item.text, owner: freeNameOwner };
+    const namedItem = { ...item, owner: freeNameOwner };
     const sameName = {
-      text: item.text,
+      ...unchangedForm,
       choice: 'other',
       otherName: ' Gaëtan Invité ',
     };
@@ -317,20 +430,113 @@ describe('itemEditPlanOf', () => {
     ).toEqual({ kind: 'invalid' });
     expect(
       itemEditPlanOf(
-        { text: item.text, owner: freeNameOwner },
-        { text: item.text, choice: 'other', otherName: '' },
+        { ...item, owner: freeNameOwner },
+        { ...unchangedForm, choice: 'other', otherName: '' },
       ),
     ).toEqual({ kind: 'invalid' });
   });
 
   it('ITEM-R18: the item and the form are not mutated', () => {
     const itemBefore = structuredClone(item);
-    const form = { text: ' Autre texte ', choice: 'other', otherName: ' Nom ' };
+    const form = {
+      ...unchangedForm,
+      text: ' Autre texte ',
+      choice: 'other',
+      otherName: ' Nom ',
+      dueText: ' lundi ',
+    };
     const formBefore = structuredClone(form);
 
     itemEditPlanOf(item, form);
 
     expect(item).toEqual(itemBefore);
     expect(form).toEqual(formBefore);
+  });
+});
+
+describe('newItemPlanOf', () => {
+  const form = {
+    type: 'action',
+    text: 'Commander le houblon',
+    choice: 'user:u1',
+    otherName: '',
+    dueText: '',
+    dueDate: '',
+  } as const;
+
+  it('ITEM-R20: the add form sends the type, the text, the owner and, for an action, the deadline', () => {
+    expect(NEW_ITEM_NO_OWNER_CHOICE).toBe('');
+    expect(newItemPlanOf(form)).toEqual({
+      kind: 'ready',
+      body: {
+        type: 'action',
+        text: 'Commander le houblon',
+        owner: { userId: 'u1' },
+      },
+    });
+    expect(
+      newItemPlanOf({
+        ...form,
+        text: '  Commander le houblon  ',
+        choice: 'external:e1',
+        dueText: '  avant vendredi ',
+        dueDate: '2026-03-06',
+      }),
+    ).toEqual({
+      kind: 'ready',
+      body: {
+        type: 'action',
+        text: 'Commander le houblon',
+        owner: { externalParticipantId: 'e1' },
+        dueText: 'avant vendredi',
+        dueDate: '2026-03-06',
+      },
+    });
+    // A blank deadline text is not sent; a date alone is.
+    const dateOnly = newItemPlanOf({
+      ...form,
+      dueText: '   ',
+      dueDate: '2026-03-06',
+    });
+    expect(dateOnly).toEqual({
+      kind: 'ready',
+      body: {
+        type: 'action',
+        text: 'Commander le houblon',
+        owner: { userId: 'u1' },
+        dueDate: '2026-03-06',
+      },
+    });
+    expect(dateOnly.kind === 'ready' && 'dueText' in dateOnly.body).toBe(false);
+
+    // A decision never carries a deadline, even typed.
+    const decision = newItemPlanOf({
+      ...form,
+      type: 'decision',
+      choice: 'other',
+      otherName: ' Gaëtan Invité ',
+      dueText: 'vendredi',
+      dueDate: '2026-03-06',
+    });
+    expect(decision).toEqual({
+      kind: 'ready',
+      body: {
+        type: 'decision',
+        text: 'Commander le houblon',
+        owner: { name: 'Gaëtan Invité' },
+      },
+    });
+
+    // Invalid: blank text, no owner chosen, other with a blank name.
+    expect(newItemPlanOf({ ...form, text: '   ' })).toEqual({
+      kind: 'invalid',
+    });
+    expect(newItemPlanOf({ ...form, text: '' })).toEqual({ kind: 'invalid' });
+    expect(
+      newItemPlanOf({ ...form, choice: NEW_ITEM_NO_OWNER_CHOICE }),
+    ).toEqual({ kind: 'invalid' });
+    expect(
+      newItemPlanOf({ ...form, choice: 'other', otherName: '  ' }),
+    ).toEqual({ kind: 'invalid' });
   });
 });

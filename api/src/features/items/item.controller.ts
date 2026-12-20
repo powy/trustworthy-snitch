@@ -127,6 +127,9 @@ export class ItemController {
     if (plan.kind === 'invalid_owner') {
       throw new ProblemError('invalid_owner');
     }
+    if (plan.kind === 'not_an_action') {
+      throw new ProblemError('not_an_action');
+    }
     await updateItem(this.db, item, plan.changes);
 
     const row = await findItemRow(this.db, itemId);
