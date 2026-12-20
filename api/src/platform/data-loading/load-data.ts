@@ -1,5 +1,5 @@
 import { access, readdir, readFile, stat } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getTableName, is, sql } from 'drizzle-orm';
 import { PgTable } from 'drizzle-orm/pg-core';
@@ -135,12 +135,38 @@ export type LoadedData = Readonly<{
   recordedResults: RecordedResultsBySourceId;
 }>;
 
+const RECORDED_RESULT_SUFFIX = '.json';
+
+// The meeting source id a recorded result file is named after, or null when
+// the name is not `<meeting source id>.json`.
+function meetingSourceIdOfResultFile(fileName: string): string | null {
+  const isNamedAfterMeeting =
+    fileName.endsWith(RECORDED_RESULT_SUFFIX) &&
+    fileName.length > RECORDED_RESULT_SUFFIX.length;
+  return isNamedAfterMeeting
+    ? fileName.slice(0, -RECORDED_RESULT_SUFFIX.length)
+    : null;
+}
+
+async function readRecordedResult(
+  path: string,
+  reportedFileName: string,
+): Promise<RecordedResult> {
+  const json = await readBoundedTextFile(
+    path,
+    (reason) => new DataFileError(reportedFileName, null, reason),
+  );
+  return parseFile(reportedFileName, json, recordedResultFileSchema);
+}
+
 // The files of `extractions/` named `<meeting source id>.json` (EXT-R19).
 // The folder is optional; other file names are ignored.
 async function recordedResultFileNames(directory: string): Promise<string[]> {
   try {
     const entries = await readdir(join(directory, RECORDED_RESULTS_FOLDER));
-    return entries.filter((name) => name.endsWith('.json')).sort();
+    return entries
+      .filter((name) => meetingSourceIdOfResultFile(name) !== null)
+      .sort();
   } catch (error) {
     if (isMissingFileError(error)) {
       return [];
@@ -157,21 +183,20 @@ async function readRecordedResults(
   const resultsBySourceId = new Map<string, RecordedResult>();
   for (const name of await recordedResultFileNames(directory)) {
     const fileName = `${RECORDED_RESULTS_FOLDER}/${name}`;
-    const sourceId = name.slice(0, -'.json'.length);
-    if (!meetingSourceIds.has(sourceId)) {
+    const sourceId = meetingSourceIdOfResultFile(name);
+    if (sourceId === null || !meetingSourceIds.has(sourceId)) {
       throw new DataFileError(
         fileName,
         null,
         'names no meeting of meetings.json',
       );
     }
-    const json = await readBoundedTextFile(
-      join(directory, RECORDED_RESULTS_FOLDER, name),
-      (reason) => new DataFileError(fileName, null, reason),
-    );
     resultsBySourceId.set(
       sourceId,
-      parseFile(fileName, json, recordedResultFileSchema),
+      await readRecordedResult(
+        join(directory, RECORDED_RESULTS_FOLDER, name),
+        fileName,
+      ),
     );
   }
   return resultsBySourceId;
@@ -181,7 +206,16 @@ async function readRecordedResults(
 export async function readRecordedResultFile(
   path: string,
 ): Promise<Readonly<{ meetingSourceId: string; result: RecordedResult }>> {
-  throw new Error('not implemented');
+  const fileName = basename(path);
+  const meetingSourceId = meetingSourceIdOfResultFile(fileName);
+  if (meetingSourceId === null) {
+    throw new DataFileError(
+      fileName,
+      null,
+      'must be named <meeting source id>.json',
+    );
+  }
+  return { meetingSourceId, result: await readRecordedResult(path, fileName) };
 }
 
 async function readTranscriptTurns(
