@@ -17,7 +17,7 @@ import type { CurrentUser } from '../../platform/current-user/current-user.js';
 import { MeetingIdPipe } from '../../platform/meeting-access/meeting-id.js';
 import { requireMeetingMemberAccess } from '../../platform/meeting-access/require-meeting-access.js';
 import { dueDateSchema, dueTextSchema, itemTextSchema } from './item-bodies.js';
-import { MeetingItemResponse } from './item-openapi.js';
+import { ItemOwnerBody, MeetingItemResponse } from './item-openapi.js';
 import { parseOwnerRequest } from './item-patch.js';
 import { itemResponseOf, type ItemResponse } from './item-response.js';
 import {
@@ -47,17 +47,6 @@ const createItemBodySchema = z.strictObject({
     .optional(),
 });
 
-class CreateItemOwnerBody {
-  @ApiProperty({ type: String, format: 'uuid', required: false })
-  userId?: string;
-
-  @ApiProperty({ type: String, format: 'uuid', required: false })
-  externalParticipantId?: string;
-
-  @ApiProperty({ type: String, minLength: 1, maxLength: 200, required: false })
-  name?: string;
-}
-
 class CreateItemBody {
   @ApiProperty({ enum: ['action', 'decision'] })
   type!: 'action' | 'decision';
@@ -66,8 +55,8 @@ class CreateItemBody {
   text!: string;
 
   // Exactly one of its three keys.
-  @ApiProperty({ type: CreateItemOwnerBody })
-  owner!: CreateItemOwnerBody;
+  @ApiProperty({ type: ItemOwnerBody })
+  owner!: ItemOwnerBody;
 
   // Actions only.
   @ApiProperty({

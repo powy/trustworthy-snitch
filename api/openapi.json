@@ -50,7 +50,7 @@
             "type": "string"
           },
           "owner": {
-            "$ref": "#/components/schemas/CreateItemOwnerBody"
+            "$ref": "#/components/schemas/ItemOwnerBody"
           },
           "sourceTurns": {
             "items": {
@@ -79,24 +79,6 @@
           "text",
           "owner"
         ],
-        "type": "object"
-      },
-      "CreateItemOwnerBody": {
-        "properties": {
-          "externalParticipantId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 200,
-            "minLength": 1,
-            "type": "string"
-          },
-          "userId": {
-            "format": "uuid",
-            "type": "string"
-          }
-        },
         "type": "object"
       },
       "CreateSessionBody": {
@@ -208,6 +190,24 @@
         "required": [
           "status"
         ],
+        "type": "object"
+      },
+      "ItemOwnerBody": {
+        "properties": {
+          "externalParticipantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "LatestExtractionResponse": {
@@ -803,7 +803,7 @@
             "type": "string"
           },
           "owner": {
-            "$ref": "#/components/schemas/UpdateItemOwnerBody"
+            "$ref": "#/components/schemas/ItemOwnerBody"
           },
           "reviewState": {
             "enum": [
@@ -816,24 +816,6 @@
           "text": {
             "maxLength": 2000,
             "minLength": 1,
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "UpdateItemOwnerBody": {
-        "properties": {
-          "externalParticipantId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 200,
-            "minLength": 1,
-            "type": "string"
-          },
-          "userId": {
-            "format": "uuid",
             "type": "string"
           }
         },

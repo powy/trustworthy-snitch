@@ -17,16 +17,10 @@ export type ColleaguesResponse = {
 export type CreateItemBody = {
     dueDate?: string | null;
     dueText?: string | null;
-    owner: CreateItemOwnerBody;
+    owner: ItemOwnerBody;
     sourceTurns?: Array<number>;
     text: string;
     type: 'action' | 'decision';
-};
-
-export type CreateItemOwnerBody = {
-    externalParticipantId?: string;
-    name?: string;
-    userId?: string;
 };
 
 export type CreateSessionBody = {
@@ -51,6 +45,12 @@ export type ExtractionRunResponse = {
 
 export type HealthResponse = {
     status: 'ok';
+};
+
+export type ItemOwnerBody = {
+    externalParticipantId?: string;
+    name?: string;
+    userId?: string;
 };
 
 export type LatestExtractionResponse = {
@@ -200,15 +200,9 @@ export type UpdateItemBody = {
     actionStatus?: 'open' | 'done' | 'dropped';
     dueDate?: string | null;
     dueText?: string | null;
-    owner?: UpdateItemOwnerBody;
+    owner?: ItemOwnerBody;
     reviewState?: 'proposed' | 'validated' | 'rejected';
     text?: string;
-};
-
-export type UpdateItemOwnerBody = {
-    externalParticipantId?: string;
-    name?: string;
-    userId?: string;
 };
 
 export type UsersResponse = {

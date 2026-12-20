@@ -21,7 +21,7 @@ import {
   itemTextSchema,
 } from './item-bodies.js';
 import { ItemIdPipe } from './item-id.js';
-import { MeetingItemResponse } from './item-openapi.js';
+import { ItemOwnerBody, MeetingItemResponse } from './item-openapi.js';
 import {
   parseOwnerRequest,
   planItemPatch,
@@ -57,24 +57,13 @@ const updateItemBodySchema = z
       body.actionStatus !== undefined,
   );
 
-class UpdateItemOwnerBody {
-  @ApiProperty({ type: String, format: 'uuid', required: false })
-  userId?: string;
-
-  @ApiProperty({ type: String, format: 'uuid', required: false })
-  externalParticipantId?: string;
-
-  @ApiProperty({ type: String, minLength: 1, maxLength: 200, required: false })
-  name?: string;
-}
-
 class UpdateItemBody {
   @ApiProperty({ type: String, minLength: 1, maxLength: 2000, required: false })
   text?: string;
 
   // Exactly one of its three keys.
-  @ApiProperty({ type: UpdateItemOwnerBody, required: false })
-  owner?: UpdateItemOwnerBody;
+  @ApiProperty({ type: ItemOwnerBody, required: false })
+  owner?: ItemOwnerBody;
 
   @ApiProperty({
     enum: ['proposed', 'validated', 'rejected'],
