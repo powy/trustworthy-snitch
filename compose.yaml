@@ -40,6 +40,7 @@ services:
     command: ['node', 'api/dist/main.js']
     environment:
       DATABASE_URL: postgres://snitch:snitch@postgres:5432/snitch
+      WEB_ORIGIN: http://localhost:5173
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:

@@ -23,11 +23,36 @@ It starts PostgreSQL, loads the data, then serves the API on
 `http://127.0.0.1:3000` and the web application on `http://127.0.0.1:5173`.
 `GET /api/meta` tells which data was loaded.
 
-The web application opens on a list of the loaded users, grouped by
-organization: choose one to use the application as that person, and use
-"Changer d'utilisateur" to choose another. There is no password yet: the
-chosen user is kept in a cookie. A banner says when the data shown is the
-invented sample.
+A banner says when the data shown is the invented sample.
+
+## Signing in
+
+The web application opens on a sign-in form: an email and a password. The
+session lasts 30 days, and "Se déconnecter" in the header ends it.
+
+Every loaded user, sample or `data/`, gets the same demonstration password:
+`demo-password`, or the value of `SEED_DEMO_PASSWORD` when it is set in the
+environment of `seed`, `reset` or the demo load. It is stored only as an
+argon2id hash. One shared password is acceptable only because every user is
+fictional: never load real users with it.
+
+The users of the sample data, all with that password. When the sample is
+loaded, the sign-in page also lists them, and a click fills the email:
+
+| Name | Organization | Email |
+| --- | --- | --- |
+| Camille Auberive | Atelier Lumière du Nord | `camille.auberive@lumiere-nord.example` |
+| Basile Torrenti | Atelier Lumière du Nord | `basile.torrenti@lumiere-nord.example` |
+| Salomé Vergnaud | Atelier Lumière du Nord | `salome.vergnaud@lumiere-nord.example` |
+| Éloïse Marchetti | Coopérative du Moulin Bleu | `eloise.marchetti@moulin-bleu.example` |
+| Lucien Delpierre | Coopérative du Moulin Bleu | `lucien.delpierre@moulin-bleu.example` |
+| Noémie Castellan | Coopérative du Moulin Bleu | `noemie.castellan@moulin-bleu.example` |
+
+`WEB_ORIGIN` (default `http://localhost:5173`) is the origin of the web
+application. A request that changes data (any method but GET, HEAD and
+OPTIONS) with an `Origin` header from another origin is refused with `403`:
+open the application at that origin. The session cookie is `Secure` when
+`WEB_ORIGIN` starts with `https://`.
 
 `docker compose down -v` stops the demo and removes the database volume, and
 with it the data loaded into it.
