@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { messages } from '@/messages/fr';
-import { extractionViewOf } from './extraction-view';
+import { extractionViewOf, runTokenUsageLabelOf } from './extraction-view';
 import { useLatestExtraction, useStartExtraction } from './queries';
 
 type ExtractionPanelProps = Readonly<{ meetingId: string }>;
@@ -8,6 +8,7 @@ type ExtractionPanelProps = Readonly<{ meetingId: string }>;
 export function ExtractionPanel({ meetingId }: ExtractionPanelProps) {
   const latest = useLatestExtraction(meetingId);
   const start = useStartExtraction(meetingId);
+  const tokenUsageLabel = runTokenUsageLabelOf(latest.data ?? null);
 
   return (
     <section className="space-y-2">
@@ -21,6 +22,7 @@ export function ExtractionPanel({ meetingId }: ExtractionPanelProps) {
           onStart={() => start.mutate()}
         />
       ) : null}
+      {tokenUsageLabel !== null ? <p>{tokenUsageLabel}</p> : null}
       {start.isError ? (
         <p role="alert">{messages.extraction.startError}</p>
       ) : null}

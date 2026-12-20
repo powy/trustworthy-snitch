@@ -79,9 +79,16 @@ export function extractionVersionOf(
 // LLM-R12: the token counts of a run, or null when it has none (replay, or not
 // reached).
 export function runTokenUsageLabelOf(
-  _run: Readonly<
+  run: Readonly<
     Pick<ExtractionRunResponse, 'inputTokens' | 'outputTokens'>
   > | null,
 ): string | null {
-  throw new Error('not implemented');
+  if (run === null || run.inputTokens === null || run.outputTokens === null) {
+    return null;
+  }
+  const format = new Intl.NumberFormat('fr-FR').format;
+  return messages.extraction.tokenUsage(
+    format(run.inputTokens),
+    format(run.outputTokens),
+  );
 }
