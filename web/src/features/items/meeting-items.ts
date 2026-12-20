@@ -1,5 +1,6 @@
 // Relative imports: the browser journeys load this file without the "@/" alias.
 import { messages } from '../../messages/fr.ts';
+import { formatTurnTime } from '../meetings/format.ts';
 import type {
   MeetingItemResponse,
   TranscriptTurnResponse,
@@ -74,12 +75,25 @@ export type SourceTurn = Readonly<{ index: number; label: string }>;
 // each with the label "speaker (time)". A cited index absent from the turns is
 // left out.
 export function sourceTurnsOf(
-  _item: Readonly<Pick<MeetingItemResponse, 'sourceTurns'>>,
-  _turns: ReadonlyArray<
+  item: Readonly<Pick<MeetingItemResponse, 'sourceTurns'>>,
+  turns: ReadonlyArray<
     Readonly<Pick<TranscriptTurnResponse, 'index' | 'speaker' | 'startSeconds'>>
   >,
 ): SourceTurn[] {
-  throw new Error('not implemented');
+  return item.sourceTurns.flatMap((index) => {
+    const turn = turns.find((candidate) => candidate.index === index);
+    return turn === undefined
+      ? []
+      : [
+          {
+            index,
+            label: messages.items.sourceTurn(
+              turn.speaker,
+              formatTurnTime(turn.startSeconds),
+            ),
+          },
+        ];
+  });
 }
 
 type OwnerChoice = Readonly<{ value: string; label: string }>;

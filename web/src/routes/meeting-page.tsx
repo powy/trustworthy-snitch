@@ -1,4 +1,5 @@
 import { Link, useParams } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
 import { ExtractionPanel } from '@/features/extraction/extraction-panel';
 import { extractionVersionOf } from '@/features/extraction/extraction-view';
 import { useLatestExtraction } from '@/features/extraction/queries';
@@ -18,6 +19,9 @@ export function MeetingPage() {
   const { meetingId } = useParams({ from: '/meetings/$meetingId' });
   const meeting = useMeeting(meetingId);
   const currentUser = useCurrentUser();
+  const [highlightedTurnIndex, setHighlightedTurnIndex] = useState<
+    number | null
+  >(null);
   const canRevokeShares =
     meeting.data !== undefined &&
     meeting.data !== null &&
@@ -80,9 +84,15 @@ export function MeetingPage() {
             />
           ) : null}
           {meeting.data.access === 'member' ? (
-            <MemberExtraction meetingId={meetingId} />
+            <MemberExtraction
+              meetingId={meetingId}
+              onSelectSourceTurn={setHighlightedTurnIndex}
+            />
           ) : null}
-          <Transcript meetingId={meetingId} />
+          <Transcript
+            meetingId={meetingId}
+            highlightedTurnIndex={highlightedTurnIndex}
+          />
         </>
       ) : null}
     </section>
@@ -90,7 +100,13 @@ export function MeetingPage() {
 }
 
 // Member access only: the extraction routes answer 404 to outside access.
-function MemberExtraction({ meetingId }: { meetingId: string }) {
+function MemberExtraction({
+  meetingId,
+  onSelectSourceTurn,
+}: {
+  meetingId: string;
+  onSelectSourceTurn: (turnIndex: number) => void;
+}) {
   const latestRun = useLatestExtraction(meetingId);
   return (
     <>
@@ -98,13 +114,29 @@ function MemberExtraction({ meetingId }: { meetingId: string }) {
       <MeetingItemsList
         meetingId={meetingId}
         extractionVersion={extractionVersionOf(latestRun.data ?? null)}
+        onSelectSourceTurn={onSelectSourceTurn}
       />
     </>
   );
 }
 
-function Transcript({ meetingId }: { meetingId: string }) {
+function Transcript({
+  meetingId,
+  highlightedTurnIndex,
+}: {
+  meetingId: string;
+  highlightedTurnIndex: number | null;
+}) {
   const turns = useTranscript(meetingId);
+
+  // ITEM-R14: the chosen turn is brought into view.
+  useEffect(() => {
+    if (highlightedTurnIndex !== null) {
+      document
+        .getElementById(`turn-${highlightedTurnIndex}`)
+        ?.scrollIntoView({ block: 'center' });
+    }
+  }, [highlightedTurnIndex]);
 
   if (turns.isPending) {
     return <p>{messages.common.loading}</p>;
@@ -126,7 +158,18 @@ function Transcript({ meetingId }: { meetingId: string }) {
       ) : (
         <ol aria-label={messages.meeting.transcript} className="space-y-2">
           {turns.data.map((turn) => (
-            <li key={turn.index}>
+            <li
+              key={turn.index}
+              id={`turn-${turn.index}`}
+              aria-current={
+                turn.index === highlightedTurnIndex ? 'true' : undefined
+              }
+              className={
+                turn.index === highlightedTurnIndex
+                  ? 'rounded-md bg-muted p-1'
+                  : undefined
+              }
+            >
               <span className="font-medium">{turn.speaker}</span>{' '}
               <span className="text-sm text-muted-foreground">
                 {formatTurnTime(turn.startSeconds)}
