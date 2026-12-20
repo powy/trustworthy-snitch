@@ -20,6 +20,7 @@ import {
   type TranscriptTurn,
   visibleItemsOf,
 } from './meeting-items';
+import { ItemSharing } from './item-sharing';
 import {
   useColleagues,
   useCreateItem,
@@ -31,6 +32,7 @@ type ExternalParticipant = Readonly<{ id: string; name: string }>;
 
 type MeetingItemsListProps = Readonly<{
   meetingId: string;
+  currentUserId: string;
   extractionVersion: string;
   externalParticipants: readonly ExternalParticipant[];
   turns: readonly TranscriptTurn[];
@@ -41,6 +43,7 @@ type MeetingItemsListProps = Readonly<{
 // lists and the checkbox are hidden.
 export function MeetingItemsList({
   meetingId,
+  currentUserId,
   extractionVersion,
   externalParticipants,
   turns,
@@ -70,6 +73,7 @@ export function MeetingItemsList({
   );
   const rowContext = {
     meetingId,
+    currentUserId,
     turns,
     externalParticipants,
     onSelectSourceTurn,
@@ -109,6 +113,7 @@ type ListedItem = NonNullable<
 
 type ItemRowContext = Readonly<{
   meetingId: string;
+  currentUserId: string;
   turns: readonly TranscriptTurn[];
   externalParticipants: readonly ExternalParticipant[];
   onSelectSourceTurn: (turnIndex: number) => void;
@@ -225,6 +230,7 @@ function ItemRow({ item, rowContext, withDueDate }: ItemRowProps) {
       {updateItem.isError ? (
         <p role="alert">{messages.items.saveError}</p>
       ) : null}
+      <ItemSharing itemId={item.id} currentUserId={rowContext.currentUserId} />
     </li>
   );
 }

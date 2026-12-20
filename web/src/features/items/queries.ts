@@ -8,7 +8,9 @@ import {
 import {
   createItem,
   listColleagues,
+  listItemShares,
   listMeetingItems,
+  shareItem,
   updateItem,
   type CreateItemBody,
   type UpdateItemBody,
@@ -83,5 +85,40 @@ export function useUpdateItem(meetingId: string) {
       queryClient.invalidateQueries({
         queryKey: ['meetings', meetingId, 'items'],
       }),
+  });
+}
+
+// SHARE-R12: the colleagues an item is shared with.
+export function useItemShares(itemId: string) {
+  return useQuery({
+    queryKey: ['items', itemId, 'shares'],
+    queryFn: async () => {
+      const { data } = await listItemShares({
+        path: { itemId },
+        throwOnError: true,
+      });
+      return data.shares;
+    },
+  });
+}
+
+// SHARE-R1, SHARE-R12: sharing an item reads its recipients and the items
+// shared with the current user again.
+export function useShareItem(itemId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      await shareItem({
+        path: { itemId },
+        body: { userId },
+        throwOnError: true,
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['items', itemId, 'shares'],
+      });
+      await queryClient.invalidateQueries({ queryKey: ['shared-items'] });
+    },
   });
 }
