@@ -82,18 +82,6 @@
         ],
         "type": "object"
       },
-      "CreateSessionBody": {
-        "properties": {
-          "userId": {
-            "format": "uuid",
-            "type": "string"
-          }
-        },
-        "required": [
-          "userId"
-        ],
-        "type": "object"
-      },
       "ExtractionRunResponse": {
         "properties": {
           "actionCount": {
@@ -674,11 +662,19 @@
             "format": "date-time",
             "nullable": true,
             "type": "string"
+          },
+          "sampleUsers": {
+            "description": "The loaded users, only when the sample data was loaded, to sign in as any of them (AUTH-Q2). Empty otherwise.",
+            "items": {
+              "$ref": "#/components/schemas/SampleUserResponse"
+            },
+            "type": "array"
           }
         },
         "required": [
           "dataSource",
-          "loadedAt"
+          "loadedAt",
+          "sampleUsers"
         ],
         "type": "object"
       },
@@ -696,10 +692,9 @@
         ],
         "type": "object"
       },
-      "SelectableUserResponse": {
+      "SampleUserResponse": {
         "properties": {
-          "id": {
-            "format": "uuid",
+          "email": {
             "type": "string"
           },
           "name": {
@@ -707,24 +702,11 @@
           },
           "organizationName": {
             "type": "string"
-          },
-          "role": {
-            "enum": [
-              "admin",
-              "member"
-            ],
-            "type": "string"
-          },
-          "title": {
-            "nullable": true,
-            "type": "string"
           }
         },
         "required": [
-          "id",
           "name",
-          "title",
-          "role",
+          "email",
           "organizationName"
         ],
         "type": "object"
@@ -943,6 +925,23 @@
         ],
         "type": "object"
       },
+      "SignInBody": {
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 1024,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object"
+      },
       "StartExtractionResponse": {
         "properties": {
           "run": {
@@ -1034,20 +1033,6 @@
           }
         },
         "type": "object"
-      },
-      "UsersResponse": {
-        "properties": {
-          "users": {
-            "items": {
-              "$ref": "#/components/schemas/SelectableUserResponse"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "users"
-        ],
-        "type": "object"
       }
     }
   },
@@ -1059,6 +1044,49 @@
   },
   "openapi": "3.0.0",
   "paths": {
+    "/api/auth/sign-in": {
+      "post": {
+        "operationId": "signIn",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The session cookie is set."
+          },
+          "401": {
+            "description": "invalid_credentials"
+          }
+        },
+        "summary": "Sign in with an email and a password",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/sign-out": {
+      "post": {
+        "operationId": "signOut",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "End the session",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/colleagues": {
       "get": {
         "operationId": "listColleagues",
@@ -1524,19 +1552,6 @@
       }
     },
     "/api/session": {
-      "delete": {
-        "operationId": "deleteSession",
-        "parameters": [],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "summary": "End the session",
-        "tags": [
-          "Session"
-        ]
-      },
       "get": {
         "operationId": "getSession",
         "parameters": [],
@@ -1553,29 +1568,6 @@
           }
         },
         "summary": "The current user",
-        "tags": [
-          "Session"
-        ]
-      },
-      "post": {
-        "operationId": "createSession",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateSessionBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "summary": "Choose the current user",
         "tags": [
           "Session"
         ]
@@ -1600,28 +1592,6 @@
         "summary": "List the items shared with the current user",
         "tags": [
           "SharedItems"
-        ]
-      }
-    },
-    "/api/users": {
-      "get": {
-        "operationId": "listUsers",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UsersResponse"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "summary": "The users one can choose from",
-        "tags": [
-          "Users"
         ]
       }
     }

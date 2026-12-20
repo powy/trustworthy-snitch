@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { ColleaguesController } from './colleagues.controller.js';
-import { UsersController } from './users.controller.js';
 
-@Module({ controllers: [UsersController, ColleaguesController] })
+@Module({ controllers: [ColleaguesController] })
 export class UsersModule {}
