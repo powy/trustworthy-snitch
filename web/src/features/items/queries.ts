@@ -102,8 +102,9 @@ export function useItemShares(itemId: string) {
   });
 }
 
-// SHARE-R1, SHARE-R12: sharing an item reads its recipients and the items
-// shared with the current user again.
+// SHARE-R1, SHARE-R12: sharing an item reads its recipients again. The items
+// shared with the current user are not concerned: the sharer is never the
+// recipient (SHARE-R2).
 export function useShareItem(itemId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -118,7 +119,6 @@ export function useShareItem(itemId: string) {
       await queryClient.invalidateQueries({
         queryKey: ['items', itemId, 'shares'],
       });
-      await queryClient.invalidateQueries({ queryKey: ['shared-items'] });
     },
   });
 }
