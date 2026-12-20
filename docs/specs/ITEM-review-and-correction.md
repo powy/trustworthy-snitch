@@ -127,8 +127,8 @@ Choices made while building, the spec leaving them open:
 
 - A `PATCH` writes only the columns of the fields sent, the marks it removes, and its editor and time. Two changes of different fields sent at the same time both keep their field.
 - Request bodies are strict: an unknown key or an empty `PATCH` answers `400 invalid_request`. A missing text, type or owner in a `POST` is `400`; an owner that is present but not exactly one of its three forms is `422 invalid_owner`.
-- The item text, a free owner name and `dueText` are trimmed, then must be 1 to 2000, 1 to 200 and 1 to 200 characters. `dueDate` is a real calendar date. `null` clears `dueText` or `dueDate`. On a decision, a `dueText`, `dueDate` or `actionStatus` key answers `422 not_an_action`, even with the value `null`.
-- The source turns of an added item are at most 100, without duplicates, and each must exist in the transcript (`422 invalid_source_turn`). An added item is stored as touched by a human, with its creator and the time as its last editor. An added action starts `open`.
+- The item text, a free owner name and `dueText` are trimmed, then must be 1 to 2000, 1 to 200 and 1 to 200 characters. `dueDate` is a real calendar date from year 0001, which PostgreSQL can store. `null` clears `dueText` or `dueDate`. On a decision, a `dueText`, `dueDate` or `actionStatus` key answers `422 not_an_action`, even with the value `null`.
+- The source turns of an added item are at most 100 integers from 0 to 2147483647, without duplicates, and each must exist in the transcript (`422 invalid_source_turn`). An added item is stored as touched by a human, with its creator and the time as its last editor. An added action starts `open`.
 - `GET /api/colleagues` includes the current user, ordered by name, then id.
 - In the web application, the edit form sends only what changed: a correction of the text alone keeps the "Responsable attribué par défaut" mark. The add form has no choice of source turns. A member sees it even before the meeting has an item.
 
@@ -136,5 +136,6 @@ Left for later:
 
 - The OpenAPI schema of an owner lists three optional properties instead of exactly one (`oneOf`); the server refuses anything else with `422`.
 - The end-to-end step for an outside user relies on `e2e/extraction.spec.ts` having extracted the shared meeting first.
+- The extractor's output format accepts a `dueDate` in year 0000 and does not trim `dueText`; the edit form compares trimmed values, so such a deadline is not sent unchanged.
 - The design clean-ups listed in the review documents of ITEM-P1 and ITEM-P2.
 - The Test plan's integration row still says "Filled when each PR is planned": this section replaces it.
