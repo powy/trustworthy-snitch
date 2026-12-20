@@ -1,0 +1,415 @@
+import { randomUUID } from 'node:crypto';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { eq } from 'drizzle-orm';
+import { items } from '../src/db/schema.js';
+import {
+  EXTRACT_ITEM_TEXTS,
+  EXTRACT_MEETING,
+  OPEN_MEETING,
+  itemSchema,
+  startExtractionApp,
+  type ItemBody,
+} from './helpers/extraction-data.js';
+import {
+  externalParticipantIdOf,
+  itemPath,
+  itemRowOf,
+  itemWithText,
+  listedItemsOf,
+  runExtractionAndListItems,
+} from './helpers/items-fixtures.js';
+import { createTestResources } from './helpers/test-resources.js';
+
+describe('the correction of an item', () => {
+  const resources = createTestResources();
+  let app: NestExpressApplication | undefined;
+
+  afterEach(async () => {
+    await app?.close();
+    app = undefined;
+    await resources.release();
+  });
+
+  // The extract meeting after its extraction: g3 is a participant (member
+  // access), g2 the owner; items are found by their text, never by an id.
+  async function startWithItems() {
+    const started = await startExtractionApp(resources);
+    app = started.app;
+    const meetingId = started.meetingIdOf(EXTRACT_MEETING);
+    const member = await started.agentOf('user-test-g3');
+    const listed = await runExtractionAndListItems(member, meetingId);
+    const db = started.database.db;
+    return {
+      started,
+      db,
+      meetingId,
+      member,
+      listed,
+      itemOf: (text: string): ItemBody => itemWithText(listed, text),
+    };
+  }
+
+  it('ITEM-R3: a text of 0 or 2001 characters, or only spaces, answers 400 invalid_request and changes nothing', async () => {
+    const { db, member, itemOf } = await startWithItems();
+    const item = itemOf(EXTRACT_ITEM_TEXTS.supplierSheet);
+    const rowBefore = await itemRowOf(db, item.id);
+    const invalidTexts = ['', '   ', 'x'.repeat(2001), 'Texte\u0000piégé'];
+
+    for (const text of invalidTexts) {
+      const response = await member.patch(itemPath(item.id)).send({ text });
+
+      expect(response.status, `${text.length} characters`).toBe(400);
+      expect(response.body.code).toBe('invalid_request');
+    }
+    for (const text of [42, null, ['a']]) {
+      const response = await member.patch(itemPath(item.id)).send({ text });
+
+      expect(response.status, JSON.stringify(text)).toBe(400);
+      expect(response.body.code).toBe('invalid_request');
+    }
+    expect(await itemRowOf(db, item.id)).toEqual(rowBefore);
+
+    const longestText = 'x'.repeat(2000);
+    const accepted = await member
+      .patch(itemPath(item.id))
+      .send({ text: longestText });
+    expect(accepted.status).toBe(200);
+    expect(itemSchema.parse(accepted.body).text).toBe(longestText);
+  });
+
+  it('ITEM-R1: a member changes the text, the owner and the review state and gets the item back', async () => {
+    const { started, meetingId, member, itemOf } = await startWithItems();
+    const item = itemOf(EXTRACT_ITEM_TEXTS.tankRound);
+    expect(item.reviewState).toBe('proposed');
+    const newOwnerId = await started.userIdOf('user-test-g4');
+
+    const response = await member.patch(itemPath(item.id)).send({
+      text: 'Nettoyer les cuves et les tuyaux',
+      owner: { userId: newOwnerId },
+      reviewState: 'validated',
+    });
+
+    expect(response.status).toBe(200);
+    const patched = itemSchema.parse(response.body);
+    expect(patched).toEqual({
+      ...item,
+      text: 'Nettoyer les cuves et les tuyaux',
+      owner: { kind: 'user', id: newOwnerId, name: 'Jeanne Testeur' },
+      ownerIsDefault: false,
+      reviewState: 'validated',
+      lastEditedBy: { name: 'Ismaël Testeur' },
+      lastEditedAt: patched.lastEditedAt,
+    });
+    const relisted = itemWithText(
+      await listedItemsOf(member, meetingId),
+      'Nettoyer les cuves et les tuyaux',
+    );
+    expect(relisted).toEqual(patched);
+  });
+
+  it('ITEM-R1: an outside recipient, a user of the organization without access and an unknown or malformed item id get 404 and change nothing', async () => {
+    const { started, db, member, itemOf } = await startWithItems();
+    const item = itemOf(EXTRACT_ITEM_TEXTS.supplierSheet);
+    // The route exists and a member reaches it: the 404s below are refusals.
+    const reachable = await member
+      .patch(itemPath(item.id))
+      .send({ text: 'Texte du membre' });
+    expect(reachable.status).toBe(200);
+    const rowsBefore = await db.select().from(items);
+    const body = { text: 'Texte refusé', reviewState: 'rejected' };
+    const unknown = await member.patch(itemPath(randomUUID())).send(body);
+    expect(unknown.status).toBe(404);
+    expect(unknown.body.code).toBe('not_found');
+
+    // d2 is outside (the meeting is shared with them), g5 and g1 have no access.
+    for (const userSourceId of [
+      'user-test-d2',
+      'user-test-g5',
+      'user-test-g1',
+      'user-test-d1',
+    ]) {
+      const agent = await started.agentOf(userSourceId);
+
+      const refused = await agent.patch(itemPath(item.id)).send(body);
+
+      expect(refused.status, userSourceId).toBe(404);
+      expect(refused.body, userSourceId).toEqual(unknown.body);
+      expect(JSON.stringify(refused.body)).not.toContain(item.text);
+    }
+    for (const malformedId of ['not-a-uuid', '123', 'x'.repeat(40)]) {
+      const refused = await member.patch(itemPath(malformedId)).send(body);
+
+      expect(refused.status, malformedId).toBe(404);
+      expect(refused.body, malformedId).toEqual(unknown.body);
+    }
+    expect(await db.select().from(items)).toEqual(rowsBefore);
+  });
+
+  it('ITEM-R1: an unknown key or an empty body answers 400 invalid_request', async () => {
+    const { db, member, itemOf } = await startWithItems();
+    const item = itemOf(EXTRACT_ITEM_TEXTS.supplierSheet);
+    const rowBefore = await itemRowOf(db, item.id);
+    const invalidBodies: readonly object[] = [
+      {},
+      { foo: 'bar' },
+      { text: 'Texte valide', id: randomUUID() },
+      { text: 'Texte valide', origin: 'human' },
+      { reviewState: 'archived' },
+      { reviewState: 'validated', touchedByHuman: false },
+      { newerExtraction: false },
+    ];
+
+    for (const body of invalidBodies) {
+      const response = await member.patch(itemPath(item.id)).send(body);
+
+      expect(response.status, JSON.stringify(body)).toBe(400);
+      expect(response.body.code).toBe('invalid_request');
+    }
+    expect(await itemRowOf(db, item.id)).toEqual(rowBefore);
+  });
+
+  it('ITEM-R2: a PATCH records the editor and the time and marks the item touched by a human', async () => {
+    const { db, started, member, itemOf } = await startWithItems();
+    const item = itemOf(EXTRACT_ITEM_TEXTS.supplierSheet);
+    expect(item.lastEditedBy).toBeNull();
+    expect(item.lastEditedAt).toBeNull();
+    const rowBefore = await itemRowOf(db, item.id);
+    expect(rowBefore.touchedByHuman).toBe(false);
+    const beforeRequest = Date.now();
+
+    const response = await member
+      .patch(itemPath(item.id))
+      .send({ text: 'Texte relu par un participant' });
+
+    const afterRequest = Date.now();
+    expect(response.status).toBe(200);
+    const patched = itemSchema.parse(response.body);
+    expect(patched.lastEditedBy).toEqual({ name: 'Ismaël Testeur' });
+    const editedAt = Date.parse(patched.lastEditedAt ?? '');
+    expect(editedAt).toBeGreaterThanOrEqual(beforeRequest);
+    expect(editedAt).toBeLessThanOrEqual(afterRequest);
+    const rowAfter = await itemRowOf(db, item.id);
+    expect(rowAfter.touchedByHuman).toBe(true);
+    expect(rowAfter.lastEditedBy).toBe(await started.userIdOf('user-test-g3'));
+  });
+
+  it('ITEM-R4: an owner user of the organization, an external participant of the meeting, or a free name is stored', async () => {
+    const { started, db, member, itemOf } = await startWithItems();
+    const item = itemOf(EXTRACT_ITEM_TEXTS.supplierSheet);
+    const outsiderToTheMeetingId = await started.userIdOf('user-test-g5');
+    const externalId = await externalParticipantIdOf(
+      db,
+      EXTRACT_MEETING,
+      'Albert Externe',
+    );
+    const longestName = 'n'.repeat(200);
+    const cases = [
+      {
+        owner: { userId: outsiderToTheMeetingId },
+        expected: {
+          kind: 'user',
+          id: outsiderToTheMeetingId,
+          name: 'Kévin Testeur',
+        },
+      },
+      {
+        owner: { externalParticipantId: externalId },
+        expected: { kind: 'external', id: externalId, name: 'Albert Externe' },
+      },
+      {
+        owner: { name: '  Gaëtan Invité  ' },
+        expected: { kind: 'name', name: 'Gaëtan Invité' },
+      },
+      {
+        owner: { name: longestName },
+        expected: { kind: 'name', name: longestName },
+      },
+    ];
+
+    for (const { owner, expected } of cases) {
+      const response = await member.patch(itemPath(item.id)).send({ owner });
+
+      expect(response.status, JSON.stringify(owner)).toBe(200);
+      expect(itemSchema.parse(response.body).owner).toEqual(expected);
+    }
+    const row = await itemRowOf(db, item.id);
+    expect([row.ownerUserId, row.ownerExternalParticipantId]).toEqual([
+      null,
+      null,
+    ]);
+    expect(row.ownerName).toBe(longestName);
+  });
+
+  it('ITEM-R4: a user of another organization, an external participant of another meeting, an unknown id, a blank or too long name, a malformed owner answer 422 invalid_owner and change nothing', async () => {
+    const { started, db, member, itemOf } = await startWithItems();
+    const item = itemOf(EXTRACT_ITEM_TEXTS.supplierSheet);
+    const rowBefore = await itemRowOf(db, item.id);
+    const otherMeetingExternalId = await externalParticipantIdOf(
+      db,
+      OPEN_MEETING,
+      'Zoé Externe',
+    );
+    const invalidOwners: readonly unknown[] = [
+      { userId: await started.userIdOf('user-test-d1') },
+      { externalParticipantId: otherMeetingExternalId },
+      { userId: randomUUID() },
+      { externalParticipantId: randomUUID() },
+      // The id of an external participant given as a user, and the reverse.
+      {
+        userId: await externalParticipantIdOf(
+          db,
+          EXTRACT_MEETING,
+          'Albert Externe',
+        ),
+      },
+      { externalParticipantId: await started.userIdOf('user-test-g4') },
+      { name: '' },
+      { name: '    ' },
+      { name: 'n'.repeat(201) },
+      { name: 'Nom\u0000piégé' },
+      {},
+      null,
+      'Gaëtan Invité',
+      42,
+      [],
+      { userId: 'not-a-uuid' },
+      { userId: await started.userIdOf('user-test-g4'), name: 'Gaëtan' },
+      { name: 42 },
+      { name: 'Gaëtan', extra: true },
+    ];
+
+    for (const owner of invalidOwners) {
+      const response = await member.patch(itemPath(item.id)).send({
+        text: 'Ne doit pas être écrit',
+        owner,
+      });
+
+      expect(response.status, JSON.stringify(owner)).toBe(422);
+      expect(response.body.code, JSON.stringify(owner)).toBe('invalid_owner');
+      expect(await itemRowOf(db, item.id), JSON.stringify(owner)).toEqual(
+        rowBefore,
+      );
+    }
+  });
+
+  it('ITEM-R5: setting the owner of a default-owner item removes its mark', async () => {
+    const { started, member, itemOf } = await startWithItems();
+    const item = itemOf(EXTRACT_ITEM_TEXTS.seasonalBrew);
+    // The recorded result names no owner: the meeting's owner (g2) by default.
+    expect(item.ownerIsDefault).toBe(true);
+    const ownerId = await started.userIdOf('user-test-g2');
+    expect(item.owner).toMatchObject({ kind: 'user', id: ownerId });
+
+    const response = await member
+      .patch(itemPath(item.id))
+      .send({ owner: { userId: ownerId } });
+
+    expect(response.status).toBe(200);
+    const patched = itemSchema.parse(response.body);
+    expect(patched.ownerIsDefault).toBe(false);
+    expect(patched.owner).toEqual(item.owner);
+  });
+
+  it('ITEM-R6, ITEM-R7: validating removes the marks; rejecting then proposing again works from any state', async () => {
+    const { db, member, itemOf } = await startWithItems();
+    const item = itemOf(EXTRACT_ITEM_TEXTS.seasonalBrew);
+    expect(item.ownerIsDefault).toBe(true);
+    await db
+      .update(items)
+      .set({ newerExtraction: true })
+      .where(eq(items.id, item.id));
+    const patch = async (reviewState: string) => {
+      const response = await member
+        .patch(itemPath(item.id))
+        .send({ reviewState });
+      expect(response.status, reviewState).toBe(200);
+      return itemSchema.parse(response.body);
+    };
+
+    const rejected = await patch('rejected');
+    expect(rejected).toMatchObject({
+      reviewState: 'rejected',
+      ownerIsDefault: true,
+      newerExtraction: true,
+    });
+    const proposed = await patch('proposed');
+    expect(proposed).toMatchObject({
+      reviewState: 'proposed',
+      ownerIsDefault: true,
+      newerExtraction: true,
+    });
+    const validated = await patch('validated');
+    expect(validated).toMatchObject({
+      reviewState: 'validated',
+      ownerIsDefault: false,
+      newerExtraction: false,
+    });
+    expect((await itemRowOf(db, item.id)).newerExtraction).toBe(false);
+    expect(await patch('rejected')).toMatchObject({ reviewState: 'rejected' });
+    expect(await patch('validated')).toMatchObject({
+      reviewState: 'validated',
+    });
+    expect(await patch('proposed')).toMatchObject({ reviewState: 'proposed' });
+  });
+
+  it('ITEM-R11: a rejected item is still listed with its state', async () => {
+    const { meetingId, member, itemOf, listed } = await startWithItems();
+    const item = itemOf(EXTRACT_ITEM_TEXTS.recycledLabels);
+
+    const response = await member
+      .patch(itemPath(item.id))
+      .send({ reviewState: 'rejected' });
+
+    expect(response.status).toBe(200);
+    const relisted = await listedItemsOf(member, meetingId);
+    expect(relisted).toHaveLength(listed.length);
+    expect(
+      itemWithText(relisted, EXTRACT_ITEM_TEXTS.recycledLabels).reviewState,
+    ).toBe('rejected');
+  });
+
+  it("ITEM-R12: two PATCH on the same item both succeed and the second one's fields win; concurrent PATCH of different fields keep both", async () => {
+    const { started, meetingId, member, itemOf } = await startWithItems();
+    const item = itemOf(EXTRACT_ITEM_TEXTS.supplierSheet);
+    const colleague = await started.agentOf('user-test-g4');
+
+    const first = await member
+      .patch(itemPath(item.id))
+      .send({ text: 'Premier texte', reviewState: 'validated' });
+    const second = await colleague
+      .patch(itemPath(item.id))
+      .send({ text: 'Second texte' });
+
+    expect([first.status, second.status]).toEqual([200, 200]);
+    const afterBoth = itemWithText(
+      await listedItemsOf(member, meetingId),
+      'Second texte',
+    );
+    expect(afterBoth.id).toBe(item.id);
+    // A field of the first request the second did not send stays.
+    expect(afterBoth.reviewState).toBe('validated');
+    expect(afterBoth.lastEditedBy).toEqual({ name: 'Jeanne Testeur' });
+
+    const ownerId = await started.userIdOf('user-test-g5');
+    for (let round = 0; round < 5; round += 1) {
+      const text = `Texte concurrent ${round}`;
+      const states = ['rejected', 'proposed', 'validated'] as const;
+      const reviewState = states[round % states.length];
+
+      const [textResponse, ownerResponse] = await Promise.all([
+        member.patch(itemPath(item.id)).send({ text }),
+        colleague
+          .patch(itemPath(item.id))
+          .send({ owner: { userId: ownerId }, reviewState }),
+      ]);
+
+      expect([textResponse.status, ownerResponse.status]).toEqual([200, 200]);
+      const settled = itemWithText(
+        await listedItemsOf(member, meetingId),
+        text,
+      );
+      expect(settled.owner).toMatchObject({ kind: 'user', id: ownerId });
+      expect(settled.reviewState).toBe(reviewState);
+    }
+  });
+});

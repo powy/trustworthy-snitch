@@ -2,14 +2,17 @@ import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { createOpenApiDocument } from '../src/core/openapi/openapi.js';
-import { extractionRuns } from '../src/db/schema.js';
+import { extractionRuns, items } from '../src/db/schema.js';
 import { snapshotMeetingTables } from './helpers/meeting-data.js';
+import { insertOneItemPerMeeting } from './helpers/items-fixtures.js';
 import { startOpenedMeetingsApp } from './helpers/opened-meetings-app.js';
 import { createTestResources } from './helpers/test-resources.js';
 
 type MeetingRoute = Readonly<{
   method: 'get' | 'post' | 'put' | 'patch' | 'delete';
   path: string;
+  // Sent as the JSON body when present.
+  body?: Readonly<Record<string, unknown>>;
   // What a user with access who is not the owner gets (a participant).
   reachableStatus: number;
 }>;
@@ -44,17 +47,43 @@ export const MEETING_ROUTES: readonly MeetingRoute[] = [
     path: '/api/meetings/:meetingId/items',
     reachableStatus: 200,
   },
+  {
+    method: 'patch',
+    path: '/api/items/:itemId',
+    body: { reviewState: 'validated' },
+    reachableStatus: 200,
+  },
 ];
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
 
-// :userId is a real share recipient of the meeting where it has one.
+// :userId is a real share recipient of the meeting where it has one, :itemId
+// an item of the meeting under test.
 function concretePathOf(
   route: MeetingRoute,
   meetingId: string,
   userId: string,
+  itemId: string,
 ): string {
-  return route.path.replace(':meetingId', meetingId).replace(':userId', userId);
+  return route.path
+    .replace(':meetingId', meetingId)
+    .replace(':userId', userId)
+    .replace(':itemId', itemId);
+}
+
+type RouteCaller = Record<
+  MeetingRoute['method'],
+  (path: string) => request.Test
+>;
+
+// Sends the route's body when it has one.
+function callRoute(
+  caller: RouteCaller,
+  route: MeetingRoute,
+  path: string,
+): request.Test {
+  const pending = caller[route.method](path);
+  return route.body === undefined ? pending : pending.send(route.body);
 }
 
 function documentedLabel(route: MeetingRoute): string {
@@ -71,10 +100,22 @@ describe('the isolation of meeting routes', () => {
     await resources.release();
   });
 
+  // One item is inserted for each meeting: :itemId is the one of the meeting
+  // under test.
   async function start() {
     const started = await startOpenedMeetingsApp(resources);
     app = started.app;
-    return started;
+    const itemIdByMeetingId = await insertOneItemPerMeeting(
+      started.database.db,
+    );
+    const itemIdOf = (meetingId: string): string => {
+      const itemId = itemIdByMeetingId.get(meetingId);
+      if (itemId === undefined) {
+        throw new Error('no item was inserted for this meeting');
+      }
+      return itemId;
+    };
+    return { ...started, itemIdOf };
   }
 
   // Every route of the list, for one user and one meeting: the answer must be
@@ -89,14 +130,19 @@ describe('the isolation of meeting routes', () => {
     const userId = await shareRecipientIdOf(started, meetingSourceId);
     const sharesBefore = (await snapshotMeetingTables(started.database.db))
       .shares;
+    const itemsBefore = await started.database.db.select().from(items);
     for (const route of MEETING_ROUTES) {
-      const unknown = await agent[route.method](
-        concretePathOf(route, randomUUID(), userId),
+      const unknown = await callRoute(
+        agent,
+        route,
+        concretePathOf(route, randomUUID(), userId, randomUUID()),
       );
       expect(unknown.status, documentedLabel(route)).toBe(404);
 
-      const refused = await agent[route.method](
-        concretePathOf(route, meetingId, userId),
+      const refused = await callRoute(
+        agent,
+        route,
+        concretePathOf(route, meetingId, userId, started.itemIdOf(meetingId)),
       );
 
       const label = `${userSourceId} ${documentedLabel(route)} ${meetingSourceId}`;
@@ -108,6 +154,10 @@ describe('the isolation of meeting routes', () => {
       (await snapshotMeetingTables(started.database.db)).shares,
       `${userSourceId} ${meetingSourceId}: shares unchanged`,
     ).toEqual(sharesBefore);
+    expect(
+      await started.database.db.select().from(items),
+      `${userSourceId} ${meetingSourceId}: items unchanged`,
+    ).toEqual(itemsBefore);
     expect(
       await started.database.db.select().from(extractionRuns),
       `${userSourceId} ${meetingSourceId}: no run created by a refused POST`,
@@ -194,8 +244,10 @@ describe('the isolation of meeting routes', () => {
     // A participant who is not the owner: access without the right to revoke.
     const participant = await started.agentOf('user-test-g3');
     for (const route of MEETING_ROUTES) {
-      const withoutCookie = await request(started.server)[route.method](
-        concretePathOf(route, openId, recipientId),
+      const withoutCookie = await callRoute(
+        request(started.server),
+        route,
+        concretePathOf(route, openId, recipientId, started.itemIdOf(openId)),
       );
       expect(withoutCookie.status, documentedLabel(route)).toBe(401);
       expect(withoutCookie.body.code, documentedLabel(route)).toBe(
@@ -203,8 +255,10 @@ describe('the isolation of meeting routes', () => {
       );
 
       // The list is reachable: with access, the same route does not answer 404.
-      const withAccess = await participant[route.method](
-        concretePathOf(route, openId, recipientId),
+      const withAccess = await callRoute(
+        participant,
+        route,
+        concretePathOf(route, openId, recipientId, started.itemIdOf(openId)),
       );
       expect(withAccess.status, documentedLabel(route)).toBe(
         route.reachableStatus,
@@ -216,11 +270,13 @@ describe('the isolation of meeting routes', () => {
     );
   });
 
-  it('MEET-R11: the list covers every documented route that carries a meeting identifier', async () => {
+  it('MEET-R11: the list covers every documented route that carries a meeting or an item identifier', async () => {
     const started = await start();
     const document = createOpenApiDocument(started.app);
     const documented = Object.entries(document.paths)
-      .filter(([path]) => path.includes('{meetingId}'))
+      .filter(
+        ([path]) => path.includes('{meetingId}') || path.includes('{itemId}'),
+      )
       .flatMap(([path, item]) =>
         HTTP_METHODS.filter((method) => item[method] !== undefined).map(
           (method) => `${method.toUpperCase()} ${path}`,
