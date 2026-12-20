@@ -240,8 +240,27 @@ export type NewItemPlan =
 // ITEM-R20: what the add form sends: invalid when the text is blank, no owner
 // is chosen, or "other" has a blank name; else the body. A decision never
 // carries a deadline.
-export function newItemPlanOf(_form: NewItemForm): NewItemPlan {
-  throw new Error('not implemented');
+export function newItemPlanOf(form: NewItemForm): NewItemPlan {
+  const text = form.text.trim();
+  const owner =
+    form.choice === NEW_ITEM_NO_OWNER_CHOICE
+      ? null
+      : ownerRequestOf(form.choice, form.otherName);
+  if (text === '' || owner === null) {
+    return { kind: 'invalid' };
+  }
+  const dueText = form.dueText.trim();
+  const isAction = form.type === 'action';
+  return {
+    kind: 'ready',
+    body: {
+      type: form.type,
+      text,
+      owner,
+      ...(isAction && dueText !== '' ? { dueText } : {}),
+      ...(isAction && form.dueDate !== '' ? { dueDate: form.dueDate } : {}),
+    },
+  };
 }
 
 export type ItemEditPlan =

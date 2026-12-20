@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { messages } from '@/messages/fr';
 import {
   ACTION_STATUSES,
+  NEW_ITEM_NO_OWNER_CHOICE,
   OTHER_OWNER_CHOICE,
   actionStatusLabelOf,
   actionStatusOfValue,
@@ -10,6 +11,7 @@ import {
   dueLabelOf,
   itemEditPlanOf,
   itemMarksOf,
+  newItemPlanOf,
   originLabelOf,
   ownerChoiceValueOf,
   ownerChoicesOf,
@@ -18,7 +20,12 @@ import {
   type TranscriptTurn,
   visibleItemsOf,
 } from './meeting-items';
-import { useColleagues, useMeetingItems, useUpdateItem } from './queries';
+import {
+  useColleagues,
+  useCreateItem,
+  useMeetingItems,
+  useUpdateItem,
+} from './queries';
 
 type ExternalParticipant = Readonly<{ id: string; name: string }>;
 
@@ -44,8 +51,18 @@ export function MeetingItemsList({
   if (items.isError) {
     return <p role="alert">{messages.common.loadError}</p>;
   }
-  if (items.data === undefined || items.data.length === 0) {
+  if (items.data === undefined) {
     return null;
+  }
+  const addItem = (
+    <AddItem
+      meetingId={meetingId}
+      externalParticipants={externalParticipants}
+    />
+  );
+  // The lists and the checkbox stay hidden while the meeting has no item.
+  if (items.data.length === 0) {
+    return addItem;
   }
   const { actions, decisions } = splitItemsByType(
     visibleItemsOf(items.data, showRejected),
@@ -58,6 +75,7 @@ export function MeetingItemsList({
   };
   return (
     <div className="space-y-4">
+      {addItem}
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
@@ -236,7 +254,6 @@ function EditItemForm({
   const [actionStatus, setActionStatus] = useState<ActionStatus>(
     item.actionStatus ?? 'open',
   );
-  const choices = ownerChoicesOf(colleagues.data ?? [], externalParticipants);
   const plan = itemEditPlanOf(item, {
     text,
     choice,
@@ -274,67 +291,22 @@ function EditItemForm({
           onChange={(event) => setText(event.target.value)}
         />
       </label>
-      <label className="block">
-        {messages.items.ownerLabel}
-        <select
-          disabled={colleagues.isPending}
-          className="block rounded-md border p-1"
-          value={choice}
-          onChange={(event) => setChoice(event.target.value)}
-        >
-          <optgroup label={messages.items.colleagues}>
-            {choices.colleagues.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </optgroup>
-          {choices.externalParticipants.length > 0 ? (
-            <optgroup label={messages.items.externalParticipants}>
-              {choices.externalParticipants.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </optgroup>
-          ) : null}
-          <option value={OTHER_OWNER_CHOICE}>{messages.items.otherName}</option>
-        </select>
-      </label>
-      {colleagues.isError ? (
-        <p role="alert">{messages.common.loadError}</p>
-      ) : null}
-      {choice === OTHER_OWNER_CHOICE ? (
-        <label className="block">
-          {messages.items.otherNameLabel}
-          <input
-            type="text"
-            className="block rounded-md border p-1"
-            value={otherName}
-            onChange={(event) => setOtherName(event.target.value)}
-          />
-        </label>
-      ) : null}
+      <OwnerSelect
+        colleagues={colleagues}
+        externalParticipants={externalParticipants}
+        choice={choice}
+        otherName={otherName}
+        onChoiceChange={setChoice}
+        onOtherNameChange={setOtherName}
+      />
       {item.type === 'action' ? (
         <>
-          <label className="block">
-            {messages.items.dueTextLabel}
-            <input
-              type="text"
-              className="block rounded-md border p-1"
-              value={dueText}
-              onChange={(event) => setDueText(event.target.value)}
-            />
-          </label>
-          <label className="block">
-            {messages.items.dueDateLabel}
-            <input
-              type="date"
-              className="block rounded-md border p-1"
-              value={dueDate}
-              onChange={(event) => setDueDate(event.target.value)}
-            />
-          </label>
+          <DeadlineFields
+            dueText={dueText}
+            dueDate={dueDate}
+            onDueTextChange={setDueText}
+            onDueDateChange={setDueDate}
+          />
           <label className="block">
             {messages.items.statusLabel}
             <select
@@ -366,6 +338,248 @@ function EditItemForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+type OwnerSelectProps = Readonly<{
+  colleagues: ReturnType<typeof useColleagues>;
+  externalParticipants: readonly ExternalParticipant[];
+  choice: string;
+  otherName: string;
+  // A first option with the value NEW_ITEM_NO_OWNER_CHOICE, when given.
+  placeholder?: string;
+  onChoiceChange: (choice: string) => void;
+  onOtherNameChange: (otherName: string) => void;
+}>;
+
+// ITEM-R18, ITEM-R20: the owner choice, and the name field of the choice
+// "other". Shared by the edit form and the add form.
+function OwnerSelect({
+  colleagues,
+  externalParticipants,
+  choice,
+  otherName,
+  placeholder,
+  onChoiceChange,
+  onOtherNameChange,
+}: OwnerSelectProps) {
+  const choices = ownerChoicesOf(colleagues.data ?? [], externalParticipants);
+  return (
+    <>
+      <label className="block">
+        {messages.items.ownerLabel}
+        <select
+          disabled={colleagues.isPending}
+          className="block rounded-md border p-1"
+          value={choice}
+          onChange={(event) => onChoiceChange(event.target.value)}
+        >
+          {placeholder === undefined ? null : (
+            <option value={NEW_ITEM_NO_OWNER_CHOICE}>{placeholder}</option>
+          )}
+          <optgroup label={messages.items.colleagues}>
+            {choices.colleagues.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </optgroup>
+          {choices.externalParticipants.length > 0 ? (
+            <optgroup label={messages.items.externalParticipants}>
+              {choices.externalParticipants.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
+          <option value={OTHER_OWNER_CHOICE}>{messages.items.otherName}</option>
+        </select>
+      </label>
+      {colleagues.isError ? (
+        <p role="alert">{messages.common.loadError}</p>
+      ) : null}
+      {choice === OTHER_OWNER_CHOICE ? (
+        <label className="block">
+          {messages.items.otherNameLabel}
+          <input
+            type="text"
+            className="block rounded-md border p-1"
+            value={otherName}
+            onChange={(event) => onOtherNameChange(event.target.value)}
+          />
+        </label>
+      ) : null}
+    </>
+  );
+}
+
+type DeadlineFieldsProps = Readonly<{
+  dueText: string;
+  dueDate: string;
+  onDueTextChange: (dueText: string) => void;
+  onDueDateChange: (dueDate: string) => void;
+}>;
+
+// ITEM-R8: the deadline of an action, as said and as a date.
+function DeadlineFields({
+  dueText,
+  dueDate,
+  onDueTextChange,
+  onDueDateChange,
+}: DeadlineFieldsProps) {
+  return (
+    <>
+      <label className="block">
+        {messages.items.dueTextLabel}
+        <input
+          type="text"
+          className="block rounded-md border p-1"
+          value={dueText}
+          onChange={(event) => onDueTextChange(event.target.value)}
+        />
+      </label>
+      <label className="block">
+        {messages.items.dueDateLabel}
+        <input
+          type="date"
+          className="block rounded-md border p-1"
+          value={dueDate}
+          onChange={(event) => onDueDateChange(event.target.value)}
+        />
+      </label>
+    </>
+  );
+}
+
+type AddItemFormProps = Readonly<{
+  meetingId: string;
+  externalParticipants: readonly ExternalParticipant[];
+  onDone: () => void;
+}>;
+
+// ITEM-R20: an action or a decision added by hand. What is sent is decided by
+// newItemPlanOf.
+function AddItemForm({
+  meetingId,
+  externalParticipants,
+  onDone,
+}: AddItemFormProps) {
+  const colleagues = useColleagues();
+  const createItem = useCreateItem(meetingId);
+  const [type, setType] = useState<'action' | 'decision'>('action');
+  const [text, setText] = useState('');
+  const [choice, setChoice] = useState(NEW_ITEM_NO_OWNER_CHOICE);
+  const [otherName, setOtherName] = useState('');
+  const [dueText, setDueText] = useState('');
+  const [dueDate, setDueDate] = useState('');
+  const plan = newItemPlanOf({
+    type,
+    text,
+    choice,
+    otherName,
+    dueText,
+    dueDate,
+  });
+
+  function save() {
+    if (plan.kind === 'ready') {
+      createItem.mutate(plan.body, { onSuccess: onDone });
+    }
+  }
+
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+    >
+      <label className="block">
+        {messages.items.typeLabel}
+        <select
+          className="block rounded-md border p-1"
+          value={type}
+          onChange={(event) =>
+            setType(event.target.value === 'decision' ? 'decision' : 'action')
+          }
+        >
+          <option value="action">{messages.items.type.action}</option>
+          <option value="decision">{messages.items.type.decision}</option>
+        </select>
+      </label>
+      <label className="block">
+        {messages.items.textLabel}
+        <textarea
+          className="block w-full rounded-md border p-1"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+      </label>
+      <OwnerSelect
+        colleagues={colleagues}
+        externalParticipants={externalParticipants}
+        choice={choice}
+        otherName={otherName}
+        placeholder={messages.items.chooseOwner}
+        onChoiceChange={setChoice}
+        onOtherNameChange={setOtherName}
+      />
+      {type === 'action' ? (
+        <DeadlineFields
+          dueText={dueText}
+          dueDate={dueDate}
+          onDueTextChange={setDueText}
+          onDueDateChange={setDueDate}
+        />
+      ) : null}
+      <div className="flex gap-1">
+        <Button
+          type="submit"
+          size="xs"
+          disabled={plan.kind === 'invalid' || createItem.isPending}
+        >
+          {messages.items.save}
+        </Button>
+        <Button type="button" size="xs" variant="outline" onClick={onDone}>
+          {messages.items.cancel}
+        </Button>
+      </div>
+      {createItem.isError ? (
+        <p role="alert">{messages.items.addError}</p>
+      ) : null}
+    </form>
+  );
+}
+
+// ITEM-R20: the button that opens the add form.
+function AddItem({
+  meetingId,
+  externalParticipants,
+}: Readonly<{
+  meetingId: string;
+  externalParticipants: readonly ExternalParticipant[];
+}>) {
+  const [isAdding, setIsAdding] = useState(false);
+  if (isAdding) {
+    return (
+      <AddItemForm
+        meetingId={meetingId}
+        externalParticipants={externalParticipants}
+        onDone={() => setIsAdding(false)}
+      />
+    );
+  }
+  return (
+    <Button
+      type="button"
+      size="xs"
+      variant="outline"
+      onClick={() => setIsAdding(true)}
+    >
+      {messages.items.add}
+    </Button>
   );
 }
 
