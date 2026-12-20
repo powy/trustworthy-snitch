@@ -81,7 +81,13 @@ describe('the Anthropic provider, against a local server', () => {
       const [request] = server.requests;
       expect(request?.method).toBe('POST');
       expect(request?.path.split('?')[0]).toBe('/v1/messages');
-      expect(request?.headers['x-api-key']).toBe(API_KEY);
+      expect(request?.headers['authorization']).toBe(`Bearer ${API_KEY}`);
+      const otherHeaders = Object.entries(request?.headers ?? {}).filter(
+        ([name]) => name !== 'authorization',
+      );
+      for (const [name, value] of otherHeaders) {
+        expect(String(value), name).not.toContain(API_KEY);
+      }
       expect(request?.body).toMatchObject({
         model: MODEL,
         max_tokens: 1500,

@@ -249,35 +249,41 @@ describe('the extraction with a real model behind EXTRACTOR=llm', () => {
     expect(lines.filter((line) => line === injectedLine)).toHaveLength(1);
   });
 
-  it('LLM-R6: the run records the token counts, also when the output is invalid, and none with replay', async () => {
-    const done = await start([completionOf(EXTRACT_MODEL_ANSWER)]);
-    const { participant, meetingId } = await runFor(done, EXTRACT_MEETING);
+  it('LLM-R6: a done run records the token counts of the provider', async () => {
+    const started = await start([completionOf(EXTRACT_MODEL_ANSWER)]);
+    const { participant, meetingId } = await runFor(started, EXTRACT_MEETING);
 
     const latest = latestRunResponseSchema.parse(
       (await participant.get(latestExtractionPath(meetingId))).body,
     ).run;
-    const [row] = await runRowsOf(done, EXTRACT_MEETING);
+    const [row] = await runRowsOf(started, EXTRACT_MEETING);
     expect(latest).toMatchObject(MODEL_TOKENS);
     expect(row).toMatchObject({
       inputTokens: MODEL_TOKENS.inputTokens,
       outputTokens: MODEL_TOKENS.outputTokens,
     });
-    await stop();
+  });
 
-    const invalid = await start([completionOf('pas du JSON')]);
-    const { finished: invalidRun } = await runFor(invalid, EXTRACT_MEETING);
-    expect(invalidRun).toMatchObject({
+  it('LLM-R6: a run whose output is invalid still records the token counts', async () => {
+    const started = await start([completionOf('pas du JSON')]);
+
+    const { finished } = await runFor(started, EXTRACT_MEETING);
+
+    expect(finished).toMatchObject({
       status: 'failed',
       errorCode: 'invalid_output',
       ...MODEL_TOKENS,
     });
-    await stop();
+  });
 
-    const replay = await start([completionOf(EXTRACT_MODEL_ANSWER)], {
+  it('LLM-R6: a replay run records no token count', async () => {
+    const started = await start([completionOf(EXTRACT_MODEL_ANSWER)], {
       usesModel: false,
     });
-    const { finished: replayRun } = await runFor(replay, EXTRACT_MEETING);
-    expect(replayRun).toMatchObject({ inputTokens: null, outputTokens: null });
+
+    const { finished } = await runFor(started, EXTRACT_MEETING);
+
+    expect(finished).toMatchObject({ inputTokens: null, outputTokens: null });
   });
 
   it('LLM-R7: the configured limit and the output schema reach the provider', async () => {
