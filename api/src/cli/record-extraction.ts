@@ -1,3 +1,4 @@
+import { constants } from 'node:fs';
 import { access, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Database } from '../core/database/database.js';
@@ -16,6 +17,11 @@ import {
 } from '../features/extraction/recorded-result-check.js';
 import { parseExtractorOutput } from '../platform/extraction-output/extractor-output.js';
 import {
+  RECORDED_RESULT_SUFFIX,
+  RECORDED_RESULTS_FOLDER,
+  isMissingFileError,
+} from '../platform/data-loading/load-data.js';
+import {
   ExtractionRecordFailedError,
   InvalidModelOutputError,
   MeetingNotFoundError,
@@ -24,7 +30,7 @@ import {
   UnusableSourceIdError,
 } from './extraction-command-errors.js';
 
-export const RECORDED_RESULTS_FOLDER = 'extractions';
+export { RECORDED_RESULTS_FOLDER };
 
 export type RecordedExtraction = Readonly<{
   fileName: string;
@@ -44,7 +50,7 @@ export function recordedResultFileNameOf(
     ) &&
     meetingSourceId !== '.' &&
     meetingSourceId !== '..';
-  return isPlainName ? `${meetingSourceId}.json` : null;
+  return isPlainName ? `${meetingSourceId}${RECORDED_RESULT_SUFFIX}` : null;
 }
 
 // The one line the command prints on success: the file name, the counts and
@@ -63,8 +69,11 @@ async function fileExists(path: string): Promise<boolean> {
   try {
     await access(path);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if (isMissingFileError(error)) {
+      return false;
+    }
+    throw error;
   }
 }
 
@@ -92,6 +101,10 @@ export async function recordExtraction(
   if (meeting === null) {
     throw new MeetingNotFoundError();
   }
+  // The folder is made and checked now, so that an unusable one is refused
+  // before the provider call and costs no token.
+  await mkdir(extractionsDirectory, { recursive: true });
+  await access(extractionsDirectory, constants.W_OK);
   const targetPath = join(extractionsDirectory, fileName);
   if (await fileExists(targetPath)) {
     throw new RecordedResultExistsError(fileName);
@@ -127,7 +140,6 @@ export async function recordExtraction(
     );
   }
 
-  await mkdir(extractionsDirectory, { recursive: true });
   try {
     await writeFile(targetPath, `${JSON.stringify(output, null, 2)}\n`, {
       flag: 'wx',

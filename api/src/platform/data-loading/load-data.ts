@@ -33,7 +33,7 @@ export const MAX_DATA_FILE_BYTES = 10 * 1024 * 1024;
 const ORGANIZATIONS_FILE = 'organizations.json';
 const USERS_FILE = 'users.json';
 const MEETINGS_FILE = 'meetings.json';
-const RECORDED_RESULTS_FOLDER = 'extractions';
+export const RECORDED_RESULTS_FOLDER = 'extractions';
 // A statement takes at most 65535 parameters; the widest row, a transcript
 // turn, has 7 columns to write.
 const INSERT_BATCH_SIZE = 1000;
@@ -58,7 +58,7 @@ type DataSourceChoice = Readonly<{
   directory: string;
 }>;
 
-function isMissingFileError(error: unknown): boolean {
+export function isMissingFileError(error: unknown): boolean {
   return (
     error instanceof Error &&
     'code' in error &&
@@ -135,7 +135,7 @@ export type LoadedData = Readonly<{
   recordedResults: RecordedResultsBySourceId;
 }>;
 
-const RECORDED_RESULT_SUFFIX = '.json';
+export const RECORDED_RESULT_SUFFIX = '.json';
 
 // The meeting source id a recorded result file is named after, or null when
 // the name is not `<meeting source id>.json`.
