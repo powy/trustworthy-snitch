@@ -173,3 +173,33 @@ export function ownerChoiceValueOf(
   }
   return OTHER_OWNER_CHOICE;
 }
+
+export type ItemEditForm = Readonly<{
+  text: string;
+  choice: string;
+  otherName: string;
+}>;
+
+export type ItemEditBody = Readonly<{
+  text?: string;
+  owner?: OwnerRequestBody;
+}>;
+
+export type ItemEditPlan =
+  // Blank text, or the choice "other" with a blank name.
+  | Readonly<{ kind: 'invalid' }>
+  // Nothing differs from the item.
+  | Readonly<{ kind: 'unchanged' }>
+  | Readonly<{ kind: 'changes'; body: ItemEditBody }>;
+
+// ITEM-R5, ITEM-R18: what the edit form sends. Only what changed is sent, so a
+// correction of the text alone keeps the default-owner mark. The text is
+// trimmed; the owner changed when the choice differs from the item's owner
+// choice, or when the choice is "other" and the trimmed name differs from the
+// item's owner name.
+export function itemEditPlanOf(
+  _item: Readonly<{ text: string; owner: MeetingItemResponse['owner'] }>,
+  _form: ItemEditForm,
+): ItemEditPlan {
+  throw new Error('not implemented');
+}

@@ -184,6 +184,11 @@ test('ITEM-R14, ITEM-R15, ITEM-R16, ITEM-R17, ITEM-R18, ITEM-R19, ITEM-R21: a me
   const lastTurnItem = transcript.getByRole('listitem').nth(lastTurn.index);
   await expect(lastTurnItem).toHaveAttribute('aria-current', 'true');
   await expect(lastTurnItem).toBeInViewport();
+  // Choosing the same turn again brings it back in view.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(lastTurnItem).not.toBeInViewport();
+  await sourceButtonOf(lastTurn).click();
+  await expect(lastTurnItem).toBeInViewport();
   await sourceButtonOf(firstTurn).click();
   const firstTurnItem = transcript.getByRole('listitem').nth(firstTurn.index);
   await expect(firstTurnItem).toHaveAttribute('aria-current', 'true');

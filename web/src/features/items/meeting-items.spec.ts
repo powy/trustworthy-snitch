@@ -3,6 +3,7 @@ import { messages } from '@/messages/fr';
 import { formatTurnTime } from '../meetings/format.ts';
 import {
   dueLabelOf,
+  itemEditPlanOf,
   itemMarksOf,
   originLabelOf,
   ownerChoiceValueOf,
@@ -213,5 +214,123 @@ describe('the owner of an item', () => {
     expect(ownerChoiceValueOf({ kind: 'name', name: 'Gaëtan Invité' })).toBe(
       'other',
     );
+  });
+});
+
+describe('itemEditPlanOf', () => {
+  const colleagueOwner = {
+    kind: 'user',
+    id: 'u1',
+    name: 'Hugo Testeur',
+  } as const;
+  const freeNameOwner = { kind: 'name', name: 'Gaëtan Invité' } as const;
+  const item = { text: 'Envoyer le devis', owner: colleagueOwner };
+  const unchangedForm = {
+    text: item.text,
+    choice: 'user:u1',
+    otherName: '',
+  };
+
+  it('ITEM-R5, ITEM-R18: a correction of the text alone sends the text and no owner', () => {
+    const plan = itemEditPlanOf(item, {
+      ...unchangedForm,
+      text: '  Envoyer le devis signé ',
+    });
+
+    expect(plan).toEqual({
+      kind: 'changes',
+      body: { text: 'Envoyer le devis signé' },
+    });
+    expect(plan.kind === 'changes' && 'owner' in plan.body).toBe(false);
+  });
+
+  it('ITEM-R18: a change of the owner alone sends the owner and no text', () => {
+    const forms = [
+      { choice: 'user:u2', otherName: '', owner: { userId: 'u2' } },
+      {
+        choice: 'external:e1',
+        otherName: '',
+        owner: { externalParticipantId: 'e1' },
+      },
+      {
+        choice: 'other',
+        otherName: ' Gaëtan Invité ',
+        owner: { name: 'Gaëtan Invité' },
+      },
+    ];
+
+    for (const { owner, ...choice } of forms) {
+      const plan = itemEditPlanOf(item, { ...unchangedForm, ...choice });
+
+      expect(plan, choice.choice).toEqual({ kind: 'changes', body: { owner } });
+      expect(plan.kind === 'changes' && 'text' in plan.body).toBe(false);
+    }
+  });
+
+  it('ITEM-R18: a change of both sends both', () => {
+    expect(
+      itemEditPlanOf(item, {
+        text: 'Envoyer le devis signé',
+        choice: 'external:e1',
+        otherName: '',
+      }),
+    ).toEqual({
+      kind: 'changes',
+      body: {
+        text: 'Envoyer le devis signé',
+        owner: { externalParticipantId: 'e1' },
+      },
+    });
+  });
+
+  it('ITEM-R18: nothing changed is unchanged, spaces around the text and a same free name included', () => {
+    expect(itemEditPlanOf(item, unchangedForm)).toEqual({ kind: 'unchanged' });
+    expect(
+      itemEditPlanOf(item, { ...unchangedForm, text: '  Envoyer le devis  ' }),
+    ).toEqual({ kind: 'unchanged' });
+
+    const namedItem = { text: item.text, owner: freeNameOwner };
+    const sameName = {
+      text: item.text,
+      choice: 'other',
+      otherName: ' Gaëtan Invité ',
+    };
+    expect(itemEditPlanOf(namedItem, sameName)).toEqual({ kind: 'unchanged' });
+    expect(
+      itemEditPlanOf(namedItem, { ...sameName, otherName: 'Autre Invité' }),
+    ).toEqual({ kind: 'changes', body: { owner: { name: 'Autre Invité' } } });
+  });
+
+  it('ITEM-R18: a blank text, or the choice other with a blank name, is invalid', () => {
+    expect(itemEditPlanOf(item, { ...unchangedForm, text: '   ' })).toEqual({
+      kind: 'invalid',
+    });
+    expect(itemEditPlanOf(item, { ...unchangedForm, text: '' })).toEqual({
+      kind: 'invalid',
+    });
+    expect(
+      itemEditPlanOf(item, {
+        ...unchangedForm,
+        choice: 'other',
+        otherName: '  ',
+      }),
+    ).toEqual({ kind: 'invalid' });
+    expect(
+      itemEditPlanOf(
+        { text: item.text, owner: freeNameOwner },
+        { text: item.text, choice: 'other', otherName: '' },
+      ),
+    ).toEqual({ kind: 'invalid' });
+  });
+
+  it('ITEM-R18: the item and the form are not mutated', () => {
+    const itemBefore = structuredClone(item);
+    const form = { text: ' Autre texte ', choice: 'other', otherName: ' Nom ' };
+    const formBefore = structuredClone(form);
+
+    itemEditPlanOf(item, form);
+
+    expect(item).toEqual(itemBefore);
+    expect(form).toEqual(formBefore);
   });
 });
