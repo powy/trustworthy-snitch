@@ -211,6 +211,56 @@
         },
         "type": "object"
       },
+      "ItemShareResponse": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sharedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sharedBy": {
+            "$ref": "#/components/schemas/ItemShareSharerResponse"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "name",
+          "sharedBy",
+          "sharedAt"
+        ],
+        "type": "object"
+      },
+      "ItemShareSharerResponse": {
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "ItemSharesResponse": {
+        "properties": {
+          "shares": {
+            "items": {
+              "$ref": "#/components/schemas/ItemShareResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "shares"
+        ],
+        "type": "object"
+      },
       "LatestExtractionResponse": {
         "properties": {
           "run": {
@@ -730,6 +780,18 @@
         ],
         "type": "object"
       },
+      "ShareItemBody": {
+        "properties": {
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId"
+        ],
+        "type": "object"
+      },
       "StartExtractionResponse": {
         "properties": {
           "run": {
@@ -929,6 +991,71 @@
         "summary": "Change the text, the owner, the deadline, the status or the review state of an item",
         "tags": [
           "Item"
+        ]
+      }
+    },
+    "/api/items/{itemId}/shares": {
+      "get": {
+        "operationId": "listItemShares",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemSharesResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "List the colleagues an item is shared with",
+        "tags": [
+          "ItemShares"
+        ]
+      },
+      "post": {
+        "operationId": "shareItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareItemBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Share an item with a colleague",
+        "tags": [
+          "ItemShares"
         ]
       }
     },

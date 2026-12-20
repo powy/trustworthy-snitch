@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateItemData, CreateItemResponses, CreateSessionData, CreateSessionResponses, DeleteSessionData, DeleteSessionResponses, GetHealthData, GetHealthResponses, GetLatestExtractionData, GetLatestExtractionResponses, GetMeetingData, GetMeetingResponses, GetMeetingTranscriptData, GetMeetingTranscriptResponses, GetMetaData, GetMetaResponses, GetSessionData, GetSessionResponses, ListColleaguesData, ListColleaguesResponses, ListMeetingItemsData, ListMeetingItemsResponses, ListMeetingsData, ListMeetingsResponses, ListUsersData, ListUsersResponses, RevokeMeetingShareData, RevokeMeetingShareResponses, StartExtractionData, StartExtractionErrors, StartExtractionResponses, UpdateItemData, UpdateItemResponses } from './types.gen';
+import type { CreateItemData, CreateItemResponses, CreateSessionData, CreateSessionResponses, DeleteSessionData, DeleteSessionResponses, GetHealthData, GetHealthResponses, GetLatestExtractionData, GetLatestExtractionResponses, GetMeetingData, GetMeetingResponses, GetMeetingTranscriptData, GetMeetingTranscriptResponses, GetMetaData, GetMetaResponses, GetSessionData, GetSessionResponses, ListColleaguesData, ListColleaguesResponses, ListItemSharesData, ListItemSharesResponses, ListMeetingItemsData, ListMeetingItemsResponses, ListMeetingsData, ListMeetingsResponses, ListUsersData, ListUsersResponses, RevokeMeetingShareData, RevokeMeetingShareResponses, ShareItemData, ShareItemResponses, StartExtractionData, StartExtractionErrors, StartExtractionResponses, UpdateItemData, UpdateItemResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -33,6 +33,23 @@ export const getHealth = <ThrowOnError extends boolean = false>(options?: Option
  */
 export const updateItem = <ThrowOnError extends boolean = false>(options: Options<UpdateItemData, ThrowOnError>): RequestResult<UpdateItemResponses, unknown, ThrowOnError> => (options.client ?? client).patch<UpdateItemResponses, unknown, ThrowOnError>({
     url: '/api/items/{itemId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List the colleagues an item is shared with
+ */
+export const listItemShares = <ThrowOnError extends boolean = false>(options: Options<ListItemSharesData, ThrowOnError>): RequestResult<ListItemSharesResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListItemSharesResponses, unknown, ThrowOnError>({ url: '/api/items/{itemId}/shares', ...options });
+
+/**
+ * Share an item with a colleague
+ */
+export const shareItem = <ThrowOnError extends boolean = false>(options: Options<ShareItemData, ThrowOnError>): RequestResult<ShareItemResponses, unknown, ThrowOnError> => (options.client ?? client).post<ShareItemResponses, unknown, ThrowOnError>({
+    url: '/api/items/{itemId}/shares',
     ...options,
     headers: {
         'Content-Type': 'application/json',
