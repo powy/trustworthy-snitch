@@ -69,6 +69,8 @@ export const messages = {
       internal_error: 'Une erreur interne a interrompu l’extraction.',
     },
     startError: 'Le lancement de l’extraction a échoué. Réessayez.',
+    tokenUsage: (inputTokens: string, outputTokens: string) =>
+      `Jetons utilisés par le modèle : ${inputTokens} en entrée, ${outputTokens} en sortie`,
   },
   items: {
     actions: 'Actions',

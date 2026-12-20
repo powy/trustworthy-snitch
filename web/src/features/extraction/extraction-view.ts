@@ -75,3 +75,13 @@ export function extractionVersionOf(
 ): string {
   return run === null ? 'none' : `${run.id}:${run.status}`;
 }
+
+// LLM-R12: the token counts of a run, or null when it has none (replay, or not
+// reached).
+export function runTokenUsageLabelOf(
+  _run: Readonly<
+    Pick<ExtractionRunResponse, 'inputTokens' | 'outputTokens'>
+  > | null,
+): string | null {
+  throw new Error('not implemented');
+}

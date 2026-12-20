@@ -1,3 +1,5 @@
+import type { ExtractorFailureCode } from '../features/extraction/extractor.js';
+
 export class MeetingNotFoundError extends Error {
   constructor() {
     super('No meeting has this source id: load the data first (pnpm seed).');
@@ -17,5 +19,50 @@ export class RecordedResultMismatchError extends Error {
       ].join('\n'),
     );
     this.name = 'RecordedResultMismatchError';
+  }
+}
+
+export class UnusableSourceIdError extends Error {
+  constructor() {
+    super(
+      'This source id cannot be a file name: no recorded result can be written for it.',
+    );
+    this.name = 'UnusableSourceIdError';
+  }
+}
+
+// The file name is the source id + .json, as RecordedResultMismatchError
+// prints it: never a path.
+export class RecordedResultExistsError extends Error {
+  constructor(fileName: string) {
+    super(
+      `${fileName} already exists in DATA_DIR/extractions: remove it first to record it again.`,
+    );
+    this.name = 'RecordedResultExistsError';
+  }
+}
+
+export class InvalidModelOutputError extends Error {
+  constructor() {
+    super(
+      "The model's answer does not match the output format: no file was written.",
+    );
+    this.name = 'InvalidModelOutputError';
+  }
+}
+
+export class ExtractionRecordFailedError extends Error {
+  constructor(readonly code: ExtractorFailureCode) {
+    super(`The extraction failed with code ${code}: no file was written.`);
+    this.name = 'ExtractionRecordFailedError';
+  }
+}
+
+export class LlmNotConfiguredError extends Error {
+  constructor() {
+    super(
+      'extraction:record calls a model: set EXTRACTOR=llm, LLM_PROVIDER, LLM_MODEL and LLM_API_KEY (in .env).',
+    );
+    this.name = 'LlmNotConfiguredError';
   }
 }
