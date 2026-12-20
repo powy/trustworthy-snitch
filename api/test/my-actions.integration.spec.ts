@@ -68,8 +68,9 @@ describe('the open actions of the current user', () => {
   });
 
   // The extract meeting after its extraction by g3: g3 and g4 are participants,
-  // g2 the owner (not a participant), g5 has no access. The supplier sheet is
-  // an action owned by g3; the seasonal brew an action owned by g2 by default.
+  // g2 the owner (a participant too, MEET-R1), g1 and g5 have no access. The
+  // supplier sheet is an action owned by g3; the seasonal brew an action owned
+  // by g2 by default.
   async function startWithItems() {
     const started = await startExtractionApp(resources);
     app = started.app;
@@ -81,6 +82,7 @@ describe('the open actions of the current user', () => {
       meetingId,
       member,
       supplierSheet: itemWithText(listed, EXTRACT_ITEM_TEXTS.supplierSheet),
+      seasonalBrew: itemWithText(listed, EXTRACT_ITEM_TEXTS.seasonalBrew),
     };
   }
 
@@ -204,21 +206,22 @@ describe('the open actions of the current user', () => {
 
   it('SHARE-R11: an action owned by a user in a meeting they cannot see, and not shared with them, is absent', async () => {
     const started = await startWithItems();
-    const { member, supplierSheet } = started;
+    const { member, supplierSheet, seasonalBrew } = started;
     const outsiderId = await started.userIdOf('user-test-g5');
+    const adminId = await started.userIdOf('user-test-g1');
     await patchItem(member, supplierSheet, { owner: { userId: outsiderId } });
+    await patchItem(member, seasonalBrew, { owner: { userId: adminId } });
 
     const ownerWithoutAccess = await myActionsOf(started, 'user-test-g5');
-    // The meeting's owner is not a participant: the seasonal brew, an action
-    // they own by default, is not in their list either.
-    const meetingOwner = await myActionsOf(started, 'user-test-g2');
+    // The admin has no access to the meeting either.
+    const adminWithoutAccess = await myActionsOf(started, 'user-test-g1');
     // The route works for the participant who gave the action away.
     const formerOwner = await myActionsOf(started, 'user-test-g3');
 
     expect(ownerWithoutAccess.actions).toEqual([]);
-    expect(meetingOwner.actions).toEqual([]);
+    expect(adminWithoutAccess.actions).toEqual([]);
     expect(formerOwner.actions).toEqual([]);
-    for (const { body } of [ownerWithoutAccess, meetingOwner]) {
+    for (const { body } of [ownerWithoutAccess, adminWithoutAccess]) {
       expect(JSON.stringify(body)).not.toContain(
         EXTRACT_ITEM_TEXTS.supplierSheet,
       );
