@@ -1,6 +1,41 @@
 {
   "components": {
     "schemas": {
+      "ColleagueResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "title"
+        ],
+        "type": "object"
+      },
+      "ColleaguesResponse": {
+        "properties": {
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/ColleagueResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "users"
+        ],
+        "type": "object"
+      },
       "CreateSessionBody": {
         "properties": {
           "userId": {
@@ -746,6 +781,28 @@
   },
   "openapi": "3.0.0",
   "paths": {
+    "/api/colleagues": {
+      "get": {
+        "operationId": "listColleagues",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColleaguesResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The users of the current user's organization",
+        "tags": [
+          "Colleagues"
+        ]
+      }
+    },
     "/api/healthz": {
       "get": {
         "operationId": "getHealth",

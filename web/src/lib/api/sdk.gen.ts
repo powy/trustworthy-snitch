@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateSessionData, CreateSessionResponses, DeleteSessionData, DeleteSessionResponses, GetHealthData, GetHealthResponses, GetLatestExtractionData, GetLatestExtractionResponses, GetMeetingData, GetMeetingResponses, GetMeetingTranscriptData, GetMeetingTranscriptResponses, GetMetaData, GetMetaResponses, GetSessionData, GetSessionResponses, ListMeetingItemsData, ListMeetingItemsResponses, ListMeetingsData, ListMeetingsResponses, ListUsersData, ListUsersResponses, RevokeMeetingShareData, RevokeMeetingShareResponses, StartExtractionData, StartExtractionErrors, StartExtractionResponses, UpdateItemData, UpdateItemResponses } from './types.gen';
+import type { CreateSessionData, CreateSessionResponses, DeleteSessionData, DeleteSessionResponses, GetHealthData, GetHealthResponses, GetLatestExtractionData, GetLatestExtractionResponses, GetMeetingData, GetMeetingResponses, GetMeetingTranscriptData, GetMeetingTranscriptResponses, GetMetaData, GetMetaResponses, GetSessionData, GetSessionResponses, ListColleaguesData, ListColleaguesResponses, ListMeetingItemsData, ListMeetingItemsResponses, ListMeetingsData, ListMeetingsResponses, ListUsersData, ListUsersResponses, RevokeMeetingShareData, RevokeMeetingShareResponses, StartExtractionData, StartExtractionErrors, StartExtractionResponses, UpdateItemData, UpdateItemResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,11 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * The users of the current user's organization
+ */
+export const listColleagues = <ThrowOnError extends boolean = false>(options?: Options<ListColleaguesData, ThrowOnError>): RequestResult<ListColleaguesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListColleaguesResponses, unknown, ThrowOnError>({ url: '/api/colleagues', ...options });
 
 /**
  * Liveness probe

@@ -4,6 +4,16 @@ export type ClientOptions = {
     baseUrl: string;
 };
 
+export type ColleagueResponse = {
+    id: string;
+    name: string;
+    title: string | null;
+};
+
+export type ColleaguesResponse = {
+    users: Array<ColleagueResponse>;
+};
+
 export type CreateSessionBody = {
     userId: string;
 };
@@ -186,6 +196,19 @@ export type UpdateItemOwnerBody = {
 export type UsersResponse = {
     users: Array<SelectableUserResponse>;
 };
+
+export type ListColleaguesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/colleagues';
+};
+
+export type ListColleaguesResponses = {
+    200: ColleaguesResponse;
+};
+
+export type ListColleaguesResponse = ListColleaguesResponses[keyof ListColleaguesResponses];
 
 export type GetHealthData = {
     body?: never;
