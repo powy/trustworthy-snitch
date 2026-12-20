@@ -29,6 +29,13 @@
       "when": 1797723130416,
       "tag": "0003_add_extraction_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797735122555,
+      "tag": "0004_create_item_shares",
+      "breakpoints": true
     }
   ]
 }

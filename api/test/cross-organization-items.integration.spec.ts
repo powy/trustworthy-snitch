@@ -27,7 +27,16 @@ type ItemRoute = Readonly<{
   // The item text a member's answer carries: the supplier sheet's unless the
   // route answers the item it created from the body.
   carriedText?: string;
+  // The source id of the user with access who calls the route: g3, a
+  // participant of the extract meeting, unless the route answers the items
+  // shared with a user.
+  accessCallerSourceId?: string;
+  // What the outside recipient gets: 404 unless the route answers the items
+  // of the caller, who then receives a 200 without any item.
+  refusedStatus?: number;
 }>;
+
+const OUTSIDE_RECIPIENT = 'user-test-d2';
 
 const ADDED_ITEM_TEXT = 'Vérifier la carbonatation des fûts';
 
@@ -51,6 +60,15 @@ export const ITEM_ROUTES: readonly ItemRoute[] = [
     },
     reachableStatus: 201,
     carriedText: ADDED_ITEM_TEXT,
+  },
+  // SHARE-R9: the supplier sheet is shared with g5, who has no access to the
+  // meeting. d2 holds a meeting share, in another organization: none of the
+  // items shared with g5 reaches them.
+  {
+    method: 'get',
+    path: '/api/shared-items',
+    accessCallerSourceId: 'user-test-g5',
+    refusedStatus: 200,
   },
 ];
 
@@ -129,7 +147,7 @@ describe('the items of a meeting across organizations', () => {
     return started;
   }
 
-  it('AGENTS rule 6: every route that answers items refuses an outside recipient with a 404 that carries no item', async () => {
+  it('SHARE-R9, AGENTS rule 6: every route that answers items gives them to the caller with access and refuses an outside recipient, with no item', async () => {
     const started = await start();
     const meetingId = started.meetingIdOf(EXTRACT_MEETING);
     const member = await started.agentOf('user-test-g3');
@@ -139,13 +157,21 @@ describe('the items of a meeting across organizations', () => {
       await listedItemsOf(member, meetingId),
       EXTRACT_ITEM_TEXTS.supplierSheet,
     ).id;
-    const outsideRecipient = await started.agentOf('user-test-d2');
+    const sharing = await member
+      .post(`/api/items/${itemId}/shares`)
+      .send({ userId: await started.userIdOf('user-test-g5') });
+    expect(sharing.status).toBe(204);
+    const outsideRecipient = await started.agentOf(OUTSIDE_RECIPIENT);
 
     for (const route of ITEM_ROUTES) {
       const path = route.path
         .replace(':meetingId', meetingId)
         .replace(':itemId', itemId);
-      const withAccess = await callRoute(member, route, path);
+      const withAccess = await callRoute(
+        await started.agentOf(route.accessCallerSourceId ?? 'user-test-g3'),
+        route,
+        path,
+      );
       expect(withAccess.status, documentedLabel(route)).toBe(
         route.reachableStatus ?? 200,
       );
@@ -161,8 +187,11 @@ describe('the items of a meeting across organizations', () => {
 
       const refused = await callRoute(outsideRecipient, route, path);
 
-      expect(refused.status, documentedLabel(route)).toBe(404);
-      expect(refused.body.code, documentedLabel(route)).toBe('not_found');
+      const refusedStatus = route.refusedStatus ?? 404;
+      expect(refused.status, documentedLabel(route)).toBe(refusedStatus);
+      if (refusedStatus === 404) {
+        expect(refused.body.code, documentedLabel(route)).toBe('not_found');
+      }
       const refusedText = JSON.stringify(refused.body);
       for (const itemText of [
         ...Object.values(EXTRACT_ITEM_TEXTS),
