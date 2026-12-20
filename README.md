@@ -89,7 +89,34 @@ variables is missing, and names it. It also refuses to start with
 library would add those headers to every request carrying a transcript, and
 could replace the key. A run records the input and output
 tokens the provider reports, and a run already done from the same inputs is
-reused without calling the provider again.
+reused without calling the provider again. The meeting page shows the token
+counts of its latest run when it has them.
+
+### Recording a model's result
+
+`pnpm --silent extraction:record <meeting source id>`, on a loaded database
+and with the variables above (`EXTRACTOR=llm` included), sends that meeting's
+transcript to the configured provider and writes its answer as
+`DATA_DIR/extractions/<meeting source id>.json`, the recorded result the replay
+extractor uses; `pnpm reset` then loads it when the data comes from
+`DATA_DIR` (the sample data keeps its own `sample-data/extractions/`). The answer is checked against the
+output format and the meeting's turns before it is written, and nothing is
+written when it does not match. An existing file is never replaced: remove it
+first to record the meeting again. The command prints the file name, the
+counts of actions and decisions and the tokens spent.
+
+### Tokens on the sample data
+
+| Meeting | Turns | Input tokens | Output tokens |
+| --- | --- | --- | --- |
+| `meeting-lumiere-lancement` | 20 | not measured | not measured |
+| `meeting-lumiere-client` | 14 | not measured | not measured |
+| `meeting-lumiere-entretien` | 11 | not measured | not measured |
+| `meeting-moulin-qualite` | 14 | not measured | not measured |
+| `meeting-moulin-point-rapide` | 7 | not measured | not measured |
+
+No model has been called on the sample data yet: the counts are filled by
+running `pnpm --silent extraction:record` on each meeting with a provider key.
 
 ## Status
 
