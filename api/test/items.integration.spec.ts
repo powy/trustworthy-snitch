@@ -495,6 +495,7 @@ describe('the correction of an item', () => {
       { actionStatus: null },
       { actionStatus: 42 },
       { dueDate: '2026-02-30' },
+      { dueDate: '0000-01-01' },
       { dueDate: '06/03/2026' },
       { dueDate: 20260306 },
       { dueText: '' },
@@ -642,7 +643,7 @@ describe('the addition of an item by hand', () => {
     ).toEqual({ kind: 'name', name: 'Gaëtan Invité' });
   });
 
-  it('ITEM-R10: a missing owner or text, an unknown key, a status, or duplicate or negative source turns answer 400 invalid_request and create nothing', async () => {
+  it('ITEM-R10: a missing owner or text, an unknown key, a status, a date PostgreSQL rejects, or duplicate, negative or too large source turns answer 400 invalid_request and create nothing', async () => {
     const { member, meetingId, tablesOf } = await startWithItems();
     const before = await tablesOf();
     const valid = {
@@ -667,6 +668,8 @@ describe('the addition of an item by hand', () => {
       { ...valid, dueText: '' },
       { ...valid, dueText: 'x'.repeat(201) },
       { ...valid, dueDate: '2026-02-30' },
+      { ...valid, sourceTurns: [2147483648] },
+      { ...valid, dueDate: '0000-01-01' },
       { ...valid, sourceTurns: [1, 1] },
       { ...valid, sourceTurns: [-1] },
       { ...valid, sourceTurns: [1.5] },

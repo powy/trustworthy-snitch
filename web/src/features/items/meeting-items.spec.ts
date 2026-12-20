@@ -300,6 +300,16 @@ describe('itemEditPlanOf', () => {
       body: { text: 'Autre texte' },
     });
 
+    // A stored deadline text with spaces around it, opened in the form with
+    // its initial value, is unchanged.
+    const spacedDeadline = { ...item, dueText: ' vendredi ' };
+    expect(
+      itemEditPlanOf(spacedDeadline, {
+        ...unchangedForm,
+        dueText: spacedDeadline.dueText,
+      }),
+    ).toEqual({ kind: 'unchanged' });
+
     // No deadline before: blank stays blank, nothing sent.
     const noDeadline = { ...item, dueText: null, dueDate: null };
     expect(
@@ -400,6 +410,12 @@ describe('itemEditPlanOf', () => {
     expect(itemEditPlanOf(item, unchangedForm)).toEqual({ kind: 'unchanged' });
     expect(
       itemEditPlanOf(item, { ...unchangedForm, text: '  Envoyer le devis  ' }),
+    ).toEqual({ kind: 'unchanged' });
+
+    // A stored text with spaces around it, opened with its initial value.
+    const spacedText = { ...item, text: '  Envoyer le devis  ' };
+    expect(
+      itemEditPlanOf(spacedText, { ...unchangedForm, text: spacedText.text }),
     ).toEqual({ kind: 'unchanged' });
 
     const namedItem = { ...item, owner: freeNameOwner };
