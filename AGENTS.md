@@ -28,6 +28,7 @@ Run from the repository root, after `pnpm install --frozen-lockfile`. pnpm comes
 | Client generation | `pnpm generate:client`, then commit `api/openapi.json` and `web/src/lib/api/` |
 | Migrations | after a change of `api/src/db/schema.ts`, run `pnpm db:generate` and commit `api/drizzle/`; the check fails when it writes anything |
 | Database commands | `pnpm db:migrate`, `pnpm seed`, `pnpm reset` (read `DATABASE_URL` and `DATA_DIR` from the environment or `.env`); `pnpm demo` starts everything in Docker |
+| Manual extraction | on a loaded database: `pnpm --silent extraction:prompt <meeting source id> > prompt.txt` prints the prompt to give to a model by hand; save its answer as `DATA_DIR/extractions/<meeting source id>.json`, check it with `pnpm extraction:check <file>` (exit 0 when it matches the output format and the meeting's turns), then `pnpm reset` loads it |
 | End-to-end | `pnpm build`, then `E2E_DATABASE_URL=postgres://… pnpm e2e` (a database the journeys may erase: their setup migrates and resets it; Chromium from `pnpm exec playwright install chromium`) |
 | Everything, as the loop runs it | `sh scripts/full-check.sh` (needs Docker; exit 0 pass, 75 environment failure, 1 a check failed) |
 
@@ -44,7 +45,7 @@ api/src/
   core/              config, database, problem-details, validation, logging, health, openapi. No business table
   platform/          current user (the one guard, the session routes), users, data loading (recorded extraction results included), meeting access (the one meetingAccess function, and requireMeetingAccess or requireMeetingMemberAccess that every route carrying a meeting identifier calls first), extraction output (the extractor output format, shared by the loading and the extraction)
   features/          one folder per feature: meetings, extraction (runs, the replay extractor, the pg-boss job queue inside the API process), items, sharing
-  cli/               commands run from the built API: db-migrate, seed, reset, demo-load
+  cli/               commands run from the built API: db-migrate, seed, reset, demo-load, extraction-prompt, extraction-check
   db/schema.ts       all tables
 api/drizzle/         generated SQL migrations, never edited by hand
 api/drizzle.config.ts  Drizzle Kit configuration (generation only)

@@ -171,7 +171,7 @@ The job engine keeps its own tables in its own schema.
 | --- | --- | --- | --- | --- | --- | --- |
 | EXT-P1 | The API: start a run, background execution, replay, validation, owner resolution, items written, the read routes, recorded results loaded | EXT-R1 to R19, R21 | usable alone | feat/ext-p1 | | open |
 | EXT-P2 | The web application: start, states, polling, "nothing detected", failure and retry, the read-only list | EXT-R22 to R26 | usable alone | feat/ext-p2 | | open |
-| EXT-P3 | The two commands to run a model by hand and check its result | EXT-R20 | usable alone | | | todo |
+| EXT-P3 | The two commands to run a model by hand and check its result | EXT-R20 | usable alone | feat/ext-p3 | | open |
 
 ### Why this cut
 
@@ -186,3 +186,30 @@ P1 is the uncertain part (the job engine, the states, the validation), so it com
 | EXT-R22 to R26 | e2e | One journey, extended |
 
 ## Closing
+
+Delivered in three PRs (EXT-P1 to P3). Every requirement EXT-R1 to R26 is delivered, and each has at least one test whose name starts with its ID.
+
+Where the tests are, since the test plan above was written before the PRs:
+
+- EXT-R1 to R9 and R15 to R18: `api/test/extraction.integration.spec.ts`, with unit tests of the start decision (`extraction-start.ts`), the run states (`run-status.ts`), the input fingerprint, the member access rule, the `extraction_in_progress` problem, `REPLAY_DELAY_MS` and the item response.
+- EXT-R10 to R14: the unit tests of the output format (`api/src/platform/extraction-output/`), of `planExtractedItems` and of the owner resolution, then the same cases end to end in `api/test/extraction.integration.spec.ts`.
+- EXT-R19: `api/test/extraction-loading.integration.spec.ts` and the unit test of the sample data.
+- EXT-R20: unit tests of the prompt (`extraction-prompt.ts`), of the check (`recorded-result-check.ts`) and of the command's argument, and `api/test/extraction-commands.integration.spec.ts`, which runs both built commands.
+- EXT-R21: `api/test/extraction-logs.integration.spec.ts`.
+- EXT-R22 to R26: the browser journey of `e2e/extraction.spec.ts`, and the web unit tests of the extraction view and the items list.
+
+Choices made while building, the spec leaving them open:
+
+- A run is recovered when the API starts: runs left `running` by a stopped process end `failed` with `internal_error`, runs left `pending` are sent to the job queue again. This assumes one API process (EXT-D7).
+- An item whose `sourceTurns` is empty, or cites an index the transcript does not have, is dropped; it does not fail the run. The output format adds size limits: at most 500 items, 100 source turns per item, 200 characters for an owner or a `dueText`.
+- Only the meeting's participants are candidates for a user owner (EXT-R13). `failFirstAttempt` fails the run whose `attempt` is 1.
+- The pg-boss worker polls every 0.5 seconds with a local concurrency of 4, on a queue with no retry.
+- In the web application, a failed run shows "Relancer" in place of "Lancer l’extraction"; a `409` at start follows the run another user started; a user with `outside` access gets neither the extraction section nor the items.
+- The two manual commands read the meeting from the loaded database, by its source id, so the prompt shows the same turns as an extraction. The prompt's instructions are in English and ask for the texts in the organization's language; the meeting date is given in UTC. A turn is always one line, and a turn cannot open or close the transcript block. `extraction:check` fails when an item would be dropped, naming the item by its position and the turn, never by its text.
+
+Left for later:
+
+- A transient database error, or a hanging extractor, can leave a run `pending` or `running` until the next start; the LLM spec needs a per-run deadline, and a periodic sweep belongs there.
+- `items.owner_external_participant_id` references the organization, not the same meeting; the code only resolves owners among the meeting's own external participants.
+- The idle polling of the job workers, the items list read again at `pending` and `running`, and the design clean-ups listed in the review documents of EXT-P1 and EXT-P2.
+- The Test plan's integration row still says "Filled when P1 is planned": this section replaces it.
