@@ -49,15 +49,15 @@ const OUTPUT_EXAMPLE = JSON.stringify(
     items: [
       {
         type: 'action',
-        text: 'Send the revised quote to the client',
-        owner: 'Jane Doe',
-        dueText: 'by next Friday',
+        text: 'Envoyer le devis révisé au client',
+        owner: 'Jeanne Exemple',
+        dueText: "d'ici vendredi prochain",
         dueDate: '2026-03-13',
         sourceTurns: [12, 13],
       },
       {
         type: 'decision',
-        text: 'The launch is moved to April',
+        text: 'Reporter le lancement à avril',
         owner: null,
         sourceTurns: [20],
       },
@@ -84,9 +84,9 @@ export function buildExtractionPrompt(input: PromptInput): string {
     'Rules of each field:',
     '- type: "action" or "decision".',
     `- text: 1 to 2000 characters, the item written in ${language}.`,
-    '- owner: the person as named in the meeting, or null when nobody is named.',
+    '- owner: the person who must do the action, or who took the decision, as named in the meeting; null when nobody can be named.',
     '- dueText: for an action only, optional: the deadline as said in the meeting.',
-    '- dueDate: for an action only, optional: the deadline as a date, YYYY-MM-DD.',
+    '- dueDate: for an action only, optional: a calendar date, YYYY-MM-DD, only when the words allow one.',
     '- sourceTurns: the indexes of the turns that support the item, at least one.',
     '- no other field.',
     '',
@@ -96,6 +96,5 @@ export function buildExtractionPrompt(input: PromptInput): string {
     TRANSCRIPT_OPENING_MARKER,
     ...input.turns.map(turnLineOf),
     TRANSCRIPT_CLOSING_MARKER,
-    '',
   ].join('\n');
 }
