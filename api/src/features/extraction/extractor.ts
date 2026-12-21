@@ -1,6 +1,6 @@
 import type { OrganizationLanguage } from './extraction-prompt.js';
 
-export const PROMPT_VERSION = 'ext-prompt-v1';
+export const PROMPT_VERSION = 'ext-prompt-v2';
 
 // The injection token of the extractor in use.
 export const EXTRACTOR = Symbol('EXTRACTOR');
