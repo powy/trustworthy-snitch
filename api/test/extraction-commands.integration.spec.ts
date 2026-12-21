@@ -101,7 +101,8 @@ describe('extraction commands', () => {
       const opening = lines.indexOf('<transcript>');
       const closing = lines.lastIndexOf('</transcript>');
       expect(opening).toBeGreaterThan(-1);
-      expect(closing).toBe(lines.length - 1);
+      // One line follows the block: the reminder of prompt version 2.
+      expect(closing).toBe(lines.length - 2);
       expect(lines.slice(opening + 1, closing)).toEqual(
         meeting.turns.map(
           (turn, index) => `[${index}] ${turn.speaker}: ${turn.text}`,
