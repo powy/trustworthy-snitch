@@ -139,6 +139,10 @@ describe('parseExtractorOutput', () => {
     ],
     ['an impossible due date', outputOf([actionOf({ dueDate: '2026-02-30' })])],
     [
+      'a due date of year 0000',
+      outputOf([actionOf({ dueDate: '0000-01-01' })]),
+    ],
+    [
       'a due date in another format',
       outputOf([actionOf({ dueDate: '06/03/2026' })]),
     ],

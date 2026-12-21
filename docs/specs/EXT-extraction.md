@@ -158,6 +158,7 @@ The job engine keeps its own tables in its own schema.
 - EXT-D8 (by: owner): the page asks for the state; a live push is left for later. Why: everyone who opens the meeting already sees the progress.
 - EXT-D9 (by: agent): the output format has no status and no review state. Why: a sentence of a transcript telling the assistant to mark actions as done then has nothing to act on.
 - EXT-D10 (by: agent): a source is a turn index checked by the server, not a copied quote. Why: a quote cannot be invented, and the output is shorter.
+- EXT-D11 (by: owner, 2026-12-21, from the review of EXT-P2): after a finished run the page keeps the control "Lancer l'extraction", and shows "Le résultat est déjà à jour." when a start reused the stored result (EXT-R3, EXT-Q1). Why: a click that changes nothing looks broken, and hiding the control would prevent extracting again from the page once the prompt, the model or the extractor changes.
 
 ## Rejected alternatives
 

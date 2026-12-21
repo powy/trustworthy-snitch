@@ -18,6 +18,7 @@ export function ExtractionPanel({ meetingId }: ExtractionPanelProps) {
         <ExtractionState
           view={extractionViewOf(latest.data)}
           isStarting={start.isPending}
+          wasLastStartReused={start.data?.wasReused === true}
           onStart={() => start.mutate()}
         />
       ) : null}
@@ -31,10 +32,16 @@ export function ExtractionPanel({ meetingId }: ExtractionPanelProps) {
 type ExtractionStateProps = Readonly<{
   view: ReturnType<typeof extractionViewOf>;
   isStarting: boolean;
+  wasLastStartReused: boolean;
   onStart: () => void;
 }>;
 
-function ExtractionState({ view, isStarting, onStart }: ExtractionStateProps) {
+function ExtractionState({
+  view,
+  isStarting,
+  wasLastStartReused,
+  onStart,
+}: ExtractionStateProps) {
   switch (view.kind) {
     case 'notStarted':
       return (
@@ -70,6 +77,11 @@ function ExtractionState({ view, isStarting, onStart }: ExtractionStateProps) {
             disabled={isStarting}
             onClick={onStart}
           />
+          {/* EXT-D11: without this line a reused result looks like a button
+              that does nothing. */}
+          {wasLastStartReused && !isStarting ? (
+            <p>{messages.extraction.alreadyUpToDate}</p>
+          ) : null}
         </>
       );
     case 'failed':

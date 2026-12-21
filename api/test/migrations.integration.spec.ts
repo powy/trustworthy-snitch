@@ -96,7 +96,7 @@ describe('migrations', () => {
   it('BASE-R2: the db:migrate command creates the tables of an empty database', async () => {
     const database = await open(createEmptyTestDatabase);
 
-    const result = await runCommand('db-migrate', {
+    const result = await runCommand('db-migrate', [], {
       databaseUrl: database.url,
       dataDir: './data',
     });

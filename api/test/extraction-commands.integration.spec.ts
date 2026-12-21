@@ -70,7 +70,7 @@ describe('extraction commands', () => {
       databaseUrl: database.url,
       dataDir: join(await resources.dataDir(null), 'missing'),
     };
-    const seeded = await runCommand('seed', environment);
+    const seeded = await runCommand('seed', ['sample'], environment);
     expect(seeded.exitCode).toBe(0);
     return environment;
   }
@@ -90,9 +90,11 @@ describe('extraction commands', () => {
       const environment = await loadedEnvironment();
       const meeting = await sampleMeeting(LOADED_MEETING);
 
-      const result = await runCommand('extraction-prompt', environment, {
-        args: [LOADED_MEETING],
-      });
+      const result = await runCommand(
+        'extraction-prompt',
+        [LOADED_MEETING],
+        environment,
+      );
 
       expect(result.timedOut).toBe(false);
       expect(result.exitCode).toBe(0);
@@ -117,10 +119,12 @@ describe('extraction commands', () => {
     async () => {
       const environment = await loadedEnvironment();
 
-      const unknown = await runCommand('extraction-prompt', environment, {
-        args: [MARKED_SOURCE_ID],
-      });
-      const missing = await runCommand('extraction-prompt', environment);
+      const unknown = await runCommand(
+        'extraction-prompt',
+        [MARKED_SOURCE_ID],
+        environment,
+      );
+      const missing = await runCommand('extraction-prompt', [], environment);
 
       expect(unknown.timedOut).toBe(false);
       expect(unknown.exitCode).toBe(1);
@@ -151,9 +155,11 @@ describe('extraction commands', () => {
         const count = (type: 'action' | 'decision') =>
           recorded.items.filter((item) => item.type === type).length;
 
-        const result = await runCommand('extraction-check', environment, {
-          args: [join(SAMPLE_DIR, 'extractions', fileName)],
-        });
+        const result = await runCommand(
+          'extraction-check',
+          [join(SAMPLE_DIR, 'extractions', fileName)],
+          environment,
+        );
 
         expect(result.timedOut).toBe(false);
         expect(result.exitCode, result.stderr).toBe(0);
@@ -180,9 +186,7 @@ describe('extraction commands', () => {
         ],
       });
 
-      const result = await runCommand('extraction-check', environment, {
-        args: [path],
-      });
+      const result = await runCommand('extraction-check', [path], environment);
 
       expect(result.timedOut).toBe(false);
       expect(result.exitCode).toBe(1);
@@ -210,9 +214,7 @@ describe('extraction commands', () => {
         items: [itemOf({ type: 'task' })],
       });
 
-      const result = await runCommand('extraction-check', environment, {
-        args: [path],
-      });
+      const result = await runCommand('extraction-check', [path], environment);
 
       expect(result.timedOut).toBe(false);
       expect(result.exitCode).toBe(1);
@@ -235,12 +237,16 @@ describe('extraction commands', () => {
       );
       const notJsonPath = await writeResultFile('notes.txt', emptyResult);
 
-      const unknown = await runCommand('extraction-check', environment, {
-        args: [unknownPath],
-      });
-      const notJson = await runCommand('extraction-check', environment, {
-        args: [notJsonPath],
-      });
+      const unknown = await runCommand(
+        'extraction-check',
+        [unknownPath],
+        environment,
+      );
+      const notJson = await runCommand(
+        'extraction-check',
+        [notJsonPath],
+        environment,
+      );
 
       expect(unknown.timedOut).toBe(false);
       expect(unknown.exitCode).toBe(1);
