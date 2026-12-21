@@ -1,0 +1,8 @@
+web/src/lib/api/
+api/openapi.json
+pnpm-lock.yaml
+dist/
+coverage/
+node_modules/
+data/
+*.md

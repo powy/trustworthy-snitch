@@ -1,0 +1,16 @@
+import { DynamicModule, Module } from '@nestjs/common';
+import { LoggerModule } from 'nestjs-pino';
+import type { Config } from './core/config/config.js';
+import { HealthController } from './core/health/health.controller.js';
+import { createLoggerParams } from './core/logging/logging.js';
+
+@Module({})
+export class AppModule {
+  static forRoot(config: Config): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [LoggerModule.forRoot(createLoggerParams(config))],
+      controllers: [HealthController],
+    };
+  }
+}

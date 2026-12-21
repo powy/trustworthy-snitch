@@ -1,0 +1,71 @@
+import { z } from 'zod';
+
+export type LogLevel = 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace';
+
+export type Config = Readonly<{
+  databaseUrl: string;
+  apiPort: number;
+  dataDir: string;
+  logLevel: LogLevel;
+}>;
+
+// Names the bad variables and never their values: DATABASE_URL may hold a
+// password (BASE-R15, rule 1 of CONTRIBUTING.md).
+export class ConfigError extends Error {
+  constructor(readonly variableNames: readonly string[]) {
+    super(`Invalid configuration: ${variableNames.join(', ')}`);
+    this.name = 'ConfigError';
+  }
+}
+
+const DEFAULT_API_PORT = 3000;
+const DEFAULT_DATA_DIR = './data';
+const DEFAULT_LOG_LEVEL = 'info';
+const MAX_TCP_PORT = 65535;
+
+function isPostgresUrl(text: string): boolean {
+  if (!URL.canParse(text)) {
+    return false;
+  }
+  const { protocol } = new URL(text);
+  return protocol === 'postgres:' || protocol === 'postgresql:';
+}
+
+const environmentSchema = z.object({
+  DATABASE_URL: z.string().refine(isPostgresUrl),
+  API_PORT: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .pipe(z.number().int().min(1).max(MAX_TCP_PORT))
+    .default(DEFAULT_API_PORT),
+  DATA_DIR: z.string().min(1).default(DEFAULT_DATA_DIR),
+  LOG_LEVEL: z
+    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace'])
+    .default(DEFAULT_LOG_LEVEL),
+});
+
+function badVariableNames(issues: z.ZodError['issues']): string[] {
+  const names = issues.map((issue) => String(issue.path[0]));
+  return [...new Set(names)];
+}
+
+export function parseConfig(
+  env: Readonly<Record<string, string | undefined>>,
+): Config {
+  const parsed = environmentSchema.safeParse(env);
+  if (!parsed.success) {
+    throw new ConfigError(badVariableNames(parsed.error.issues));
+  }
+  return Object.freeze({
+    databaseUrl: parsed.data.DATABASE_URL,
+    apiPort: parsed.data.API_PORT,
+    dataDir: parsed.data.DATA_DIR,
+    logLevel: parsed.data.LOG_LEVEL,
+  });
+}
+
+// The only read of process.env in the code base.
+export function loadConfig(): Config {
+  return parseConfig(process.env);
+}

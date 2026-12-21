@@ -1,0 +1,22 @@
+{
+  "name": "trustworthy-snitch",
+  "private": true,
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test:unit": "pnpm --filter api test:unit",
+    "test:integration": "pnpm --filter api test:integration",
+    "build": "pnpm -r build",
+    "dev": "pnpm -r --parallel dev",
+    "generate:client": "pnpm --filter api openapi && pnpm --filter web generate:client"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}

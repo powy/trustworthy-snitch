@@ -1,0 +1,78 @@
+import { HttpException } from '@nestjs/common';
+import { InvalidRequestError } from '../validation/invalid-request.error.js';
+
+export type ProblemCode = 'invalid_request' | 'not_found' | 'internal_error';
+
+export type ProblemDetails = {
+  type: string;
+  title: string;
+  status: number;
+  code: ProblemCode;
+  errors?: { path: string; message: string }[];
+};
+
+export class ProblemError extends Error {
+  constructor(readonly code: ProblemCode) {
+    super(code);
+    this.name = 'ProblemError';
+  }
+}
+
+const PROBLEM_TITLES: Readonly<Record<ProblemCode, string>> = {
+  invalid_request: 'The request is invalid',
+  not_found: 'The resource was not found',
+  internal_error: 'The server could not process the request',
+};
+
+// One status per code: a code and its status can never disagree.
+const PROBLEM_STATUSES: Readonly<Record<ProblemCode, number>> = {
+  invalid_request: 400,
+  not_found: 404,
+  internal_error: 500,
+};
+
+function problemOf(
+  code: ProblemCode,
+  errors?: ProblemDetails['errors'],
+): ProblemDetails {
+  const problem = {
+    type: `urn:snitch:problem:${code}`,
+    title: PROBLEM_TITLES[code],
+    status: PROBLEM_STATUSES[code],
+    code,
+  };
+  return errors === undefined ? problem : { ...problem, errors };
+}
+
+function isClientErrorStatus(status: number): boolean {
+  return status >= 400 && status < 500;
+}
+
+function clientErrorProblemOf(status: number): ProblemDetails {
+  return status === 404 ? problemOf('not_found') : problemOf('invalid_request');
+}
+
+// Never copies the message of an unexpected error nor a submitted value: both
+// can hold a secret or a transcript text (rule 12 of AGENTS.md). Errors that
+// are not Nest exceptions are internal errors.
+export function toProblemDetails(exception: unknown): ProblemDetails {
+  if (exception instanceof ProblemError) {
+    return problemOf(exception.code);
+  }
+  if (exception instanceof InvalidRequestError) {
+    return problemOf(
+      'invalid_request',
+      exception.issues.map((issue) => ({
+        path: issue.path.join('.'),
+        message: issue.message,
+      })),
+    );
+  }
+  if (
+    exception instanceof HttpException &&
+    isClientErrorStatus(exception.getStatus())
+  ) {
+    return clientErrorProblemOf(exception.getStatus());
+  }
+  return problemOf('internal_error');
+}

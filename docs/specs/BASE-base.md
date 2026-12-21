@@ -154,7 +154,7 @@ Latest stable versions, confirmed from the official documentation when installed
 
 | PR | Behavior | Requirements | Safe on main | Branch | Number | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| BASE-P1 | The API answers `healthz`, the web application shows an empty page, checks run on GitHub, errors use one format, the configuration is parsed at start | BASE-R1, R13, R14, R15 | usable alone | | | todo |
+| BASE-P1 | The API answers `healthz`, the web application shows an empty page, checks run on GitHub, errors use one format, the configuration is parsed at start | BASE-R1, R13, R14, R15 | usable alone | feat/base-p1 | | open |
 | BASE-P2 | Tables for organizations and users, the sample data, `db:migrate`, `seed`, `reset`, `demo`, and the loaded source | BASE-R2 to R7 | usable alone | | | todo |
 | BASE-P3 | The user selector: session routes, the current-user guard, the web shell in French with its messages file, one browser journey | BASE-R8 to R12, R16 to R18 | usable alone | | | todo |
 

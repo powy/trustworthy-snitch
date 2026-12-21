@@ -1,0 +1,18 @@
+# Throwaway PostgreSQL of scripts/full-check.sh. The host port is chosen by
+# Docker, so it never clashes with the development services.
+services:
+  postgres:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: snitch
+      POSTGRES_PASSWORD: snitch
+      POSTGRES_DB: snitch_check
+    ports:
+      - '127.0.0.1::5432'
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U snitch -d snitch_check']
+      interval: 2s
+      timeout: 3s
+      retries: 30
