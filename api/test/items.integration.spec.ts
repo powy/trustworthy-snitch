@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { eq } from 'drizzle-orm';
-import { items } from '../src/db/schema.js';
+import { extractionRuns, items } from '../src/db/schema.js';
 import {
   EXTRACT_ITEM_TEXTS,
   EXTRACT_MEETING,
@@ -191,6 +191,40 @@ describe('the correction of an item', () => {
     const rowAfter = await itemRowOf(db, item.id);
     expect(rowAfter.touchedByHuman).toBe(true);
     expect(rowAfter.lastEditedBy).toBe(await started.userIdOf('user-test-g3'));
+  });
+
+  it('ITEM-R2, ITEM-R17: an item corrected by PATCH is kept by the next extraction, marked until it is validated', async () => {
+    const { db, meetingId, member, itemOf } = await startWithItems();
+    const item = itemOf(EXTRACT_ITEM_TEXTS.supplierSheet);
+    const correctedText = 'Texte corrigé puis extrait de nouveau';
+    const corrected = await member
+      .patch(itemPath(item.id))
+      .send({ text: correctedText });
+    expect(corrected.status).toBe(200);
+    // A run starts again only when its input changed.
+    await db
+      .update(extractionRuns)
+      .set({ inputFingerprint: 'stale' })
+      .where(eq(extractionRuns.meetingId, meetingId));
+
+    const relisted = await runExtractionAndListItems(member, meetingId);
+
+    expect(itemWithText(relisted, correctedText)).toMatchObject({
+      id: item.id,
+      newerExtraction: true,
+    });
+    // The machine's own copy of the same item comes back beside it.
+    expect(
+      itemWithText(relisted, EXTRACT_ITEM_TEXTS.supplierSheet).id,
+    ).not.toBe(item.id);
+    const validated = await member
+      .patch(itemPath(item.id))
+      .send({ reviewState: 'validated' });
+    expect(validated.status).toBe(200);
+    expect(itemSchema.parse(validated.body)).toMatchObject({
+      text: correctedText,
+      newerExtraction: false,
+    });
   });
 
   it('ITEM-R4: an owner user of the organization, an external participant of the meeting, or a free name is stored', async () => {

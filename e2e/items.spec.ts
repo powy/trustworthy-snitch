@@ -41,7 +41,7 @@ function buttonNamed(scope: Page | Locator, name: string): Locator {
   return scope.getByRole('button', { name, exact: true });
 }
 
-test('ITEM-R14, ITEM-R15, ITEM-R16, ITEM-R17, ITEM-R18, ITEM-R19, ITEM-R21: a member reads the items with their marks and source lines, corrects one, validates one, rejects one and shows the rejected ones, and a user outside the organization has none of it', async ({
+test('ITEM-R14, ITEM-R15, ITEM-R16, ITEM-R18, ITEM-R19, ITEM-R21: a member reads the items with their marks and source lines, corrects one, validates one, rejects one and shows the rejected ones, and a user outside the organization has none of it', async ({
   page,
 }) => {
   const users = readSampleUsers();
