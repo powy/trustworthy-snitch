@@ -5,7 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { getLatestExtraction, startExtraction } from '@/lib/api';
-import { extractionPollingIntervalOf } from './extraction-view';
+import { extractionPollingIntervalOf, isReusedStart } from './extraction-view';
 
 const CONFLICT = 409;
 
@@ -35,7 +35,8 @@ export function useLatestExtraction(meetingId: string) {
 }
 
 // A 409 (another user started a run) is not an error: the latest run is read
-// again and followed. Any other failure throws. The latest run is read again
+// again and followed. Any other failure throws. The result says whether the
+// start reused the finished run (EXT-D11). The latest run is read again
 // after a failed start too: the API may have written a run before failing.
 export function useStartExtraction(meetingId: string) {
   const queryClient = useQueryClient();
@@ -48,6 +49,7 @@ export function useStartExtraction(meetingId: string) {
       if (!response.ok && response.status !== CONFLICT) {
         throw new Error('The extraction could not be started.');
       }
+      return { wasReused: isReusedStart(response.status) };
     },
     onSettled: () =>
       queryClient.invalidateQueries({

@@ -56,6 +56,7 @@ export const messages = {
       failed: 'Extraction en échec',
     },
     nothingDetected: 'Aucune action ni décision détectée',
+    alreadyUpToDate: 'Le résultat est déjà à jour.',
     errors: {
       no_recorded_result:
         'Aucun résultat enregistré n’existe pour cette réunion.',

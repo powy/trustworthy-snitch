@@ -172,6 +172,19 @@ test('EXT-R22, EXT-R23, EXT-R24, EXT-R25, EXT-R26: a member starts an extraction
   );
   await checkItems(actionsList, recordedActions);
   await checkItems(decisionsList, recordedDecisions);
+  await expect(page.getByText(messages.extraction.alreadyUpToDate)).toHaveCount(
+    0,
+  );
+
+  // EXT-D11: starting again on a finished run reuses its result, and the page
+  // says so.
+  await startButton.click();
+  await expect(
+    page.getByText(messages.extraction.alreadyUpToDate),
+  ).toBeVisible();
+  await expect(statusOf([messages.extraction.status.done])).toBeVisible();
+  await checkItems(actionsList, recordedActions);
+  await checkItems(decisionsList, recordedDecisions);
 
   // 4. A meeting whose result holds no item is "nothing detected", not a failure.
   await switchUser(page, emptyOwner.name);
