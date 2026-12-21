@@ -54,6 +54,16 @@ export const MEETING_ROUTES: readonly MeetingRoute[] = [
     body: { reviewState: 'validated' },
     reachableStatus: 200,
   },
+  {
+    method: 'post',
+    path: '/api/meetings/:meetingId/items',
+    body: {
+      type: 'decision',
+      text: 'Décision ajoutée pour le test',
+      owner: { name: 'Gaëtan Invité' },
+    },
+    reachableStatus: 201,
+  },
 ];
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;

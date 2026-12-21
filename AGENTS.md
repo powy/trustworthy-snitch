@@ -44,7 +44,7 @@ api/src/
   openapi.ts         writes api/openapi.json
   core/              config, database, problem-details, validation, logging, health, openapi. No business table
   platform/          current user (the one guard, the session routes), users (the user selector's list, and the colleagues of the current user for the owner picker), data loading (recorded extraction results included), meeting access (the one meetingAccess function, and requireMeetingAccess or requireMeetingMemberAccess that every route carrying a meeting identifier calls first), extraction output (the extractor output format, shared by the loading and the extraction)
-  features/          one folder per feature: meetings, extraction (runs, the replay extractor, the pg-boss job queue inside the API process), items (the list, and the change of an item: planItemPatch decides what a PATCH writes and which marks it removes), sharing
+  features/          one folder per feature: meetings, extraction (runs, the replay extractor, the pg-boss job queue inside the API process), items (the list, the change of an item: planItemPatch decides what a PATCH writes and which marks it removes, and the item added by hand: planNewItem decides what a POST inserts), sharing
   cli/               commands run from the built API: db-migrate, extraction-prompt, extraction-check, and seed, reset, demo-load followed by `sample` or `data`
   db/schema.ts       all tables
 api/drizzle/         generated SQL migrations, never edited by hand
@@ -52,7 +52,7 @@ api/drizzle.config.ts  Drizzle Kit configuration (generation only)
 api/test/            setup, helpers, integration tests
 web/src/
   routes/            pages; they compose features
-  features/          one folder per feature: session, data-source, meetings, extraction (start a run, its state, polling), items (a meeting's actions and decisions with their marks and transcript lines, the edit form, validate and reject)
+  features/          one folder per feature: session, data-source, meetings, extraction (start a run, its state, polling), items (a meeting's actions and decisions with their marks and transcript lines, the edit form with an action's deadline and status, validate and reject, the form that adds an item by hand)
   components/ui/     shadcn/ui components
   messages/fr.ts     every text of the interface
   lib/api/           generated client, never edited by hand

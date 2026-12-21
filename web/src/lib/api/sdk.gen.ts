@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateSessionData, CreateSessionResponses, DeleteSessionData, DeleteSessionResponses, GetHealthData, GetHealthResponses, GetLatestExtractionData, GetLatestExtractionResponses, GetMeetingData, GetMeetingResponses, GetMeetingTranscriptData, GetMeetingTranscriptResponses, GetMetaData, GetMetaResponses, GetSessionData, GetSessionResponses, ListColleaguesData, ListColleaguesResponses, ListMeetingItemsData, ListMeetingItemsResponses, ListMeetingsData, ListMeetingsResponses, ListUsersData, ListUsersResponses, RevokeMeetingShareData, RevokeMeetingShareResponses, StartExtractionData, StartExtractionErrors, StartExtractionResponses, UpdateItemData, UpdateItemResponses } from './types.gen';
+import type { CreateItemData, CreateItemResponses, CreateSessionData, CreateSessionResponses, DeleteSessionData, DeleteSessionResponses, GetHealthData, GetHealthResponses, GetLatestExtractionData, GetLatestExtractionResponses, GetMeetingData, GetMeetingResponses, GetMeetingTranscriptData, GetMeetingTranscriptResponses, GetMetaData, GetMetaResponses, GetSessionData, GetSessionResponses, ListColleaguesData, ListColleaguesResponses, ListMeetingItemsData, ListMeetingItemsResponses, ListMeetingsData, ListMeetingsResponses, ListUsersData, ListUsersResponses, RevokeMeetingShareData, RevokeMeetingShareResponses, StartExtractionData, StartExtractionErrors, StartExtractionResponses, UpdateItemData, UpdateItemResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -29,7 +29,7 @@ export const listColleagues = <ThrowOnError extends boolean = false>(options?: O
 export const getHealth = <ThrowOnError extends boolean = false>(options?: Options<GetHealthData, ThrowOnError>): RequestResult<GetHealthResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetHealthResponses, unknown, ThrowOnError>({ url: '/api/healthz', ...options });
 
 /**
- * Change the text, the owner or the review state of an item
+ * Change the text, the owner, the deadline, the status or the review state of an item
  */
 export const updateItem = <ThrowOnError extends boolean = false>(options: Options<UpdateItemData, ThrowOnError>): RequestResult<UpdateItemResponses, unknown, ThrowOnError> => (options.client ?? client).patch<UpdateItemResponses, unknown, ThrowOnError>({
     url: '/api/items/{itemId}',
@@ -64,6 +64,18 @@ export const getLatestExtraction = <ThrowOnError extends boolean = false>(option
  * The actions and decisions of a meeting the user takes part in
  */
 export const listMeetingItems = <ThrowOnError extends boolean = false>(options: Options<ListMeetingItemsData, ThrowOnError>): RequestResult<ListMeetingItemsResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListMeetingItemsResponses, unknown, ThrowOnError>({ url: '/api/meetings/{meetingId}/items', ...options });
+
+/**
+ * Add an action or a decision to a meeting by hand
+ */
+export const createItem = <ThrowOnError extends boolean = false>(options: Options<CreateItemData, ThrowOnError>): RequestResult<CreateItemResponses, unknown, ThrowOnError> => (options.client ?? client).post<CreateItemResponses, unknown, ThrowOnError>({
+    url: '/api/meetings/{meetingId}/items',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * The owner of a meeting revokes one of its shares

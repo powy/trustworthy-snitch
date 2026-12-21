@@ -9,6 +9,8 @@ export type ProblemCode =
   | 'user_not_found'
   | 'extraction_in_progress'
   | 'invalid_owner'
+  | 'not_an_action'
+  | 'invalid_source_turn'
   | 'internal_error';
 
 export type ProblemDetails = {
@@ -36,6 +38,9 @@ const PROBLEM_TITLES: Readonly<Record<ProblemCode, string>> = {
     'An extraction of this meeting is already in progress',
   invalid_owner:
     'The owner is not a user of the organization, an external participant of the meeting, or a name of 1 to 200 characters',
+  not_an_action: 'The deadline and the status exist on an action only',
+  invalid_source_turn:
+    "A source turn does not exist in the meeting's transcript",
   internal_error: 'The server could not process the request',
 };
 
@@ -48,6 +53,8 @@ const PROBLEM_STATUSES: Readonly<Record<ProblemCode, number>> = {
   user_not_found: 404,
   extraction_in_progress: 409,
   invalid_owner: 422,
+  not_an_action: 422,
+  invalid_source_turn: 422,
   internal_error: 500,
 };
 

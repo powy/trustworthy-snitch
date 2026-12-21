@@ -8,11 +8,18 @@ export type OwnerRequest =
   | Readonly<{ externalParticipantId: string }>
   | Readonly<{ name: string }>;
 
+export type ActionStatus = 'open' | 'done' | 'dropped';
+
 export type ItemPatchRequest = Readonly<{
   // Already trimmed, 1..2000 (the body schema).
   text?: string;
   owner?: OwnerRequest;
   reviewState?: ReviewState;
+  // Already validated by the body schema: dueText trimmed 1..200, dueDate a
+  // real calendar date YYYY-MM-DD. null clears the column.
+  dueText?: string | null;
+  dueDate?: string | null;
+  actionStatus?: ActionStatus;
 }>;
 
 // The item as it is before the change: what the rule reads.
@@ -44,6 +51,9 @@ export type ItemChanges = Readonly<{
   ownerIsDefault?: false;
   reviewState?: ReviewState;
   newerExtraction?: false;
+  dueText?: string | null;
+  dueDate?: string | null;
+  actionStatus?: ActionStatus;
   touchedByHuman: true;
   lastEditedBy: string;
   lastEditedAt: Date;
@@ -51,7 +61,8 @@ export type ItemChanges = Readonly<{
 
 export type ItemPatchPlan =
   | Readonly<{ kind: 'changes'; changes: ItemChanges }>
-  | Readonly<{ kind: 'invalid_owner' }>;
+  | Readonly<{ kind: 'invalid_owner' }>
+  | Readonly<{ kind: 'not_an_action' }>;
 
 const OWNER_NAME_MAX_LENGTH = 200;
 
@@ -70,11 +81,11 @@ export function parseOwnerRequest(value: unknown): OwnerRequest | null {
   return parsed.success ? parsed.data : null;
 }
 
-type OwnerColumns = NonNullable<ItemChanges['owner']>;
+export type OwnerColumns = NonNullable<ItemChanges['owner']>;
 
 // ITEM-R4: the three owner columns with exactly one set, or null when the
 // owner is not a candidate or the name is not 1 to 200 characters.
-function ownerColumnsOf(
+export function ownerColumnsOf(
   owner: OwnerRequest,
   ownerCandidates: OwnerCandidates,
 ): OwnerColumns | null {
@@ -108,11 +119,20 @@ function ownerColumnsOf(
 // ITEM-R1 to R7: from the item and the request to the columns to write, or an
 // error. Only the fields sent are written (ITEM-R12).
 export function planItemPatch(
-  _item: ItemBeforePatch,
+  item: ItemBeforePatch,
   request: ItemPatchRequest,
   ownerCandidates: OwnerCandidates,
   editor: Readonly<{ userId: string; now: Date }>,
 ): ItemPatchPlan {
+  // ITEM-R8: the deadline and the status exist on an action only; a key sent
+  // with null counts.
+  const sendsActionField =
+    request.dueText !== undefined ||
+    request.dueDate !== undefined ||
+    request.actionStatus !== undefined;
+  if (item.type === 'decision' && sendsActionField) {
+    return { kind: 'not_an_action' };
+  }
   const ownerColumns =
     request.owner === undefined
       ? undefined
@@ -134,6 +154,12 @@ export function planItemPatch(
         ? {}
         : { reviewState: request.reviewState }),
       ...(isValidating ? { newerExtraction: false as const } : {}),
+      // ITEM-R8, ITEM-R9: written as received, null included; no mark removed.
+      ...(request.dueText === undefined ? {} : { dueText: request.dueText }),
+      ...(request.dueDate === undefined ? {} : { dueDate: request.dueDate }),
+      ...(request.actionStatus === undefined
+        ? {}
+        : { actionStatus: request.actionStatus }),
       // ITEM-R2
       touchedByHuman: true,
       lastEditedBy: editor.userId,

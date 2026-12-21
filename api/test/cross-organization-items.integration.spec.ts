@@ -2,6 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import type request from 'supertest';
 import { createOpenApiDocument } from '../src/core/openapi/openapi.js';
+import { itemSources, items } from '../src/db/schema.js';
 import {
   EXTRACT_ITEM_TEXTS,
   EXTRACT_MEETING,
@@ -17,11 +18,18 @@ import {
 import { createTestResources } from './helpers/test-resources.js';
 
 type ItemRoute = Readonly<{
-  method: 'get' | 'patch';
+  method: 'get' | 'patch' | 'post';
   path: string;
   // Sent as the JSON body when present.
   body?: Readonly<Record<string, unknown>>;
+  // What a member gets: 200 unless the route creates.
+  reachableStatus?: number;
+  // The item text a member's answer carries: the supplier sheet's unless the
+  // route answers the item it created from the body.
+  carriedText?: string;
 }>;
+
+const ADDED_ITEM_TEXT = 'Vérifier la carbonatation des fûts';
 
 // AGENTS.md rule 6: a user outside a meeting's organization never receives its
 // items. Every route that answers items is in this list; the test below fails
@@ -32,6 +40,17 @@ export const ITEM_ROUTES: readonly ItemRoute[] = [
     method: 'patch',
     path: '/api/items/:itemId',
     body: { reviewState: 'validated' },
+  },
+  {
+    method: 'post',
+    path: '/api/meetings/:meetingId/items',
+    body: {
+      type: 'decision',
+      text: ADDED_ITEM_TEXT,
+      owner: { name: 'Gaëtan Invité' },
+    },
+    reachableStatus: 201,
+    carriedText: ADDED_ITEM_TEXT,
   },
 ];
 
@@ -127,25 +146,43 @@ describe('the items of a meeting across organizations', () => {
         .replace(':meetingId', meetingId)
         .replace(':itemId', itemId);
       const withAccess = await callRoute(member, route, path);
-      expect(withAccess.status, documentedLabel(route)).toBe(200);
+      expect(withAccess.status, documentedLabel(route)).toBe(
+        route.reachableStatus ?? 200,
+      );
       expect(JSON.stringify(withAccess.body)).toContain(
-        EXTRACT_ITEM_TEXTS.supplierSheet,
+        route.carriedText ?? EXTRACT_ITEM_TEXTS.supplierSheet,
       );
 
       const rowBefore = await itemRowOf(started.database.db, itemId);
+      const itemsBefore = await started.database.db.select().from(items);
+      const sourcesBefore = await started.database.db
+        .select()
+        .from(itemSources);
 
       const refused = await callRoute(outsideRecipient, route, path);
 
       expect(refused.status, documentedLabel(route)).toBe(404);
       expect(refused.body.code, documentedLabel(route)).toBe('not_found');
       const refusedText = JSON.stringify(refused.body);
-      for (const itemText of Object.values(EXTRACT_ITEM_TEXTS)) {
+      for (const itemText of [
+        ...Object.values(EXTRACT_ITEM_TEXTS),
+        ADDED_ITEM_TEXT,
+      ]) {
         expect(refusedText, documentedLabel(route)).not.toContain(itemText);
       }
       expect(
         await itemRowOf(started.database.db, itemId),
         documentedLabel(route),
       ).toEqual(rowBefore);
+      // A refused POST creates no item.
+      expect(
+        await started.database.db.select().from(items),
+        documentedLabel(route),
+      ).toEqual(itemsBefore);
+      expect(
+        await started.database.db.select().from(itemSources),
+        documentedLabel(route),
+      ).toEqual(sourcesBefore);
     }
   });
 

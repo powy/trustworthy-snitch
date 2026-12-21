@@ -50,6 +50,15 @@ export function visibleItemsOf<Item extends ReviewedItem>(
     : items.filter((item) => item.reviewState !== 'rejected');
 }
 
+// ITEM-R7, ITEM-R17: validating is offered until the item is validated, and
+// again while it carries the "newer extraction" mark, which only a validation
+// clears.
+export function canValidate(
+  item: Readonly<Pick<MeetingItemResponse, 'reviewState' | 'newerExtraction'>>,
+): boolean {
+  return item.reviewState !== 'validated' || item.newerExtraction;
+}
+
 // ITEM-R15, ITEM-R16, ITEM-R17: the marks of an item, in this order: its review
 // state (toValidate, validated or rejected), then defaultOwner when
 // ownerIsDefault, then newerExtraction when newerExtraction.
@@ -177,16 +186,91 @@ export function ownerChoiceValueOf(
   return OTHER_OWNER_CHOICE;
 }
 
+export type ActionStatus = 'open' | 'done' | 'dropped';
+
+export const ACTION_STATUSES: readonly ActionStatus[] = [
+  'open',
+  'done',
+  'dropped',
+];
+
+// ITEM-R9: the status the select holds; 'open' for a value that is none.
+export function actionStatusOfValue(value: string): ActionStatus {
+  return ACTION_STATUSES.find((status) => status === value) ?? 'open';
+}
+
+// ITEM-R9: the label of the status of an action.
+export function actionStatusLabelOf(status: ActionStatus): string {
+  return messages.items.actionStatus[status];
+}
+
 export type ItemEditForm = Readonly<{
   text: string;
   choice: string;
   otherName: string;
+  // '' = none, else YYYY-MM-DD as an <input type="date"> gives.
+  dueText: string;
+  dueDate: string;
+  actionStatus: ActionStatus;
 }>;
 
 export type ItemEditBody = Readonly<{
   text?: string;
   owner?: OwnerRequestBody;
+  dueText?: string | null;
+  dueDate?: string | null;
+  actionStatus?: ActionStatus;
 }>;
+
+// ITEM-R20: the value of the owner select before a choice is made.
+export const NEW_ITEM_NO_OWNER_CHOICE = '';
+
+export type NewItemForm = Readonly<{
+  type: 'action' | 'decision';
+  text: string;
+  choice: string;
+  otherName: string;
+  dueText: string;
+  dueDate: string;
+}>;
+
+export type NewItemBody = Readonly<{
+  type: 'action' | 'decision';
+  text: string;
+  owner: OwnerRequestBody;
+  dueText?: string;
+  dueDate?: string;
+}>;
+
+export type NewItemPlan =
+  | Readonly<{ kind: 'invalid' }>
+  | Readonly<{ kind: 'ready'; body: NewItemBody }>;
+
+// ITEM-R20: what the add form sends: invalid when the text is blank, no owner
+// is chosen, or "other" has a blank name; else the body. A decision never
+// carries a deadline.
+export function newItemPlanOf(form: NewItemForm): NewItemPlan {
+  const text = form.text.trim();
+  const owner =
+    form.choice === NEW_ITEM_NO_OWNER_CHOICE
+      ? null
+      : ownerRequestOf(form.choice, form.otherName);
+  if (text === '' || owner === null) {
+    return { kind: 'invalid' };
+  }
+  const dueText = form.dueText.trim();
+  const isAction = form.type === 'action';
+  return {
+    kind: 'ready',
+    body: {
+      type: form.type,
+      text,
+      owner,
+      ...(isAction && dueText !== '' ? { dueText } : {}),
+      ...(isAction && form.dueDate !== '' ? { dueDate: form.dueDate } : {}),
+    },
+  };
+}
 
 export type ItemEditPlan =
   // Blank text, or the choice "other" with a blank name.
@@ -201,7 +285,12 @@ export type ItemEditPlan =
 // choice, or when the choice is "other" and the trimmed name differs from the
 // item's owner name.
 export function itemEditPlanOf(
-  item: Readonly<{ text: string; owner: MeetingItemResponse['owner'] }>,
+  item: Readonly<
+    Pick<
+      MeetingItemResponse,
+      'type' | 'text' | 'owner' | 'dueText' | 'dueDate' | 'actionStatus'
+    >
+  >,
   form: ItemEditForm,
 ): ItemEditPlan {
   const text = form.text.trim();
@@ -213,8 +302,28 @@ export function itemEditPlanOf(
     form.choice !== ownerChoiceValueOf(item.owner) ||
     (form.choice === OTHER_OWNER_CHOICE &&
       form.otherName.trim() !== item.owner.name);
-  const isTextChanged = text !== item.text;
-  if (!isOwnerChanged && !isTextChanged) {
+  // An item may be stored with surrounding spaces: compare what the form
+  // would send with the stored value read the same way.
+  const isTextChanged = text !== item.text.trim();
+  // ITEM-R8: the deadline and the status belong to an action; a decision
+  // never sends them.
+  const isAction = item.type === 'action';
+  const dueText = form.dueText.trim() === '' ? null : form.dueText.trim();
+  const dueDate = form.dueDate === '' ? null : form.dueDate;
+  const storedDueText =
+    item.dueText === null || item.dueText.trim() === ''
+      ? null
+      : item.dueText.trim();
+  const isDueTextChanged = isAction && dueText !== storedDueText;
+  const isDueDateChanged = isAction && dueDate !== item.dueDate;
+  const isStatusChanged = isAction && form.actionStatus !== item.actionStatus;
+  if (
+    !isOwnerChanged &&
+    !isTextChanged &&
+    !isDueTextChanged &&
+    !isDueDateChanged &&
+    !isStatusChanged
+  ) {
     return { kind: 'unchanged' };
   }
   return {
@@ -222,6 +331,9 @@ export function itemEditPlanOf(
     body: {
       ...(isTextChanged ? { text } : {}),
       ...(isOwnerChanged ? { owner: ownerRequest } : {}),
+      ...(isDueTextChanged ? { dueText } : {}),
+      ...(isDueDateChanged ? { dueDate } : {}),
+      ...(isStatusChanged ? { actionStatus: form.actionStatus } : {}),
     },
   };
 }

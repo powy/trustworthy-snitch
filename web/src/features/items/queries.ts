@@ -6,9 +6,11 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import {
+  createItem,
   listColleagues,
   listMeetingItems,
   updateItem,
+  type CreateItemBody,
   type UpdateItemBody,
 } from '@/lib/api';
 
@@ -43,6 +45,24 @@ export function useColleagues() {
       const { data } = await listColleagues({ throwOnError: true });
       return data.users;
     },
+  });
+}
+
+// ITEM-R20: an item added by hand; the lists of the meeting are read again.
+export function useCreateItem(meetingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateItemBody) => {
+      await createItem({
+        path: { meetingId },
+        body,
+        throwOnError: true,
+      });
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['meetings', meetingId, 'items'],
+      }),
   });
 }
 

@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { formatTurnTime } from '../web/src/lib/format-turn-time.ts';
+import { dueLabelOf } from '../web/src/features/items/meeting-items.ts';
 import { messages } from '../web/src/messages/fr.ts';
 import {
   readRecordedExtraction,
@@ -13,6 +14,12 @@ import {
 
 // Text typed by the journey: it is not in the sample data.
 const CORRECTED_TEXT = 'Texte corrigé pendant la relecture du compte rendu';
+const EDITED_DUE_DATE = '2031-07-15';
+const EDITED_DUE_TEXT = 'avant la fin de l’été';
+const ADDED_DUE_DATE = '2032-01-20';
+const ADDED_ACTION_TEXT = 'Rincer les fûts avant la mise en bouteille';
+const ADDED_DECISION_TEXT = 'Garder les étiquettes en papier recyclé';
+const ADDED_OWNER_NAME = 'Gaëtan Invité';
 const EXTRACTION_TIMEOUT_MS = 20_000;
 
 async function choose(page: Page, userName: string): Promise<void> {
@@ -46,7 +53,7 @@ function buttonNamed(scope: Page | Locator, name: string): Locator {
   return scope.getByRole('button', { name, exact: true });
 }
 
-test('ITEM-R14, ITEM-R15, ITEM-R16, ITEM-R18, ITEM-R19, ITEM-R21: a member reads the items with their marks and source lines, corrects one, validates one, rejects one and shows the rejected ones, and a user outside the organization has none of it', async ({
+test('ITEM-R8, ITEM-R9, ITEM-R14, ITEM-R15, ITEM-R16, ITEM-R17, ITEM-R18, ITEM-R19, ITEM-R20, ITEM-R21: a member reads the items with their marks and source lines, corrects one, validates one, rejects one and shows the rejected ones, changes the deadline and the status of an action, adds an action and a decision by hand, and a user outside the organization has none of it', async ({
   page,
 }) => {
   const users = readSampleUsers();
@@ -111,13 +118,29 @@ test('ITEM-R14, ITEM-R15, ITEM-R16, ITEM-R18, ITEM-R19, ITEM-R21: a member reads
           : farthest,
       undefined,
     );
+  // An action none of the other steps touches: its deadline and status change.
+  const actionToEdit = recordedItems.find(
+    (item) =>
+      item.type === 'action' &&
+      item !== itemToCorrect &&
+      item !== itemToValidate &&
+      item !== itemToReject,
+  );
   if (
     itemToCorrect === undefined ||
     itemToValidate === undefined ||
     itemToReject === undefined ||
-    itemWithSeveralTurns === undefined
+    itemWithSeveralTurns === undefined ||
+    actionToEdit === undefined
   ) {
     throw new Error('the recorded result lacks an item for each step');
+  }
+  if (
+    recordedItems.some(({ dueDate }) =>
+      [EDITED_DUE_DATE, ADDED_DUE_DATE].includes(dueDate ?? ''),
+    )
+  ) {
+    throw new Error('the dates typed by the journey are in the sample data');
   }
   const turnAt = (index: number) => {
     const turn = turns[index];
@@ -238,7 +261,78 @@ test('ITEM-R14, ITEM-R15, ITEM-R16, ITEM-R18, ITEM-R19, ITEM-R21: a member reads
   await showRejected.uncheck();
   await expect(rowOf(itemToReject)).toHaveCount(0);
 
-  // 6. A user outside the organization sees no item and no control.
+  // 6. The deadline and the status of an action are corrected.
+  const dueLabelAfterEdit = dueLabelOf({
+    dueDate: EDITED_DUE_DATE,
+    dueText: EDITED_DUE_TEXT,
+  });
+  await buttonNamed(rowOf(actionToEdit), messages.items.edit).click();
+  await page
+    .getByRole('textbox', { name: messages.items.dueTextLabel, exact: true })
+    .fill(EDITED_DUE_TEXT);
+  await page.getByLabel(messages.items.dueDateLabel).fill(EDITED_DUE_DATE);
+  await page
+    .getByRole('combobox', { name: messages.items.statusLabel })
+    .selectOption({ label: messages.items.actionStatus.done });
+  await buttonNamed(page, messages.items.save).click();
+  const editedRow = rowOf(actionToEdit);
+  await expect(editedRow).toContainText(dueLabelAfterEdit);
+  await expect(editedRow).toContainText(
+    `${messages.items.status} ${messages.items.actionStatus.done}`,
+  );
+
+  // 7. An action is added by hand, with a colleague as owner and a date.
+  await buttonNamed(page, messages.items.add).click();
+  await page
+    .getByRole('combobox', { name: messages.items.typeLabel })
+    .selectOption({ label: messages.items.type.action });
+  await page
+    .getByRole('textbox', { name: messages.items.textLabel, exact: true })
+    .fill(ADDED_ACTION_TEXT);
+  await page
+    .getByRole('combobox', { name: messages.items.ownerLabel })
+    .selectOption({ label: colleague.name });
+  await page.getByLabel(messages.items.dueDateLabel).fill(ADDED_DUE_DATE);
+  await buttonNamed(page, messages.items.save).click();
+  const addedRow = rowOf(ADDED_ACTION_TEXT);
+  await expect(addedRow).toBeVisible();
+  await expect(addedRow).toContainText(colleague.name);
+  await expect(addedRow).toContainText(messages.items.validated);
+  await expect(addedRow).toContainText(messages.items.origin.human);
+  await expect(addedRow).toContainText(
+    `${messages.items.status} ${messages.items.actionStatus.open}`,
+  );
+  await expect(addedRow).toContainText(
+    dueLabelOf({ dueDate: ADDED_DUE_DATE, dueText: null }),
+  );
+
+  // 8. A decision is added by hand with a free name.
+  await buttonNamed(page, messages.items.add).click();
+  await page
+    .getByRole('combobox', { name: messages.items.typeLabel })
+    .selectOption({ label: messages.items.type.decision });
+  await page
+    .getByRole('textbox', { name: messages.items.textLabel, exact: true })
+    .fill(ADDED_DECISION_TEXT);
+  await page
+    .getByRole('combobox', { name: messages.items.ownerLabel })
+    .selectOption({ label: messages.items.otherName });
+  await page
+    .getByRole('textbox', {
+      name: messages.items.otherNameLabel,
+      exact: true,
+    })
+    .fill(ADDED_OWNER_NAME);
+  await buttonNamed(page, messages.items.save).click();
+  const addedDecisionRow = page
+    .getByRole('list', { name: messages.items.decisions, exact: true })
+    .getByRole('listitem')
+    .filter({ hasText: ADDED_DECISION_TEXT });
+  await expect(addedDecisionRow).toBeVisible();
+  await expect(addedDecisionRow).toContainText(messages.items.origin.human);
+  await expect(addedDecisionRow).toContainText(ADDED_OWNER_NAME);
+
+  // 9. A user outside the organization sees no item and no control.
   await switchUser(page, outsideRecipient.name);
   // The page must not even ask for items or extractions: the API would refuse
   // them, and a refusal alone would leave nothing to see either.
@@ -258,7 +352,7 @@ test('ITEM-R14, ITEM-R15, ITEM-R16, ITEM-R18, ITEM-R19, ITEM-R21: a member reads
   for (const item of readRecordedExtraction(sharedMeeting.id)?.items ?? []) {
     await expect(itemLists.getByText(item.text)).toHaveCount(0);
   }
-  for (const name of controlNames) {
+  for (const name of [...controlNames, messages.items.add]) {
     await expect(buttonNamed(page, name)).toHaveCount(0);
   }
   await expect(showRejected).toHaveCount(0);

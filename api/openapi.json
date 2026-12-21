@@ -36,6 +36,52 @@
         ],
         "type": "object"
       },
+      "CreateItemBody": {
+        "properties": {
+          "dueDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "dueText": {
+            "maxLength": 200,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/ItemOwnerBody"
+          },
+          "sourceTurns": {
+            "items": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "action",
+              "decision"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "text",
+          "owner"
+        ],
+        "type": "object"
+      },
       "CreateSessionBody": {
         "properties": {
           "userId": {
@@ -145,6 +191,24 @@
         "required": [
           "status"
         ],
+        "type": "object"
+      },
+      "ItemOwnerBody": {
+        "properties": {
+          "externalParticipantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "LatestExtractionResponse": {
@@ -720,8 +784,27 @@
       },
       "UpdateItemBody": {
         "properties": {
+          "actionStatus": {
+            "enum": [
+              "open",
+              "done",
+              "dropped"
+            ],
+            "type": "string"
+          },
+          "dueDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "dueText": {
+            "maxLength": 200,
+            "minLength": 1,
+            "nullable": true,
+            "type": "string"
+          },
           "owner": {
-            "$ref": "#/components/schemas/UpdateItemOwnerBody"
+            "$ref": "#/components/schemas/ItemOwnerBody"
           },
           "reviewState": {
             "enum": [
@@ -734,24 +817,6 @@
           "text": {
             "maxLength": 2000,
             "minLength": 1,
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "UpdateItemOwnerBody": {
-        "properties": {
-          "externalParticipantId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 200,
-            "minLength": 1,
-            "type": "string"
-          },
-          "userId": {
-            "format": "uuid",
             "type": "string"
           }
         },
@@ -861,7 +926,7 @@
             "description": ""
           }
         },
-        "summary": "Change the text, the owner or the review state of an item",
+        "summary": "Change the text, the owner, the deadline, the status or the review state of an item",
         "tags": [
           "Item"
         ]
@@ -1025,6 +1090,46 @@
           }
         },
         "summary": "The actions and decisions of a meeting the user takes part in",
+        "tags": [
+          "Items"
+        ]
+      },
+      "post": {
+        "operationId": "createItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meetingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateItemBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingItemResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Add an action or a decision to a meeting by hand",
         "tags": [
           "Items"
         ]

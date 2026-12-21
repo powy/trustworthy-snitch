@@ -14,6 +14,15 @@ export type ColleaguesResponse = {
     users: Array<ColleagueResponse>;
 };
 
+export type CreateItemBody = {
+    dueDate?: string | null;
+    dueText?: string | null;
+    owner: ItemOwnerBody;
+    sourceTurns?: Array<number>;
+    text: string;
+    type: 'action' | 'decision';
+};
+
 export type CreateSessionBody = {
     userId: string;
 };
@@ -36,6 +45,12 @@ export type ExtractionRunResponse = {
 
 export type HealthResponse = {
     status: 'ok';
+};
+
+export type ItemOwnerBody = {
+    externalParticipantId?: string;
+    name?: string;
+    userId?: string;
 };
 
 export type LatestExtractionResponse = {
@@ -182,15 +197,12 @@ export type TranscriptTurnResponse = {
 };
 
 export type UpdateItemBody = {
-    owner?: UpdateItemOwnerBody;
+    actionStatus?: 'open' | 'done' | 'dropped';
+    dueDate?: string | null;
+    dueText?: string | null;
+    owner?: ItemOwnerBody;
     reviewState?: 'proposed' | 'validated' | 'rejected';
     text?: string;
-};
-
-export type UpdateItemOwnerBody = {
-    externalParticipantId?: string;
-    name?: string;
-    userId?: string;
 };
 
 export type UsersResponse = {
@@ -318,6 +330,21 @@ export type ListMeetingItemsResponses = {
 };
 
 export type ListMeetingItemsResponse = ListMeetingItemsResponses[keyof ListMeetingItemsResponses];
+
+export type CreateItemData = {
+    body: CreateItemBody;
+    path: {
+        meetingId: string;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/items';
+};
+
+export type CreateItemResponses = {
+    201: MeetingItemResponse;
+};
+
+export type CreateItemResponse = CreateItemResponses[keyof CreateItemResponses];
 
 export type RevokeMeetingShareData = {
     body?: never;

@@ -13,6 +13,18 @@ export class MeetingItemOwnerResponse {
   name!: string;
 }
 
+// The owner of an item in a request body: exactly one of its three keys.
+export class ItemOwnerBody {
+  @ApiProperty({ type: String, format: 'uuid', required: false })
+  userId?: string;
+
+  @ApiProperty({ type: String, format: 'uuid', required: false })
+  externalParticipantId?: string;
+
+  @ApiProperty({ type: String, minLength: 1, maxLength: 200, required: false })
+  name?: string;
+}
+
 export class MeetingItemEditorResponse {
   @ApiProperty()
   name!: string;
