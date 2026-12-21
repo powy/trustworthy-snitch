@@ -96,6 +96,8 @@ export class ExtractionJobs implements OnApplicationBootstrap, OnModuleDestroy {
   // A run left pending lost its job (the process stopped between the commit
   // and the send): its job is sent again. A duplicate job does nothing,
   // because only a pending run is marked running.
+  // Assumes one API process (EXT-D7): a second process starting on the same
+  // database fails the runs the first one is executing.
   // A database whose migrations were not applied has no run to recover: the
   // application may be built before the migration (BASE spec).
   private async recoverRunsLeftBehind(): Promise<void> {

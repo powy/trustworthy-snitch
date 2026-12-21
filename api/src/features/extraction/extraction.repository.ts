@@ -130,6 +130,8 @@ export async function markRunFailed(
 }
 
 // Runs a stopped process left running: nothing will ever finish them.
+// Every running run of the table is failed: this cannot tell a run left behind
+// from one another process is executing now (one API process, EXT-D7).
 export async function markRunningRunsFailed(db: QueryHandle): Promise<void> {
   await db
     .update(extractionRuns)
