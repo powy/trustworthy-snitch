@@ -225,6 +225,39 @@ describe('extraction commands', () => {
   );
 
   it(
+    'EXT-R20: extraction:check says that a bare list of items must be an object, and that a text is too long',
+    async () => {
+      const environment = await loadedEnvironment();
+      const fileName = `${LOADED_MEETING}.json`;
+      const bareListPath = await writeResultFile(fileName, [itemOf({})]);
+
+      const bareList = await runCommand('extraction-check', environment, {
+        args: [bareListPath],
+      });
+
+      const tooLongPath = await writeResultFile(fileName, {
+        formatVersion: 1,
+        items: [itemOf({ text: MARKED_VALUE.repeat(200) })],
+      });
+      const tooLong = await runCommand('extraction-check', environment, {
+        args: [tooLongPath],
+      });
+
+      expect(bareList.exitCode).toBe(1);
+      expect(bareList.stderr).toContain(
+        `${fileName}: must be an object with formatVersion and items`,
+      );
+      expect(bareList.stderr).not.toContain('must be a list');
+      expect(tooLong.exitCode).toBe(1);
+      expect(tooLong.stderr).toContain(
+        `${fileName}: items[0].text: is too long`,
+      );
+      expect(tooLong.stderr).not.toContain(MARKED_VALUE);
+    },
+    COMMAND_TEST_TIMEOUT_MS,
+  );
+
+  it(
     'EXT-R20: extraction:check refuses a file named after no loaded meeting, or not named .json',
     async () => {
       const environment = await loadedEnvironment();
