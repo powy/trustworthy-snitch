@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dueLabelOf } from '../web/src/features/items/meeting-items.ts';
 import { messages } from '../web/src/messages/fr.ts';
+import { signIn, switchUser } from './session.ts';
 import {
   readRecordedExtraction,
   readSampleMeetings,
@@ -22,27 +23,6 @@ function escapeRegExp(text: string): string {
 
 function anyOf(texts: readonly string[]): RegExp {
   return new RegExp(texts.map(escapeRegExp).join('|'));
-}
-
-async function choose(page: Page, userName: string): Promise<void> {
-  await page.goto('/');
-  await page.getByRole('button', { name: userName }).click();
-  await expect(page.getByRole('banner')).toContainText(userName);
-}
-
-// Ends the current session through the interface, then chooses another user.
-async function switchUser(page: Page, userName: string): Promise<void> {
-  await page
-    .getByRole('banner')
-    .getByRole('button', { name: messages.currentUser.changeUser })
-    .click();
-  // The selector's title first: a meeting page also has buttons named after
-  // its speakers, and it stays on screen until the session has ended.
-  await expect(
-    page.getByRole('heading', { name: messages.userSelector.title }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: userName })).toBeVisible();
-  await choose(page, userName);
 }
 
 async function openMeeting(page: Page, meeting: SampleMeeting): Promise<void> {
@@ -137,7 +117,7 @@ test('EXT-R22, EXT-R23, EXT-R24, EXT-R25, EXT-R26: a member starts an extraction
   };
 
   // 1. A meeting with no extraction yet.
-  await choose(page, failingOwner.name);
+  await signIn(page, failingOwner);
   await openMeeting(page, failingMeeting);
   await expect(page.getByText(messages.extraction.notStarted)).toBeVisible();
   await expect(startButton).toBeVisible();
@@ -192,7 +172,7 @@ test('EXT-R22, EXT-R23, EXT-R24, EXT-R25, EXT-R26: a member starts an extraction
   await checkItems(decisionsList, recordedDecisions);
 
   // 4. A meeting whose result holds no item is "nothing detected", not a failure.
-  await switchUser(page, emptyOwner.name);
+  await switchUser(page, emptyOwner);
   await openMeeting(page, emptyMeeting);
   await startButton.click();
   await expect(statusOf([messages.extraction.status.done])).toBeVisible({
@@ -209,7 +189,7 @@ test('EXT-R22, EXT-R23, EXT-R24, EXT-R25, EXT-R26: a member starts an extraction
   await expect(actionsList).toHaveCount(0);
 
   // 5. A user outside the organization sees the meeting without extraction.
-  await switchUser(page, outsideRecipient.name);
+  await switchUser(page, outsideRecipient);
   await openMeeting(page, failingMeeting);
   await expect(page.getByRole('note')).toContainText(
     messages.meeting.outsideNotice,

@@ -14,7 +14,14 @@ import { runCommand } from './run-command.js';
 await runCommand(
   async ({ config, db }) => {
     const sourceKind = parseDataSourceKind(process.argv.slice(2));
-    return describeLoad(await seedDatabase(db, sourceKind, config.dataDir));
+    return describeLoad(
+      await seedDatabase(
+        db,
+        sourceKind,
+        config.dataDir,
+        config.seedDemoPassword,
+      ),
+    );
   },
   [DataFileError, DatabaseAlreadyLoadedError, DataSourceArgumentError],
 );

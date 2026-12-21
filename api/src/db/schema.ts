@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  customType,
   date,
   foreignKey,
   index,
@@ -16,6 +17,11 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+
+// drizzle-orm has no bytea column type.
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => 'bytea',
+});
 
 export const organizations = pgTable(
   'organizations',
@@ -50,6 +56,8 @@ export const users = pgTable(
     email: text('email').notNull().unique(),
     title: text('title'),
     role: text('role').notNull(),
+    // AUTH-R1: an argon2id hash, null for a user who cannot sign in.
+    passwordHash: text('password_hash'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -66,6 +74,22 @@ export const users = pgTable(
     ),
   ],
 );
+
+// AUTH-R4: only the SHA-256 of the session token is stored. No
+// organization_id: the user belongs to one, and the spec lists the columns.
+export const sessions = pgTable('sessions', {
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuidv7()`),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id),
+  tokenHash: bytea('token_hash').notNull().unique(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
 
 export const dataLoads = pgTable(
   'data_loads',

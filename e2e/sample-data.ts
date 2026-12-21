@@ -3,7 +3,13 @@ import { join } from 'node:path';
 
 // The journeys read every name, title and text from the sample data files:
 // they never write one.
-export type SampleUser = { id: string; organizationId: string; name: string };
+export type SampleUser = {
+  id: string;
+  organizationId: string;
+  name: string;
+  email: string;
+};
+export type SampleOrganization = { id: string; name: string };
 export type SampleMeeting = {
   id: string;
   title: string;
@@ -104,11 +110,19 @@ function numberListField(
   });
 }
 
+export function readSampleOrganizations(): SampleOrganization[] {
+  return recordsOf('organizations.json').map((record) => ({
+    id: textField(record, 'id'),
+    name: textField(record, 'name'),
+  }));
+}
+
 export function readSampleUsers(): SampleUser[] {
   return recordsOf('users.json').map((record) => ({
     id: textField(record, 'id'),
     organizationId: textField(record, 'organization_id'),
     name: textField(record, 'name'),
+    email: textField(record, 'email'),
   }));
 }
 

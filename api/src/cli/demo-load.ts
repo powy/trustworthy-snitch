@@ -18,7 +18,12 @@ await runCommand(
   async ({ config, db }) => {
     const sourceKind = parseDataSourceKind(process.argv.slice(2));
     await applyMigrations(db);
-    const step = await runDemoLoad(db, sourceKind, config.dataDir);
+    const step = await runDemoLoad(
+      db,
+      sourceKind,
+      config.dataDir,
+      config.seedDemoPassword,
+    );
     return `Demo data load: ${step}.`;
   },
   [

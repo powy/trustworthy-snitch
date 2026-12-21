@@ -54,3 +54,22 @@ export function setCookieLineOf(
     line.startsWith(`${cookieName}=`),
   );
 }
+
+// The password every loaded user has in the tests (AUTH-R1).
+export const DEMO_PASSWORD = 'demo-password';
+
+// The email of the user loaded under this source id, to sign in with.
+export async function emailOfSourceId(
+  db: Database,
+  sourceId: string,
+): Promise<string> {
+  const rows = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.sourceId, sourceId));
+  const row = rows[0];
+  if (row === undefined) {
+    throw new Error(`no user was loaded under the source id ${sourceId}`);
+  }
+  return row.email;
+}

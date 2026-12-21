@@ -24,6 +24,10 @@ export type Config = Readonly<{
   // 'llm' (LLM-R1, LLM-R2).
   extractor: 'replay' | 'llm';
   llm: LlmConfig | null;
+  // AUTH-R1: the password every loaded user gets.
+  seedDemoPassword: string;
+  // AUTH-R4, AUTH-R7: the application's own origin, without a trailing slash.
+  webOrigin: string;
 }>;
 
 // Names the bad variables and never their values: DATABASE_URL may hold a
@@ -35,16 +39,38 @@ export class ConfigError extends Error {
   }
 }
 
+export const DEFAULT_SEED_DEMO_PASSWORD = 'demo-password';
+export const DEFAULT_WEB_ORIGIN = 'http://localhost:5173';
 const DEFAULT_API_PORT = 3000;
 const DEFAULT_DATA_DIR = './data';
 const DEFAULT_LOG_LEVEL = 'info';
 const DEFAULT_REPLAY_DELAY_MS = 3000;
 const MAX_REPLAY_DELAY_MS = 600_000;
 const MAX_TCP_PORT = 65535;
+const MAX_PASSWORD_LENGTH = 1024;
 const DEFAULT_LLM_MAX_OUTPUT_TOKENS = 4000;
 const MAX_LLM_MAX_OUTPUT_TOKENS = 128_000;
 const MAX_LLM_MODEL_LENGTH = 200;
 const MAX_LLM_API_KEY_LENGTH = 500;
+
+// AUTH-R7: an http(s) origin; a path beyond '/', a query or a fragment is
+// refused. Stored as the URL's origin, without a trailing slash.
+function isWebOrigin(text: string): boolean {
+  if (!URL.canParse(text)) {
+    return false;
+  }
+  const { protocol, pathname, search, hash, username, password } = new URL(
+    text,
+  );
+  const isHttp = protocol === 'http:' || protocol === 'https:';
+  const isBare =
+    pathname === '/' &&
+    search === '' &&
+    hash === '' &&
+    username === '' &&
+    password === '';
+  return isHttp && isBare;
+}
 
 function isPostgresUrl(text: string): boolean {
   if (!URL.canParse(text)) {
@@ -73,6 +99,16 @@ const environmentSchema = z.object({
     .pipe(z.number().int().min(0).max(MAX_REPLAY_DELAY_MS))
     .default(DEFAULT_REPLAY_DELAY_MS),
   EXTRACTOR: z.enum(['replay', 'llm']).default('replay'),
+  SEED_DEMO_PASSWORD: z
+    .string()
+    .min(1)
+    .max(MAX_PASSWORD_LENGTH)
+    .default(DEFAULT_SEED_DEMO_PASSWORD),
+  WEB_ORIGIN: z
+    .string()
+    .refine(isWebOrigin)
+    .transform((text) => new URL(text).origin)
+    .default(DEFAULT_WEB_ORIGIN),
 });
 
 // Read only when EXTRACTOR=llm (LLM-R2).
@@ -134,6 +170,8 @@ export function parseConfig(
             apiKey: llmParsed.data.LLM_API_KEY,
             maxOutputTokens: llmParsed.data.LLM_MAX_OUTPUT_TOKENS,
           }),
+    seedDemoPassword: parsed.data.SEED_DEMO_PASSWORD,
+    webOrigin: parsed.data.WEB_ORIGIN,
   });
 }
 

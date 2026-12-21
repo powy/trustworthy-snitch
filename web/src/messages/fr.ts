@@ -8,16 +8,18 @@ export const messages = {
     sampleBanner:
       'Données d’exemple : les organisations, les personnes et les réunions affichées sont inventées.',
   },
-  userSelector: {
-    title: 'Choisissez un utilisateur',
-    description:
-      'Choisissez la personne au nom de laquelle vous utilisez l’application.',
-    chooseError: 'Ce choix n’a pas abouti. Rechargez la liste et réessayez.',
-    empty: 'Aucun utilisateur n’est chargé.',
+  signIn: {
+    title: 'Connexion',
+    email: 'Adresse e-mail',
+    password: 'Mot de passe',
+    submit: 'Se connecter',
+    invalidCredentials: 'L’adresse e-mail ou le mot de passe est incorrect.',
+    error: 'La connexion a échoué. Réessayez.',
+    sampleUsersTitle: 'Utilisateurs de démonstration',
   },
   currentUser: {
-    changeUser: 'Changer d’utilisateur',
-    changeUserError: 'Le changement d’utilisateur a échoué. Réessayez.',
+    signOut: 'Se déconnecter',
+    signOutError: 'La déconnexion a échoué. Réessayez.',
   },
   meetings: {
     title: 'Mes réunions',

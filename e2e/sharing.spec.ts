@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { dueLabelOf } from '../web/src/features/items/meeting-items.ts';
 import { formatMeetingDate } from '../web/src/features/meetings/format.ts';
 import { messages } from '../web/src/messages/fr.ts';
+import { signIn, switchUser } from './session.ts';
 import {
   readRecordedExtraction,
   readSampleMeetings,
@@ -9,26 +10,6 @@ import {
   type SampleMeeting,
   type SampleUser,
 } from './sample-data.ts';
-
-async function choose(page: Page, userName: string): Promise<void> {
-  await page.goto('/');
-  await page.getByRole('button', { name: userName }).click();
-  await expect(page.getByRole('banner')).toContainText(userName);
-}
-
-async function switchUser(page: Page, userName: string): Promise<void> {
-  await page
-    .getByRole('banner')
-    .getByRole('button', { name: messages.currentUser.changeUser })
-    .click();
-  // The selector's title first: a meeting page also has buttons named after
-  // its speakers, and it stays on screen until the session has ended.
-  await expect(
-    page.getByRole('heading', { name: messages.userSelector.title }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: userName })).toBeVisible();
-  await choose(page, userName);
-}
 
 async function openMeeting(page: Page, meeting: SampleMeeting): Promise<void> {
   await page.getByRole('link', { name: meeting.title, exact: true }).click();
@@ -133,7 +114,7 @@ test('SHARE-R12, SHARE-R13, SHARE-R14: a participant shares an item with a colle
 
   // 1. The sharer shares one item with a colleague outside the meeting and
   // another with a participant; the picker never offers the sharer.
-  await choose(page, sharer.name);
+  await signIn(page, sharer);
   await openMeeting(page, meeting);
   await expect(meetingItemRowOf(itemShared.text)).toBeVisible();
 
@@ -166,7 +147,7 @@ test('SHARE-R12, SHARE-R13, SHARE-R14: a participant shares an item with a colle
 
   // 2. The colleague outside the meeting reads the first item, with the
   // meeting's title and date, the sharer, and no way to the transcript.
-  await switchUser(page, colleagueOutside.name);
+  await switchUser(page, colleagueOutside);
   await openSharedWithMe(page);
   const rowOfColleague = sharedRowOf(itemShared.text);
   await expect(rowOfColleague).toBeVisible();
@@ -194,7 +175,7 @@ test('SHARE-R12, SHARE-R13, SHARE-R14: a participant shares an item with a colle
   await expect(sharedRowOf(itemSharedWithParticipant.text)).toHaveCount(0);
 
   // 3. The participant who received the second item gets a link to the meeting.
-  await switchUser(page, participantRecipient.name);
+  await switchUser(page, participantRecipient);
   await openSharedWithMe(page);
   const rowOfParticipant = sharedRowOf(itemSharedWithParticipant.text);
   await expect(rowOfParticipant).toBeVisible();

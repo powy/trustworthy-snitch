@@ -2,7 +2,7 @@ import { Link, Outlet } from '@tanstack/react-router';
 import { SampleDataBanner } from '@/features/data-source/sample-data-banner';
 import { CurrentUserBar } from '@/features/session/current-user-bar';
 import { useCurrentUser } from '@/features/session/queries';
-import { UserSelector } from '@/features/session/user-selector';
+import { SignInForm } from '@/features/session/sign-in-form';
 import { messages } from '@/messages/fr';
 
 export function RootLayout() {
@@ -49,5 +49,5 @@ function PageContent() {
   if (currentUser.isError) {
     return <p role="alert">{messages.common.loadError}</p>;
   }
-  return currentUser.data === null ? <UserSelector /> : <Outlet />;
+  return currentUser.data === null ? <SignInForm /> : <Outlet />;
 }

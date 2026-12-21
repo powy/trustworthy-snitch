@@ -86,7 +86,7 @@ A user signs in with their email and a password, and a real session replaces the
 
 | PR | Behavior | Requirements | Safe on main | Branch | Number | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| AUTH-P1 | Password hashes at loading, sessions, sign-in and sign-out in the API, the guard reading the session, the selector routes removed, the sign-in form | AUTH-R1 to R12 | usable alone | | | todo |
+| AUTH-P1 | Password hashes at loading, sessions, sign-in and sign-out in the API, the guard reading the session, the selector routes removed, the sign-in form | AUTH-R1 to R12 | usable alone | feat/auth-p1 | | open |
 
 ### Why this cut
 
@@ -100,3 +100,27 @@ One PR: the selector and the session cannot both be the answer to "who is the cu
 | AUTH-R11 | e2e | The journey signs in with the form |
 
 ## Closing
+
+Delivered in one PR (AUTH-P1). Every requirement AUTH-R1 to R12 is delivered, and each has at least one test whose name starts with its ID, or lists it among the IDs it starts with.
+
+Where the tests are, since the test plan above was written before the PR:
+
+- AUTH-R1: the unit tests of the configuration (`api/src/core/config/config.spec.ts`) and `api/test/auth-passwords.integration.spec.ts` (seed, reset, and the built seed command).
+- AUTH-R2 to R8: `api/test/auth.integration.spec.ts`, and the unit tests of the session token and origin rules (`api/src/platform/current-user/session-token.spec.ts`, `origin.spec.ts`) and of `WEB_ORIGIN` parsing.
+- AUTH-R9: `api/test/auth-logs.integration.spec.ts` (the built API at the most detailed log level).
+- AUTH-R10: `api/test/current-user-guard.integration.spec.ts`; the access-rule tests of the other specs sign in through their helpers, their assertions unchanged.
+- AUTH-R11: `e2e/sign-in.spec.ts`, and `api/test/meta.integration.spec.ts` for the sample users listed on the form (AUTH-Q2).
+- AUTH-R12: `api/src/platform/current-user/readme.spec.ts`.
+
+The tests of the user selector (BASE-R8, the selector routes of BASE-R9, R11 and R14, the user-id cookie of BASE-R12, and the selector of BASE-R16) are removed with the selector; the BASE-R10, R12, R16 and R17 behaviours that remain are tested with a signed-in user.
+
+Choices made while building, the spec leaving them open:
+
+- `seed` and `reset` hash the demonstration password once per load and store that one argon2id hash on every user.
+- The session cookie is `Secure` when `WEB_ORIGIN` is an `https` origin, which is how "outside development" is read.
+- Sign-out is public and idempotent: without a session it answers `204`.
+- The sign-in email is trimmed and compared in lower case; the email is limited to 320 characters and the password to 1024 (beyond: `400 invalid_request`). An unknown email is checked against a fixed hash, so that its answer time is close to a wrong password's.
+- The origin check is a second global guard, run before the current-user guard, on every method but GET, HEAD and OPTIONS, public routes included. An absent `Origin` header is accepted.
+- `GET /api/meta` answers `sampleUsers` (name, email, organization) when the loaded source is the sample, and an empty list otherwise (AUTH-Q2).
+- The `sessions` table has no `organization_id`, as its contract lists; it is stated as an exception to project rule 4.
+- Expired sessions are refused, not deleted, and a new sign-in leaves the earlier sessions in place.

@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { messages } from '@/messages/fr';
-import { useEndSession } from './queries';
+import { useSignOut } from './queries';
 
 type CurrentUserBarProps = {
   userName: string;
@@ -11,7 +11,7 @@ export function CurrentUserBar({
   userName,
   organizationName,
 }: CurrentUserBarProps) {
-  const endSession = useEndSession();
+  const signOut = useSignOut();
 
   return (
     <div className="flex items-center gap-3">
@@ -20,13 +20,13 @@ export function CurrentUserBar({
       <Button
         variant="outline"
         size="sm"
-        disabled={endSession.isPending}
-        onClick={() => endSession.mutate()}
+        disabled={signOut.isPending}
+        onClick={() => signOut.mutate()}
       >
-        {messages.currentUser.changeUser}
+        {messages.currentUser.signOut}
       </Button>
-      {endSession.isError ? (
-        <span role="alert">{messages.currentUser.changeUserError}</span>
+      {signOut.isError ? (
+        <span role="alert">{messages.currentUser.signOutError}</span>
       ) : null}
     </div>
   );

@@ -14,7 +14,11 @@ import {
   writeMeetingFiles,
   type MeetingFolderContents,
 } from './meeting-data.js';
-import { userIdOfSourceId } from './session-fixtures.js';
+import {
+  DEMO_PASSWORD,
+  emailOfSourceId,
+  userIdOfSourceId,
+} from './session-fixtures.js';
 import type { createTestResources } from './test-resources.js';
 
 export type MeetingsAppOptions = Readonly<{
@@ -76,11 +80,14 @@ export async function startMeetingsApp(
     return row.id;
   }
 
-  // An agent that chose the user, so that its requests carry the cookie.
+  // An agent signed in as the user, so that its requests carry the session.
   async function agentOf(userSourceId: string) {
     const agent = request.agent(server);
-    const userId = await userIdOfSourceId(database.db, userSourceId);
-    await agent.post('/api/session').send({ userId }).expect(204);
+    const email = await emailOfSourceId(database.db, userSourceId);
+    await agent
+      .post('/api/auth/sign-in')
+      .send({ email, password: DEMO_PASSWORD })
+      .expect(204);
     return agent;
   }
 

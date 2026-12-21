@@ -11,6 +11,8 @@ import type { CurrentUser } from '../src/platform/current-user/current-user.js';
 import { seedDatabase } from '../src/platform/data-loading/load-data.js';
 import { createTestApp } from './helpers/create-test-app.js';
 import {
+  DEMO_PASSWORD,
+  emailOfSourceId,
   readSampleDataSet,
   userIdOfSourceId,
 } from './helpers/session-fixtures.js';
@@ -33,9 +35,8 @@ class GuardedProbeController {
 const PUBLIC_OPERATIONS = [
   'GET /api/healthz',
   'GET /api/meta',
-  'GET /api/users',
-  'POST /api/session',
-  'DELETE /api/session',
+  'POST /api/auth/sign-in',
+  'POST /api/auth/sign-out',
 ];
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
@@ -60,7 +61,7 @@ describe('the current-user guard', () => {
     await resources.release();
   });
 
-  it('BASE-R12: every documented route other than healthz, meta, users and session answers 401 without a current user', async () => {
+  it('BASE-R12: every documented route other than healthz, meta, sign-in and sign-out answers 401 without a current user', async () => {
     const { server } = await startLoadedApp();
     if (app === undefined) {
       throw new Error('the application did not start');
@@ -96,7 +97,7 @@ describe('the current-user guard', () => {
     }
   });
 
-  it('BASE-R12: a route added under /api needs a current user by default and gets it from the guard only', async () => {
+  it('AUTH-R10: a route added under /api needs a signed-in user by default and gets it from the session only', async () => {
     const { database, server } = await startLoadedApp([GuardedProbeController]);
     const sampleUser = readSampleDataSet().users[0];
     if (sampleUser === undefined) {
@@ -126,11 +127,23 @@ describe('the current-user guard', () => {
       .send({ userId });
     expect(inBody.status).toBe(401);
 
-    const withCookie = await request(server)
+    const withOldSelectorCookie = await request(server)
       .get('/api/test-current-user')
       .set('Cookie', `snitch_user=${userId}`);
-    expect(withCookie.status).toBe(200);
-    expect(withCookie.body).toEqual({
+    expect(withOldSelectorCookie.status).toBe(401);
+    expect(withOldSelectorCookie.body.code).toBe('no_current_user');
+
+    const agent = request.agent(server);
+    await agent
+      .post('/api/auth/sign-in')
+      .send({
+        email: await emailOfSourceId(database.db, sampleUser.sourceId),
+        password: DEMO_PASSWORD,
+      })
+      .expect(204);
+    const withSession = await agent.get('/api/test-current-user');
+    expect(withSession.status).toBe(200);
+    expect(withSession.body).toEqual({
       userId,
       organizationId: row.organizationId,
     });

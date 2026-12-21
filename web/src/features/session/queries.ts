@@ -4,17 +4,9 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { createSession, deleteSession, getSession, listUsers } from '@/lib/api';
+import { getMeta, getSession, signIn, signOut } from '@/lib/api';
 
 const UNAUTHORIZED = 401;
-
-export const usersQuery = queryOptions({
-  queryKey: ['users'],
-  queryFn: async () => {
-    const { data } = await listUsers({ throwOnError: true });
-    return data.users;
-  },
-});
 
 // A 401 means "no current user": the answer is null, not an error.
 export const sessionQuery = queryOptions({
@@ -31,32 +23,54 @@ export const sessionQuery = queryOptions({
   },
 });
 
-export function useUsers() {
-  return useQuery(usersQuery);
-}
+// AUTH-Q2: the users to sign in as, listed only when the sample was loaded.
+export const sampleUsersQuery = queryOptions({
+  queryKey: ['meta', 'sample-users'],
+  queryFn: async () => {
+    const { data } = await getMeta({ throwOnError: true });
+    return data.sampleUsers;
+  },
+});
 
 export function useCurrentUser() {
   return useQuery(sessionQuery);
 }
 
+export function useSampleUsers() {
+  return useQuery(sampleUsersQuery);
+}
+
+export class InvalidCredentialsError extends Error {
+  constructor() {
+    super('The email or the password is wrong.');
+    this.name = 'InvalidCredentialsError';
+  }
+}
+
+export type SignInCredentials = { email: string; password: string };
+
 // No data of the previous user may stay in the cache: reset, not invalidate.
-export function useChooseUser() {
+export function useSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (userId: string) => {
-      await createSession({ body: { userId }, throwOnError: true });
+    mutationFn: async (credentials: SignInCredentials) => {
+      const { response } = await signIn({ body: credentials });
+      if (response?.status === UNAUTHORIZED) {
+        throw new InvalidCredentialsError();
+      }
+      if (response?.ok !== true) {
+        throw new Error('The sign-in failed.');
+      }
     },
     onSuccess: () => queryClient.resetQueries(),
-    // The chosen user may be gone: read the list again.
-    onError: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
   });
 }
 
-export function useEndSession() {
+export function useSignOut() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      await deleteSession({ throwOnError: true });
+      await signOut({ throwOnError: true });
     },
     // No data of the previous user may stay in the cache.
     onSuccess: () => queryClient.resetQueries(),

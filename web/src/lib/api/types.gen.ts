@@ -23,10 +23,6 @@ export type CreateItemBody = {
     type: 'action' | 'decision';
 };
 
-export type CreateSessionBody = {
-    userId: string;
-};
-
 export type ExtractionRunResponse = {
     actionCount: number;
     attempt: number;
@@ -167,18 +163,20 @@ export type MetaResponse = {
      * When the data was loaded, null when nothing was.
      */
     loadedAt: string | null;
+    /**
+     * The loaded users, only when the sample data was loaded, to sign in as any of them (AUTH-Q2). Empty otherwise.
+     */
+    sampleUsers: Array<SampleUserResponse>;
 };
 
 export type MyActionsResponse = {
     actions: Array<SharedItemResponse>;
 };
 
-export type SelectableUserResponse = {
-    id: string;
+export type SampleUserResponse = {
+    email: string;
     name: string;
     organizationName: string;
-    role: 'admin' | 'member';
-    title: string | null;
 };
 
 export type SessionOrganizationResponse = {
@@ -232,6 +230,11 @@ export type SharedItemsResponse = {
     items: Array<SharedItemResponse>;
 };
 
+export type SignInBody = {
+    email: string;
+    password: string;
+};
+
 export type StartExtractionResponse = {
     run: ExtractionRunResponse;
 };
@@ -257,9 +260,41 @@ export type UpdateItemBody = {
     text?: string;
 };
 
-export type UsersResponse = {
-    users: Array<SelectableUserResponse>;
+export type SignInData = {
+    body: SignInBody;
+    path?: never;
+    query?: never;
+    url: '/api/auth/sign-in';
 };
+
+export type SignInErrors = {
+    /**
+     * invalid_credentials
+     */
+    401: unknown;
+};
+
+export type SignInResponses = {
+    /**
+     * The session cookie is set.
+     */
+    204: void;
+};
+
+export type SignInResponse = SignInResponses[keyof SignInResponses];
+
+export type SignOutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/auth/sign-out';
+};
+
+export type SignOutResponses = {
+    204: void;
+};
+
+export type SignOutResponse = SignOutResponses[keyof SignOutResponses];
 
 export type ListColleaguesData = {
     body?: never;
@@ -485,19 +520,6 @@ export type ListMyActionsResponses = {
 
 export type ListMyActionsResponse = ListMyActionsResponses[keyof ListMyActionsResponses];
 
-export type DeleteSessionData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/session';
-};
-
-export type DeleteSessionResponses = {
-    204: void;
-};
-
-export type DeleteSessionResponse = DeleteSessionResponses[keyof DeleteSessionResponses];
-
 export type GetSessionData = {
     body?: never;
     path?: never;
@@ -511,19 +533,6 @@ export type GetSessionResponses = {
 
 export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];
 
-export type CreateSessionData = {
-    body: CreateSessionBody;
-    path?: never;
-    query?: never;
-    url: '/api/session';
-};
-
-export type CreateSessionResponses = {
-    204: void;
-};
-
-export type CreateSessionResponse = CreateSessionResponses[keyof CreateSessionResponses];
-
 export type ListSharedItemsData = {
     body?: never;
     path?: never;
@@ -536,16 +545,3 @@ export type ListSharedItemsResponses = {
 };
 
 export type ListSharedItemsResponse = ListSharedItemsResponses[keyof ListSharedItemsResponses];
-
-export type ListUsersData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/users';
-};
-
-export type ListUsersResponses = {
-    200: UsersResponse;
-};
-
-export type ListUsersResponse = ListUsersResponses[keyof ListUsersResponses];

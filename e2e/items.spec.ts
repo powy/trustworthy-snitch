@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { formatTurnTime } from '../web/src/lib/format-turn-time.ts';
 import { dueLabelOf } from '../web/src/features/items/meeting-items.ts';
 import { messages } from '../web/src/messages/fr.ts';
+import { signIn, switchUser } from './session.ts';
 import {
   readRecordedExtraction,
   readSampleMeetings,
@@ -21,26 +22,6 @@ const ADDED_ACTION_TEXT = 'Rincer les fûts avant la mise en bouteille';
 const ADDED_DECISION_TEXT = 'Garder les étiquettes en papier recyclé';
 const ADDED_OWNER_NAME = 'Gaëtan Invité';
 const EXTRACTION_TIMEOUT_MS = 20_000;
-
-async function choose(page: Page, userName: string): Promise<void> {
-  await page.goto('/');
-  await page.getByRole('button', { name: userName }).click();
-  await expect(page.getByRole('banner')).toContainText(userName);
-}
-
-async function switchUser(page: Page, userName: string): Promise<void> {
-  await page
-    .getByRole('banner')
-    .getByRole('button', { name: messages.currentUser.changeUser })
-    .click();
-  // The selector's title first: a meeting page also has buttons named after
-  // its speakers, and it stays on screen until the session has ended.
-  await expect(
-    page.getByRole('heading', { name: messages.userSelector.title }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: userName })).toBeVisible();
-  await choose(page, userName);
-}
 
 async function openMeeting(page: Page, meeting: SampleMeeting): Promise<void> {
   await page.getByRole('link', { name: meeting.title, exact: true }).click();
@@ -178,7 +159,7 @@ test('ITEM-R8, ITEM-R9, ITEM-R14, ITEM-R15, ITEM-R16, ITEM-R17, ITEM-R18, ITEM-R
   ];
 
   // 1. A member starts the extraction and reads every item with its marks.
-  await choose(page, owner.name);
+  await signIn(page, owner);
   await openMeeting(page, meeting);
   await buttonNamed(page, messages.extraction.start).click();
   await expect(statusDone).toBeVisible({ timeout: EXTRACTION_TIMEOUT_MS });
@@ -333,7 +314,7 @@ test('ITEM-R8, ITEM-R9, ITEM-R14, ITEM-R15, ITEM-R16, ITEM-R17, ITEM-R18, ITEM-R
   await expect(addedDecisionRow).toContainText(ADDED_OWNER_NAME);
 
   // 9. A user outside the organization sees no item and no control.
-  await switchUser(page, outsideRecipient.name);
+  await switchUser(page, outsideRecipient);
   // The page must not even ask for items or extractions: the API would refuse
   // them, and a refusal alone would leave nothing to see either.
   const requestedPaths: string[] = [];

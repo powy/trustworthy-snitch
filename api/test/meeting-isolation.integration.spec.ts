@@ -348,7 +348,7 @@ describe('the isolation of meeting routes', () => {
     for (const operation of operations.filter(
       ({ method }) => method !== 'get',
     )) {
-      // A fresh agent each time: DELETE /api/session clears its cookie.
+      // A fresh agent each time, whatever a route did to the session.
       const agent = await started.agentOf('user-test-g2');
       const concretePath = operation.path
         .replace('{meetingId}', openId)

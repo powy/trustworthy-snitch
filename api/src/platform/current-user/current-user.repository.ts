@@ -49,3 +49,20 @@ export async function findCurrentUser(
     },
   };
 }
+
+export type UserCredentials = Readonly<{
+  id: string;
+  passwordHash: string | null;
+}>;
+
+// The email is compared as given: the caller lower-cases it, as stored.
+export async function findUserCredentialsByEmail(
+  db: Database,
+  email: string,
+): Promise<UserCredentials | null> {
+  const [row] = await db
+    .select({ id: users.id, passwordHash: users.passwordHash })
+    .from(users)
+    .where(eq(users.email, email));
+  return row ?? null;
+}

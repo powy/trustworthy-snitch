@@ -1,9 +1,11 @@
 import { access, readdir, readFile, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hash } from '@node-rs/argon2';
 import { getTableName, is, sql } from 'drizzle-orm';
 import { PgTable } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { DEFAULT_SEED_DEMO_PASSWORD } from '../../core/config/config.js';
 import type { Database } from '../../core/database/database.js';
 import * as schema from '../../db/schema.js';
 import { recordedResultFileSchema } from '../extraction-output/extractor-output.js';
@@ -299,6 +301,7 @@ async function insertUsers(
   transaction: Transaction,
   users: DataSet['users'],
   organizationIds: InsertedIds,
+  passwordHash: string,
 ): Promise<InsertedIds> {
   const idBySourceId = new Map<string, string>();
   for (const batch of inBatches(users, INSERT_BATCH_SIZE)) {
@@ -312,6 +315,7 @@ async function insertUsers(
           email: user.email,
           title: user.title,
           role: user.role,
+          passwordHash,
         })),
       )
       .returning({ id: schema.users.id, sourceId: schema.users.sourceId });
@@ -454,6 +458,7 @@ async function insertLoadedData(
   transaction: Transaction,
   source: DataSourceKind,
   loaded: LoadedData,
+  passwordHash: string,
 ): Promise<LoadSummary> {
   const { dataSet } = loaded;
   const organizationIds = await insertOrganizations(
@@ -464,6 +469,7 @@ async function insertLoadedData(
     transaction,
     dataSet.users,
     organizationIds,
+    passwordHash,
   );
   const insertedMeetings = await insertMeetings(
     transaction,
@@ -512,19 +518,40 @@ async function hasLoadedData(transaction: Transaction): Promise<boolean> {
   return loads.length > 0 || organizations.length > 0;
 }
 
+// AUTH-R1: the files are read and checked, then the password is hashed once,
+// before any transaction opens; the hash is shared by every loaded user. The
+// password is never logged.
+async function prepareLoad(
+  sourceKind: DataSourceKind,
+  dataDir: string,
+  demoPassword: string,
+): Promise<{
+  source: DataSourceKind;
+  loaded: LoadedData;
+  passwordHash: string;
+}> {
+  const { source, loaded } = await readAndParseSource(sourceKind, dataDir);
+  return { source, loaded, passwordHash: await hash(demoPassword) };
+}
+
 // BASE-R3, BASE-R4, BASE-R6: the files are read and checked before the
 // transaction opens, so a bad file writes nothing.
 export async function seedDatabase(
   db: Database,
   sourceKind: DataSourceKind,
   dataDir: string,
+  demoPassword: string = DEFAULT_SEED_DEMO_PASSWORD,
 ): Promise<LoadSummary> {
-  const { source, loaded } = await readAndParseSource(sourceKind, dataDir);
+  const { source, loaded, passwordHash } = await prepareLoad(
+    sourceKind,
+    dataDir,
+    demoPassword,
+  );
   return db.transaction(async (transaction) => {
     if (await hasLoadedData(transaction)) {
       throw new DatabaseAlreadyLoadedError();
     }
-    return insertLoadedData(transaction, source, loaded);
+    return insertLoadedData(transaction, source, loaded, passwordHash);
   });
 }
 
@@ -547,11 +574,16 @@ export async function resetDatabase(
   db: Database,
   sourceKind: DataSourceKind,
   dataDir: string,
+  demoPassword: string = DEFAULT_SEED_DEMO_PASSWORD,
 ): Promise<LoadSummary> {
-  const { source, loaded } = await readAndParseSource(sourceKind, dataDir);
+  const { source, loaded, passwordHash } = await prepareLoad(
+    sourceKind,
+    dataDir,
+    demoPassword,
+  );
   return db.transaction(async (transaction) => {
     await truncateAllTables(transaction);
-    return insertLoadedData(transaction, source, loaded);
+    return insertLoadedData(transaction, source, loaded, passwordHash);
   });
 }
 
@@ -581,6 +613,7 @@ export async function runDemoLoad(
   db: Database,
   sourceKind: DataSourceKind,
   dataDir: string,
+  demoPassword: string = DEFAULT_SEED_DEMO_PASSWORD,
 ): Promise<DemoLoadStep> {
   const loaded = await readLoadedSource(db);
   const step = chooseDemoLoadStep(loaded?.source ?? null, sourceKind);
@@ -588,9 +621,9 @@ export async function runDemoLoad(
     throw new DemoLoadRefusedError();
   }
   if (step === 'seed') {
-    await seedDatabase(db, sourceKind, dataDir);
+    await seedDatabase(db, sourceKind, dataDir, demoPassword);
   } else if (step === 'reset') {
-    await resetDatabase(db, sourceKind, dataDir);
+    await resetDatabase(db, sourceKind, dataDir, demoPassword);
   }
   return step;
 }
