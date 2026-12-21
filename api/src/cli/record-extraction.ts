@@ -14,6 +14,7 @@ import {
 import {
   checkRecordedResultTurns,
   describeRecordedResultProblem,
+  type RecordedResultProblem,
 } from '../features/extraction/recorded-result-check.js';
 import { parseExtractorOutput } from '../platform/extraction-output/extractor-output.js';
 import {
@@ -26,7 +27,6 @@ import {
   InvalidModelOutputError,
   MeetingNotFoundError,
   RecordedResultExistsError,
-  RecordedResultMismatchError,
   UnusableSourceIdError,
 } from './extraction-command-errors.js';
 
@@ -37,6 +37,8 @@ export type RecordedExtraction = Readonly<{
   actionCount: number;
   decisionCount: number;
   usage: TokenUsage | null;
+  // The items of the file that an extraction would drop (LLM-D5).
+  turnProblems: readonly RecordedResultProblem[];
 }>;
 
 // The file name of a meeting's recorded result, or null when the source id
@@ -65,6 +67,20 @@ export function describeRecordedExtraction(
   return `${recorded.fileName} written to DATA_DIR/${RECORDED_RESULTS_FOLDER}: ${recorded.actionCount} actions, ${recorded.decisionCount} decisions; ${tokens}.`;
 }
 
+// The warning about a written file, or null when every item cites known turns.
+// Positions and turn numbers only, never an item text or a name.
+export function describeTurnProblems(
+  recorded: RecordedExtraction,
+): string | null {
+  if (recorded.turnProblems.length === 0) {
+    return null;
+  }
+  return [
+    `Warning: ${recorded.fileName} was written, but an extraction would drop these items:`,
+    ...recorded.turnProblems.map(describeRecordedResultProblem),
+  ].join('\n');
+}
+
 async function fileExists(path: string): Promise<boolean> {
   try {
     await access(path);
@@ -83,7 +99,8 @@ function isFileExistsError(error: unknown): boolean {
 
 // Records the extraction of one loaded meeting into extractionsDirectory.
 // Every refusal that can happen before the provider call comes first, so that
-// it costs no token; the answer is validated before anything is written.
+// it costs no token; the format of the answer is validated before anything is
+// written. An item citing a wrong turn is written and reported (LLM-D5).
 export async function recordExtraction(
   input: Readonly<{
     db: Database;
@@ -133,13 +150,6 @@ export async function recordExtraction(
     output,
     new Set(turns.map((turn) => turn.index)),
   );
-  if (check.problems.length > 0) {
-    throw new RecordedResultMismatchError(
-      fileName,
-      check.problems.map(describeRecordedResultProblem),
-    );
-  }
-
   try {
     await writeFile(targetPath, `${JSON.stringify(output, null, 2)}\n`, {
       flag: 'wx',
@@ -154,5 +164,6 @@ export async function recordExtraction(
     actionCount: check.actionCount,
     decisionCount: check.decisionCount,
     usage: result.usage,
+    turnProblems: check.problems,
   };
 }

@@ -102,8 +102,9 @@ loaded database and with the `LLM_*` variables above in `.env`, sends that
 meeting's transcript to the configured provider and writes its answer as
 `DATA_DIR/extractions/<meeting source id>.json`, the recorded result the replay
 extractor uses; `pnpm reset` then loads it when the data comes from `DATA_DIR`.
-The answer is checked against the output format and the meeting's turns before
-it is written, and nothing is written when it does not match. An existing file
+Nothing is written when the answer does not match the output format. An item
+citing a turn the meeting does not have is kept in the file and named in a
+warning: an extraction drops it. An existing file
 is never replaced: remove it first to record the meeting again. The command
 prints the file name, the counts of actions and decisions and the tokens spent.
 

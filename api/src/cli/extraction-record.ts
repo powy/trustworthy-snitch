@@ -9,12 +9,12 @@ import {
   LlmNotConfiguredError,
   MeetingNotFoundError,
   RecordedResultExistsError,
-  RecordedResultMismatchError,
   UnusableSourceIdError,
 } from './extraction-command-errors.js';
 import {
   RECORDED_RESULTS_FOLDER,
   describeRecordedExtraction,
+  describeTurnProblems,
   recordExtraction,
 } from './record-extraction.js';
 import { runCommand } from './run-command.js';
@@ -43,14 +43,17 @@ await runCommand(
       maxOutputTokens: config.llm.maxOutputTokens,
       logger: stderrLogger,
     });
-    return describeRecordedExtraction(
-      await recordExtraction({
-        db,
-        extractor,
-        meetingSourceId,
-        extractionsDirectory: join(config.dataDir, RECORDED_RESULTS_FOLDER),
-      }),
-    );
+    const recorded = await recordExtraction({
+      db,
+      extractor,
+      meetingSourceId,
+      extractionsDirectory: join(config.dataDir, RECORDED_RESULTS_FOLDER),
+    });
+    const warning = describeTurnProblems(recorded);
+    if (warning !== null) {
+      stderrLogger.log(warning);
+    }
+    return describeRecordedExtraction(recorded);
   },
   [
     CommandUsageError,
@@ -60,6 +63,5 @@ await runCommand(
     RecordedResultExistsError,
     InvalidModelOutputError,
     ExtractionRecordFailedError,
-    RecordedResultMismatchError,
   ],
 );

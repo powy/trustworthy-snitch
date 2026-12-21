@@ -78,6 +78,7 @@ Run error codes added: `provider_unavailable`, `provider_error`.
 - LLM-D2 (by: owner): the provider is configurable, not tied to one; it is tested with Anthropic. Why: to avoid depending on a single provider.
 - LLM-D3 (by: owner): five token measures: compact input, reuse of a stored result, extraction only on request, token counts recorded, sources as turn numbers. Why: they cost little and give real numbers to explain.
 - LLM-D4 (by: owner): in production, confidentiality would probably require a hosted model; not treated for test data. Why: development constraints.
+- LLM-D5 (by: owner): `extraction:record` writes the file when an item cites a turn the meeting does not have, and warns about that item. Why: an extraction only drops that item, so the paid answer must not be lost.
 
 ## Rejected alternatives
 
@@ -119,7 +120,7 @@ Choices made while building, the spec leaving them open:
 - The output format is imposed by the provider's structured output (LLM-Q3): a JSON schema of format version 1, without the size limits the provider does not accept; the zod validation of EXT-R10 stays the check. The model's name is a setting; `.env.example` gives the provider's smallest current model as the example, not measured on the sample data (LLM-Q2).
 - The provider's client library neither retries nor logs, and its address, timeout and authentication are set in the code, so that no `ANTHROPIC_*` variable of the environment changes where a transcript goes; the API refuses to start with `EXTRACTOR=llm` when `ANTHROPIC_CUSTOM_HEADERS` is set. The waits before the two retries are 1 and 2 seconds.
 - The tokens a model spent are recorded on the run even when its answer is then refused as `invalid_output`.
-- `extraction:record` requires `EXTRACTOR=llm`, writes into `DATA_DIR/extractions/` whatever data is loaded, never replaces an existing file, and writes nothing when the answer does not match the output format or the meeting's turns. The file holds the validated output only.
+- `extraction:record` requires `EXTRACTOR=llm`, writes into `DATA_DIR/extractions/` whatever data is loaded, never replaces an existing file, and writes nothing when the answer does not match the output format (for a wrong turn, see LLM-D5). The file holds the validated output only.
 - The page shows the token counts of the latest run whatever its state.
 
 Not met yet: the constraint "The README carries a table of the tokens measured on the sample data". The table is there, with the sample meetings and their turns, but without values: no model is called in the environment where the application was built. It is filled by running `extraction:record` on each sample meeting with a provider key.
