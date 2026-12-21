@@ -75,7 +75,7 @@ export function createLlmExtractor(
         },
       );
       logger.log(
-        `llm call for meeting ${input.meetingId} answered in ${Date.now() - startedAt} ms: ${completion.inputTokens} input tokens, ${completion.outputTokens} output tokens`,
+        `llm call for meeting ${input.meetingId} answered in ${Date.now() - startedAt} ms: ${completion.inputTokens} input tokens, ${completion.outputTokens} output tokens, stop reason ${completion.stopReason}`,
       );
       return {
         output: parseJsonOrNull(completion.text),
@@ -87,8 +87,12 @@ export function createLlmExtractor(
     } catch (error) {
       const failure = failureOf(error);
       if (failure instanceof ExtractorFailure) {
+        const statusNote =
+          error instanceof ProviderError && error.status !== null
+            ? ` (status ${error.status})`
+            : '';
         logger.log(
-          `llm call for meeting ${input.meetingId} failed: ${failure.code}`,
+          `llm call for meeting ${input.meetingId} failed: ${failure.code}${statusNote}`,
         );
       }
       throw failure;

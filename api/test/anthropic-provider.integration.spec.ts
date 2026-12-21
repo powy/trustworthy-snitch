@@ -21,23 +21,21 @@ const COMPLETION_OPTIONS = {
 const TEST_TIMEOUT_MS = 20_000;
 
 // An answer with a thinking block and two text blocks: only the text counts.
-const successAnswer: ScriptedAnswer = {
-  status: 200,
-  body: {
-    id: 'msg_test',
-    type: 'message',
-    role: 'assistant',
-    model: MODEL,
-    content: [
-      { type: 'thinking', thinking: 'réflexion inventée', signature: 'sig' },
-      { type: 'text', text: '{"formatVersion":' },
-      { type: 'text', text: '1,"items":[]}' },
-    ],
-    stop_reason: 'end_turn',
-    stop_sequence: null,
-    usage: { input_tokens: 321, output_tokens: 45 },
-  },
+const successBody = {
+  id: 'msg_test',
+  type: 'message',
+  role: 'assistant',
+  model: MODEL,
+  content: [
+    { type: 'thinking', thinking: 'réflexion inventée', signature: 'sig' },
+    { type: 'text', text: '{"formatVersion":' },
+    { type: 'text', text: '1,"items":[]}' },
+  ],
+  stop_reason: 'end_turn',
+  stop_sequence: null,
+  usage: { input_tokens: 321, output_tokens: 45 },
 };
+const successAnswer: ScriptedAnswer = { status: 200, body: successBody };
 
 describe('the Anthropic provider, against a local server', () => {
   let api: FakeAnthropicApi | undefined;
@@ -100,9 +98,31 @@ describe('the Anthropic provider, against a local server', () => {
       expect(request?.body).not.toHaveProperty('thinking');
       expect(completion).toEqual({
         text: '{"formatVersion":1,"items":[]}',
+        stopReason: 'end_turn',
         inputTokens: 321,
         outputTokens: 45,
       });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it.each([
+    ['max_tokens', 'max_tokens'],
+    ['refusal', 'refusal'],
+    ['pause_turn', 'other'],
+  ])(
+    'LLM-R10: the stop reason %s of the API is reported as %s',
+    async (apiStopReason, stopReason) => {
+      const { provider } = await providerOver([
+        {
+          status: 200,
+          body: { ...successBody, stop_reason: apiStopReason },
+        },
+      ]);
+
+      const completion = await provider.complete(PROMPT, COMPLETION_OPTIONS);
+
+      expect(completion.stopReason).toBe(stopReason);
     },
     TEST_TIMEOUT_MS,
   );
@@ -157,7 +177,11 @@ describe('the Anthropic provider, against a local server', () => {
       const failure = await failureOf(provider);
 
       expect(failure).toBeInstanceOf(ProviderError);
-      expect(failure).toMatchObject({ kind: 'refused', message: 'refused' });
+      expect(failure).toMatchObject({
+        kind: 'refused',
+        message: 'refused',
+        status,
+      });
       expect(failure).not.toHaveProperty('cause');
       expect(server.requests).toHaveLength(1);
     },

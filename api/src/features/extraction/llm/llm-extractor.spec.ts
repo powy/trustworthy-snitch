@@ -40,7 +40,7 @@ const answerOutput = {
 };
 
 function completionOf(text: string): Completion {
-  return { text, inputTokens: 1234, outputTokens: 56 };
+  return { text, stopReason: 'end_turn', inputTokens: 1234, outputTokens: 56 };
 }
 
 const validCompletion = completionOf(JSON.stringify(answerOutput));
@@ -153,6 +153,21 @@ describe('createLlmExtractor', () => {
     expect(refusedFailure).toMatchObject({ code: 'provider_error' });
     expect(refused.fake.calls).toHaveLength(1);
     expect(refused.waits).toEqual([]);
+  });
+
+  it('LLM-R10: the log lines say why the model stopped and with which HTTP status a call failed', async () => {
+    const cut = extractorOver([
+      { ...completionOf('{"formatVersion":'), stopReason: 'max_tokens' },
+    ]);
+    const refused = extractorOver([new ProviderError('refused', 401)]);
+
+    await cut.extractor.extract(input);
+    await refused.extractor.extract(input).catch(() => undefined);
+
+    expect(cut.lines[0]).toMatch(/, stop reason max_tokens$/);
+    expect(refused.lines).toEqual([
+      `llm call for meeting ${MEETING_ID} failed: provider_error (status 401)`,
+    ]);
   });
 
   it('LLM-R10: the log lines carry ids, durations and tokens, never the prompt, the answer or a turn', async () => {
