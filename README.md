@@ -55,6 +55,10 @@ loaded, the sign-in page also lists them, and a click fills the email:
 | Lucien Delpierre | Coopérative du Moulin Bleu | `lucien.delpierre@moulin-bleu.example` |
 | Noémie Castellan | Coopérative du Moulin Bleu | `noemie.castellan@moulin-bleu.example` |
 
+With your own data in `data/`, the sign-in page lists nobody: it is a public
+page, and it never shows the users of data that is not the sample. Sign in
+with the `email` of any user of `data/users.json`, and the same password.
+
 `WEB_ORIGIN` (default `http://localhost:5173`) is the origin of the web
 application. A request that changes data (any method but GET, HEAD and
 OPTIONS) with an `Origin` header from another origin is refused with `403`:
