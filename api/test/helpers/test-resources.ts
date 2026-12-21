@@ -1,6 +1,7 @@
 import { createTempDataDir } from './temp-data-dir.js';
 import type { DataFileContents } from './temp-data-dir.js';
 import {
+  createEmptyTestDatabase,
   createMigratedTestDatabase,
   type TestDatabase,
 } from './test-database.js';
@@ -10,6 +11,11 @@ export function createTestResources() {
   const databases: TestDatabase[] = [];
   const removers: Array<() => Promise<void>> = [];
   return {
+    async emptyDatabase(): Promise<TestDatabase> {
+      const database = await createEmptyTestDatabase();
+      databases.push(database);
+      return database;
+    },
     async migratedDatabase(): Promise<TestDatabase> {
       const database = await createMigratedTestDatabase();
       databases.push(database);

@@ -12,13 +12,16 @@ export type CommandResult = {
   timedOut: boolean;
 };
 
-// Runs the built command dist/cli/<name>.js as `node` would from a script.
+// Runs the built command dist/cli/<name>.js with its arguments, as `node`
+// would from a script.
 export function runCommand(
   name: 'db-migrate' | 'seed' | 'reset' | 'demo-load',
+  commandArguments: readonly string[],
   env: { databaseUrl: string; dataDir: string },
 ): Promise<CommandResult> {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [`dist/cli/${name}.js`], {
+    const scriptAndArguments = [`dist/cli/${name}.js`, ...commandArguments];
+    const child = spawn(process.execPath, scriptAndArguments, {
       cwd: apiRoot,
       env: {
         ...process.env,

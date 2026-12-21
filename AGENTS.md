@@ -27,8 +27,8 @@ Run from the repository root, after `pnpm install --frozen-lockfile`. pnpm comes
 | Integration tests | `DATABASE_URL=postgres://… pnpm test:integration` (a real PostgreSQL; the full check starts its own) |
 | Client generation | `pnpm generate:client`, then commit `api/openapi.json` and `web/src/lib/api/` |
 | Migrations | after a change of `api/src/db/schema.ts`, run `pnpm db:generate` and commit `api/drizzle/`; the check fails when it writes anything |
-| Database commands | `pnpm db:migrate`, `pnpm seed`, `pnpm reset` (read `DATABASE_URL` and `DATA_DIR` from the environment or `.env`); `pnpm demo` starts everything in Docker |
-| End-to-end | `pnpm build`, then `E2E_DATABASE_URL=postgres://… pnpm e2e` (a database the journeys may erase: their setup migrates and resets it; Chromium from `pnpm exec playwright install chromium`) |
+| Database commands | `pnpm db:migrate`; `pnpm seed:sample`, `pnpm reset:sample` (the sample data); `pnpm seed:data`, `pnpm reset:data` (the folder named by `DATA_DIR`). They read `DATABASE_URL` and `DATA_DIR` from the environment or `.env`. `pnpm demo:sample` and `pnpm demo:data` start everything in Docker |
+| End-to-end | `pnpm build`, then `E2E_DATABASE_URL=postgres://… pnpm e2e` (a database the journeys may erase: their setup migrates it and resets it to the sample data; Chromium from `pnpm exec playwright install chromium`) |
 | Everything, as the loop runs it | `sh scripts/full-check.sh` (needs Docker; exit 0 pass, 75 environment failure, 1 a check failed) |
 
 Unit tests are `api/src/**/*.spec.ts` and `web/src/**/*.spec.ts`, beside the code. Integration tests are `api/test/**/*.integration.spec.ts`; their setup builds the API once, so a test can start the real entry point. Browser journeys are `e2e/*.spec.ts`, outside the two workspace members; they start the built API and the built web application on ports of their own. `.github/workflows/ci.yml` runs the same suites as separate steps, with a PostgreSQL service, on every pull request and on `main`.
@@ -44,7 +44,7 @@ api/src/
   core/              config, database, problem-details, validation, logging, health, openapi. No business table
   platform/          current user (the one guard, the session routes), users, data loading
   features/          one folder per feature: meetings, extraction, items, sharing
-  cli/               commands run from the built API: db-migrate, seed, reset, demo-load
+  cli/               commands run from the built API: db-migrate, and seed, reset, demo-load followed by `sample` or `data`
   db/schema.ts       all tables
 api/drizzle/         generated SQL migrations, never edited by hand
 api/drizzle.config.ts  Drizzle Kit configuration (generation only)
@@ -57,7 +57,8 @@ web/src/
   lib/api/           generated client, never edited by hand
 sample-data/         invented data, in the same file shape as real data
 Dockerfile           one image for the loader, the API and the web preview
-compose.yaml         PostgreSQL, the demo load, the API and the web preview
+compose.yaml         PostgreSQL, the demo load of the sample, the API and the web preview
+compose.data.yaml    added to compose.yaml: the demo load reads data/ instead
 e2e/                 browser journeys
 docs/specs/          one spec per feature
 ```
