@@ -22,10 +22,14 @@ export function runCommand(
     | 'reset'
     | 'demo-load'
     | 'extraction-prompt'
-    | 'extraction-check',
+    | 'extraction-check'
+    | 'extraction-record',
   commandArguments: readonly string[],
   env: { databaseUrl: string; dataDir: string },
-  options: { cwd?: string } = {},
+  options: {
+    cwd?: string;
+    env?: Readonly<Record<string, string>>;
+  } = {},
 ): Promise<CommandResult> {
   return new Promise((resolve) => {
     const scriptAndArguments = [
@@ -38,6 +42,9 @@ export function runCommand(
         ...process.env,
         DATABASE_URL: env.databaseUrl,
         DATA_DIR: env.dataDir,
+        // A developer's shell must not turn a test into a model call.
+        EXTRACTOR: 'replay',
+        ...options.env,
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });

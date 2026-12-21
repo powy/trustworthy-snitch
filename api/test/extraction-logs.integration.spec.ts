@@ -116,6 +116,8 @@ describe('the logs of an extraction', () => {
         cwd: apiRoot,
         env: {
           ...process.env,
+          // No test calls a model, whatever the shell exports.
+          EXTRACTOR: 'replay',
           DATABASE_URL: database.url,
           API_PORT: String(port),
           LOG_LEVEL: 'trace',

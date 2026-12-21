@@ -127,7 +127,43 @@ variables is missing, and names it. It also refuses to start with
 library would add those headers to every request carrying a transcript, and
 could replace the key. A run records the input and output
 tokens the provider reports, and a run already done from the same inputs is
-reused without calling the provider again.
+reused without calling the provider again. The meeting page shows the token
+counts of its latest run when it has them.
+
+### Recording a model's result
+
+`EXTRACTOR=llm pnpm --silent extraction:record <meeting source id>`, on a
+loaded database and with the `LLM_*` variables above in `.env`, sends that
+meeting's transcript to the configured provider and writes its answer as
+`DATA_DIR/extractions/<meeting source id>.json`, the recorded result the replay
+extractor uses; `pnpm reset:data` then loads it.
+Nothing is written when the answer does not match the output format. An item
+citing a turn the meeting does not have is kept in the file and named in a
+warning: an extraction drops it. An existing file
+is never replaced: remove it first to record the meeting again. The command
+prints the file name, the counts of actions and decisions and the tokens spent.
+
+Set `EXTRACTOR=llm` on that command line only, never in `.env`: `pnpm dev`
+reads the same file, so the application would call the model too.
+
+With the sample data loaded, the file still goes to `DATA_DIR/extractions/`:
+the sample keeps its own `sample-data/extractions/`, so `pnpm reset:sample`
+does not load it. Remove such files before putting real data in `DATA_DIR`: loading
+refuses a recorded result that names no meeting of `meetings.json`.
+
+### Tokens on the sample data
+
+| Meeting | Turns | Input tokens | Output tokens |
+| --- | --- | --- | --- |
+| `meeting-lumiere-lancement` | 20 | not measured | not measured |
+| `meeting-lumiere-client` | 14 | not measured | not measured |
+| `meeting-lumiere-entretien` | 11 | not measured | not measured |
+| `meeting-moulin-qualite` | 14 | not measured | not measured |
+| `meeting-moulin-point-rapide` | 7 | not measured | not measured |
+
+No model has been called on the sample data yet: the counts are filled by
+running `EXTRACTOR=llm pnpm --silent extraction:record` on each meeting with a
+provider key.
 
 ## Status
 

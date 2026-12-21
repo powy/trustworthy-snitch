@@ -7,6 +7,7 @@ import {
   extractionViewOf,
   isReusedStart,
   runErrorMessageOf,
+  runTokenUsageLabelOf,
 } from './extraction-view.ts';
 
 type Status = 'pending' | 'running' | 'done' | 'failed';
@@ -149,5 +150,31 @@ describe('extractionVersionOf', () => {
     expect(extractionVersionOf({ id: 'run-a', status: 'done' })).not.toBe(
       extractionVersionOf(null),
     );
+  });
+});
+
+describe('runTokenUsageLabelOf', () => {
+  it('LLM-R12: the token counts of a run are shown when it has them', () => {
+    expect(
+      runTokenUsageLabelOf({ inputTokens: 12345, outputTokens: 987 }),
+    ).toBe(
+      messages.extraction.tokenUsage(
+        new Intl.NumberFormat('fr-FR').format(12345),
+        '987',
+      ),
+    );
+  });
+
+  it('LLM-R12: no token line for a run without counts', () => {
+    expect(runTokenUsageLabelOf(null)).toBeNull();
+    expect(
+      runTokenUsageLabelOf({ inputTokens: null, outputTokens: null }),
+    ).toBeNull();
+    expect(
+      runTokenUsageLabelOf({ inputTokens: 10, outputTokens: null }),
+    ).toBeNull();
+    expect(
+      runTokenUsageLabelOf({ inputTokens: null, outputTokens: 10 }),
+    ).toBeNull();
   });
 });

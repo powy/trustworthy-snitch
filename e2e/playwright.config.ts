@@ -44,6 +44,8 @@ export default defineConfig({
         DATABASE_URL: databaseUrl,
         API_PORT: apiPort,
         LOG_LEVEL: 'warn',
+        // No test calls a model, whatever the shell exports.
+        EXTRACTOR: 'replay',
         // Long enough to see a run in progress, and to leave the page and come back while it runs.
         REPLAY_DELAY_MS: '3000',
       },
