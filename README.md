@@ -97,15 +97,18 @@ counts of its latest run when it has them.
 
 ### Recording a model's result
 
-`pnpm --silent extraction:record <meeting source id>`, on a loaded database
-and with the variables above (`EXTRACTOR=llm` included), sends that meeting's
-transcript to the configured provider and writes its answer as
+`EXTRACTOR=llm pnpm --silent extraction:record <meeting source id>`, on a
+loaded database and with the `LLM_*` variables above in `.env`, sends that
+meeting's transcript to the configured provider and writes its answer as
 `DATA_DIR/extractions/<meeting source id>.json`, the recorded result the replay
 extractor uses; `pnpm reset` then loads it when the data comes from `DATA_DIR`.
 The answer is checked against the output format and the meeting's turns before
 it is written, and nothing is written when it does not match. An existing file
 is never replaced: remove it first to record the meeting again. The command
 prints the file name, the counts of actions and decisions and the tokens spent.
+
+Set `EXTRACTOR=llm` on that command line only, never in `.env`: `pnpm dev`
+reads the same file, so the application would call the model too.
 
 With the sample data loaded, the file still goes to `DATA_DIR/extractions/`:
 the sample keeps its own `sample-data/extractions/`, so `pnpm reset` does not
@@ -123,7 +126,8 @@ refuses a recorded result that names no meeting of `meetings.json`.
 | `meeting-moulin-point-rapide` | 7 | not measured | not measured |
 
 No model has been called on the sample data yet: the counts are filled by
-running `pnpm --silent extraction:record` on each meeting with a provider key.
+running `EXTRACTOR=llm pnpm --silent extraction:record` on each meeting with a
+provider key.
 
 ## Status
 
