@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm';
+import { eq, exists } from 'drizzle-orm';
 import type { Database } from '../../core/database/database.js';
-import { organizations, users } from '../../db/schema.js';
+import { dataLoads, organizations, users } from '../../db/schema.js';
 
 export type SampleUser = Readonly<{
   name: string;
@@ -20,8 +20,9 @@ function compareSampleUsers(first: SampleUser, second: SampleUser): number {
   );
 }
 
-// AUTH-Q2: every loaded user, by organization name then user name. The caller
-// asks only when the loaded source is the sample data.
+// AUTH-Q2: the users of the sample data, by organization name then user name.
+// The query itself answers nobody when the loaded source is not the sample:
+// the route is public, so it must never list the users of real data.
 export async function listSampleUsers(
   db: Database,
 ): Promise<readonly SampleUser[]> {
@@ -32,6 +33,14 @@ export async function listSampleUsers(
       organizationName: organizations.name,
     })
     .from(users)
-    .innerJoin(organizations, eq(users.organizationId, organizations.id));
+    .innerJoin(organizations, eq(users.organizationId, organizations.id))
+    .where(
+      exists(
+        db
+          .select({ id: dataLoads.id })
+          .from(dataLoads)
+          .where(eq(dataLoads.source, 'sample')),
+      ),
+    );
   return rows.toSorted(compareSampleUsers);
 }
