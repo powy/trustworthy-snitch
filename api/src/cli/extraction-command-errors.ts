@@ -2,7 +2,9 @@ import type { ExtractorFailureCode } from '../features/extraction/extractor.js';
 
 export class MeetingNotFoundError extends Error {
   constructor() {
-    super('No meeting has this source id: load the data first (pnpm seed).');
+    super(
+      'No meeting has this source id: load the data first (pnpm seed:sample or pnpm seed:data).',
+    );
     this.name = 'MeetingNotFoundError';
   }
 }
@@ -61,7 +63,7 @@ export class ExtractionRecordFailedError extends Error {
 export class LlmNotConfiguredError extends Error {
   constructor() {
     super(
-      'extraction:record calls a model: set EXTRACTOR=llm, LLM_PROVIDER, LLM_MODEL and LLM_API_KEY (in .env).',
+      'extraction:record calls a model: run it as EXTRACTOR=llm pnpm --silent extraction:record <meeting source id>, with LLM_PROVIDER, LLM_MODEL and LLM_API_KEY in .env. Do not leave EXTRACTOR=llm in .env: the application would call the model too.',
     );
     this.name = 'LlmNotConfiguredError';
   }

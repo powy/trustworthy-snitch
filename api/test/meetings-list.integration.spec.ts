@@ -43,7 +43,7 @@ describe('GET /api/meetings', () => {
     const database = await resources.migratedDatabase();
     const directory = await resources.dataDir(meetingDataFiles);
     await writeMeetingFiles(directory, listedMeetingsContents);
-    await seedDatabase(database.db, directory);
+    await seedDatabase(database.db, 'data', directory);
     app = await createTestApp([], { databaseUrl: database.url });
     const server = app.getHttpServer();
     const sourceIdOfMeeting = new Map(

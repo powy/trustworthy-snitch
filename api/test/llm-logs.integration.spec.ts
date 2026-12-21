@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { eq } from 'drizzle-orm';
 import { extractionRuns, meetings } from '../src/db/schema.js';
 import { seedDatabase } from '../src/platform/data-loading/load-data.js';
@@ -27,12 +28,21 @@ import { createTestResources } from './helpers/test-resources.js';
 
 const API_KEY = 'test-key-not-a-real-key-for-the-logs';
 const MODEL = 'test-model';
+// Nothing truncated: a printed object is searched as a whole.
+const INSPECT_ALL = {
+  depth: Infinity,
+  maxArrayLength: Infinity,
+  maxStringLength: Infinity,
+  breakLength: Infinity,
+};
 
 describe('the logs of a run with the real model path', () => {
   const resources = createTestResources();
   let api: FakeAnthropicApi | undefined;
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
     await api?.close();
     api = undefined;
     await resources.release();
@@ -43,7 +53,7 @@ describe('the logs of a run with the real model path', () => {
     const directory = await resources.dataDir(meetingDataFiles);
     await writeMeetingFiles(directory, extractionMeetingsContents);
     await writeRecordedResults(directory, extractionRecordedResults);
-    await seedDatabase(database.db, directory);
+    await seedDatabase(database.db, 'data', directory);
     const [meeting] = await database.db
       .select({ id: meetings.id, organizationId: meetings.organizationId })
       .from(meetings)
@@ -70,6 +80,22 @@ describe('the logs of a run with the real model path', () => {
       log: (message: string) => lines.push(message),
       error: (message: string) => lines.push(message),
     };
+    // What the SDK would print on its own, at its most verbose setting: it
+    // must stay silent, whatever the shell asks for.
+    vi.stubEnv('ANTHROPIC_LOG', 'debug');
+    const processOutput: unknown[] = [];
+    const record = (...written: unknown[]) => {
+      processOutput.push(...written);
+    };
+    for (const method of ['debug', 'info', 'log', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation(record);
+    }
+    for (const stream of [process.stdout, process.stderr]) {
+      vi.spyOn(stream, 'write').mockImplementation((chunk) => {
+        record(chunk);
+        return true;
+      });
+    }
     const extractor = createLlmExtractor(
       createAnthropicProvider(
         { model: MODEL, apiKey: API_KEY },
@@ -84,6 +110,7 @@ describe('the logs of a run with the real model path', () => {
     );
 
     await runExtraction(database.db, extractor, run.id, capture);
+    vi.restoreAllMocks();
 
     const [finished] = await database.db
       .select()
@@ -103,7 +130,10 @@ describe('the logs of a run with the real model path', () => {
       'Extract the actions and the decisions',
     ];
     expect(lines.length).toBeGreaterThan(0);
-    for (const line of lines) {
+    const printed = processOutput.map((written) =>
+      inspect(written, INSPECT_ALL),
+    );
+    for (const line of [...lines, ...printed]) {
       for (const forbiddenText of forbiddenTexts) {
         expect(line, forbiddenText).not.toContain(forbiddenText);
       }

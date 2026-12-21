@@ -315,10 +315,21 @@ test('ITEM-R8, ITEM-R9, ITEM-R14, ITEM-R15, ITEM-R16, ITEM-R17, ITEM-R18, ITEM-R
 
   // 9. A user outside the organization sees no item and no control.
   await switchUser(page, outsideRecipient);
+  // The page must not even ask for items or extractions: the API would refuse
+  // them, and a refusal alone would leave nothing to see either.
+  const requestedPaths: string[] = [];
+  page.on('request', (request) =>
+    requestedPaths.push(new URL(request.url()).pathname),
+  );
   await openMeeting(page, sharedMeeting);
   await expect(page.getByRole('note')).toContainText(
     messages.meeting.outsideNotice,
   );
+  await expect(page.getByText(messages.meeting.transcript)).toBeVisible();
+  expect(
+    requestedPaths.filter((path) => /\/(items|extractions)/.test(path)),
+  ).toEqual([]);
+  await expect(page.getByRole('alert')).toHaveCount(0);
   for (const item of readRecordedExtraction(sharedMeeting.id)?.items ?? []) {
     await expect(itemLists.getByText(item.text)).toHaveCount(0);
   }

@@ -14,7 +14,6 @@ import {
   InvalidModelOutputError,
   MeetingNotFoundError,
   RecordedResultExistsError,
-  RecordedResultMismatchError,
   UnusableSourceIdError,
 } from '../src/cli/extraction-command-errors.js';
 import { recordExtraction } from '../src/cli/record-extraction.js';
@@ -95,7 +94,7 @@ describe('extraction:record', () => {
       databaseUrl: database.url,
       dataDir: join(await resources.dataDir(null), 'missing'),
     };
-    const seeded = await runCommand('seed', environment);
+    const seeded = await runCommand('seed', ['sample'], environment);
     expect(seeded.exitCode).toBe(0);
     const extractionsDirectory = join(
       await resources.dataDir(null),
@@ -156,6 +155,7 @@ describe('extraction:record', () => {
         actionCount: 1,
         decisionCount: 1,
         usage: MODEL_TOKENS,
+        turnProblems: [],
       });
       const path = join(extractionsDirectory, LOADED_FILE_NAME);
       const read = await readRecordedResultFile(path);
@@ -187,9 +187,11 @@ describe('extraction:record', () => {
       ]);
       await attempt;
 
-      const checked = await runCommand('extraction-check', environment, {
-        args: [join(extractionsDirectory, LOADED_FILE_NAME)],
-      });
+      const checked = await runCommand(
+        'extraction-check',
+        [join(extractionsDirectory, LOADED_FILE_NAME)],
+        environment,
+      );
 
       expect(checked.timedOut).toBe(false);
       expect(checked.exitCode, checked.stderr).toBe(0);
@@ -245,7 +247,7 @@ describe('extraction:record', () => {
   );
 
   it(
-    'LLM-R11: an answer citing a turn the meeting does not have writes nothing',
+    'LLM-R11: an answer citing a turn the meeting does not have is written and reported',
     async () => {
       const { database, extractionsDirectory } = await loadedEnvironment();
       const answer = {
@@ -256,8 +258,15 @@ describe('extraction:record', () => {
         completionOf(answer),
       ]);
 
-      await expect(attempt).rejects.toBeInstanceOf(RecordedResultMismatchError);
-      expect(await filesIn(extractionsDirectory)).toEqual([]);
+      const recorded = await attempt;
+
+      expect(recorded.turnProblems).toEqual([
+        { itemPosition: 0, reason: 'unknown_turn', turnIndex: 9999 },
+      ]);
+      const read = await readRecordedResultFile(
+        join(extractionsDirectory, LOADED_FILE_NAME),
+      );
+      expect(read.result.output.items).toHaveLength(1);
     },
     RECORD_TEST_TIMEOUT_MS,
   );
@@ -279,6 +288,33 @@ describe('extraction:record', () => {
       await expect(attempt).rejects.toBeInstanceOf(RecordedResultExistsError);
 
       expect(fake.calls).toHaveLength(0);
+      expect(await readFile(path, 'utf8')).toBe(knownContent);
+    },
+    RECORD_TEST_TIMEOUT_MS,
+  );
+
+  it(
+    'LLM-R11: a file that appears while the model answers is not overwritten',
+    async () => {
+      const { database, extractionsDirectory } = await loadedEnvironment();
+      const path = join(extractionsDirectory, LOADED_FILE_NAME);
+      const knownContent = '{"formatVersion":1,"items":[]}\n';
+
+      const attempt = recordExtraction({
+        db: database.db,
+        extractor: {
+          name: 'llm',
+          model: LLM_TEST_MODEL,
+          extract: async () => {
+            await writeFile(path, knownContent);
+            return { output: VALID_ANSWER, usage: MODEL_TOKENS };
+          },
+        },
+        meetingSourceId: LOADED_MEETING,
+        extractionsDirectory,
+      });
+
+      await expect(attempt).rejects.toBeInstanceOf(RecordedResultExistsError);
       expect(await readFile(path, 'utf8')).toBe(knownContent);
     },
     RECORD_TEST_TIMEOUT_MS,
@@ -379,9 +415,11 @@ describe('extraction:record', () => {
     async () => {
       const { environment } = await loadedEnvironment();
 
-      const result = await runCommand('extraction-record', environment, {
-        args: [LOADED_MEETING],
-      });
+      const result = await runCommand(
+        'extraction-record',
+        [LOADED_MEETING],
+        environment,
+      );
 
       expect(result.timedOut).toBe(false);
       expect(result.exitCode).toBe(1);
@@ -405,13 +443,15 @@ describe('extraction:record', () => {
         LLM_API_KEY: TEST_API_KEY,
       };
 
-      const missing = await runCommand('extraction-record', environment, {
+      const missing = await runCommand('extraction-record', [], environment, {
         env: modelEnv,
       });
-      const unknown = await runCommand('extraction-record', environment, {
-        args: [UNKNOWN_MEETING],
-        env: modelEnv,
-      });
+      const unknown = await runCommand(
+        'extraction-record',
+        [UNKNOWN_MEETING],
+        environment,
+        { env: modelEnv },
+      );
 
       expect(missing.timedOut).toBe(false);
       expect(missing.exitCode).toBe(1);

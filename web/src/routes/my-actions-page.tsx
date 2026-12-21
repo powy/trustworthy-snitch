@@ -38,6 +38,9 @@ function MyActionRow({ action }: Readonly<{ action: MyAction }>) {
   return (
     <li className="space-y-1 rounded-md border p-3">
       <p>{action.text}</p>
+      {action.reviewState === 'proposed' ? (
+        <p className="text-sm font-medium">{messages.items.toValidate}</p>
+      ) : null}
       <p className="text-sm text-muted-foreground">
         {messages.items.dueDate} {dueLabelOf(action)}
       </p>

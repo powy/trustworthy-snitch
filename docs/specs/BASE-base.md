@@ -19,9 +19,9 @@ An API and a web application that start with one command, hold two organizations
 
 - BASE-R1: `GET /api/healthz` answers `200` with `{"status":"ok"}` without a current user.
 - BASE-R2: with an empty database, the migration command creates every table and loads no row.
-- BASE-R3: `seed` on an empty database loads the organizations and users of the data source. The source is the folder named by `DATA_DIR` when it exists and holds `organizations.json`; otherwise the sample data of the repository.
+- BASE-R3: `seed` on an empty database loads the organizations and users of the source its command names. `seed:sample` loads the sample data of the repository, whatever `DATA_DIR` holds. `seed:data` loads the folder named by `DATA_DIR`, and fails before anything is written when that folder or one of its files is missing. No command chooses a source from the files it finds, and none falls back to the other source.
 - BASE-R4: `seed` refuses to run when the database already holds loaded data, and says to use `reset`.
-- BASE-R5: `reset` empties every table, then loads the data source as `seed` does.
+- BASE-R5: `reset` empties every table, then loads the source its command names (`reset:sample`, `reset:data`) as `seed` does.
 - BASE-R6: a data file that does not match its expected shape makes `seed` fail before anything is written, with a message naming the file and the field.
 - BASE-R7: `GET /api/meta` answers which source was loaded (`sample` or `data`) and when; `null` when nothing was loaded.
 - BASE-R8: `GET /api/users` lists every user with their name, title, role and organization name, for the selector.
@@ -89,12 +89,15 @@ Package scripts at the root of the repository:
 | `test:unit`, `test:integration`, `e2e` | The three test levels |
 | `db:generate` | Writes a SQL migration from the schema file |
 | `db:migrate` | Applies the migrations: creates or updates the tables, loads nothing |
-| `seed` | Loads the data source into an empty database |
-| `reset` | Empties the database, then loads the data source |
+| `seed:sample`, `seed:data` | Loads the named source into an empty database |
+| `reset:sample`, `reset:data` | Empties the database, then loads the named source |
 | `generate:client` | Regenerates the web application's API client from the API's OpenAPI document |
-| `demo` | The one command of the README: starts PostgreSQL, applies the migrations, loads the data if the database is empty, resets it if the source changed, then starts the API and the web application |
+| `demo:sample` | The one command of the README (`docker compose up --build`): starts PostgreSQL, applies the migrations, loads the sample data if the database is empty, then starts the API and the web application. It stops, changing nothing, when the database holds the data of `DATA_DIR` (BASE-D9) |
+| `demo:data` | The same with the files of the repository's `data/` folder, whatever `DATA_DIR` says outside Docker (`docker compose -f compose.yaml -f compose.data.yaml up --build`); it replaces a database that holds the sample |
 
-Loading data is never part of the API's own start: only `seed`, `reset` and `demo` load.
+Every loading command names its source (BASE-D8). The built commands take it as their one argument: `seed.js`, `reset.js` and `demo-load.js`, each followed by `sample` or `data`; a missing or unknown name is refused.
+
+Loading data is never part of the API's own start: only the `seed`, `reset` and `demo` commands load.
 
 ### Environment variables
 
@@ -102,8 +105,9 @@ Loading data is never part of the API's own start: only `seed`, `reset` and `dem
 | --- | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection string | none, required |
 | `API_PORT` | Port of the API | `3000` |
-| `DATA_DIR` | Folder of the data to load | `./data` |
+| `DATA_DIR` | Folder read by the `data` commands; the `sample` commands never read it | `./data` |
 | `LOG_LEVEL` | Log level | `info` |
+| `POSTGRES_PORT` | Port of the host on which `compose.yaml` publishes PostgreSQL; read by Docker Compose only | `5432` |
 
 Only `.env.example` is committed. `/data/` is ignored by git.
 
@@ -129,7 +133,7 @@ Latest stable versions, confirmed from the official documentation when installed
 
 | ID | Question | Default assumption | If wrong | Answer | Why |
 | --- | --- | --- | --- | --- | --- |
-| BASE-Q1 | Does the one command of the README load the data by itself? | Yes: `demo` applies the migrations, then seeds an empty database or resets when the source changed. The API's own start never loads data, and `db:migrate` alone gives an empty database | If loading must always be a separate manual step, `demo` stops after the migrations and the README shows two commands | Default accepted | Approved with the spec by the owner on 2026-12-20 |
+| BASE-Q1 | Does the one command of the README load the data by itself? | Yes: `demo` applies the migrations, then seeds an empty database or resets when the source changed. The API's own start never loads data, and `db:migrate` alone gives an empty database | If loading must always be a separate manual step, `demo` stops after the migrations and the README shows two commands | Default accepted, then narrowed on 2026-12-21: the command is now `demo:sample` or `demo:data` (BASE-D8), and only the data replaces the sample; the sample demo refuses a database that holds the data (BASE-D9) | Approved with the spec by the owner on 2026-12-20 |
 | BASE-Q2 | Is an unsigned cookie acceptable until AUTH is built? | Yes: the statement of work accepts a user selector, and the authorization behind it is real | If not, sign the cookie with a secret from the environment: one more variable, one more dependency | Default accepted | Approved with the spec by the owner on 2026-12-20 |
 | BASE-Q3 | Does everything run inside Docker, or only PostgreSQL? | Everything: `demo` is `docker compose up` with a PostgreSQL service, a one-shot loading service, the API and the web application. It needs only Docker on the machine | If only PostgreSQL runs in Docker, `demo` needs Node.js and pnpm installed, and the README says so | Default accepted | Approved with the spec by the owner on 2026-12-20 |
 
@@ -142,6 +146,8 @@ Latest stable versions, confirmed from the official documentation when installed
 - BASE-D5 (by: owner): two commands, `seed` and `reset`, and loading never hidden in the API's start. Creating an empty database stays possible on its own. Why: a command that erases must say so by its name.
 - BASE-D6 (by: owner): an organization has a language, French being the only one available. Why: extracted items are written in the organization's language; meetings can mix languages.
 - BASE-D7 (by: owner): the repository carries its own invented sample data, in the same file shape as the real data. Why: the real data never goes into the repository, and tests and CI need data.
+- BASE-D8 (by: owner, 2026-12-21): the sample data and the data of `DATA_DIR` are loaded by separate commands, and each command loads only its own source. This replaces the first form of BASE-R3, where one command chose the source from the presence of `organizations.json`. Why: what a command loads must not depend on which files happen to be there; a folder that is renamed, misplaced or not mounted then loaded the sample without a word.
+- BASE-D9 (by: owner, 2026-12-21): the demo of the sample refuses a database loaded from `DATA_DIR` and names the `reset:sample` command; the demo of the data still replaces the sample. This narrows the answer to BASE-Q1 ("resets when the source changed"). Why: the plain `docker compose up --build` asks for the sample, so typing it by habit would erase work done on the real data, which the files cannot rebuild; replacing the sample loses nothing of value.
 
 ## Rejected alternatives
 
@@ -149,6 +155,8 @@ Latest stable versions, confirmed from the official documentation when installed
 - Next.js for the web application: rejected because it adds a second server and a second place where data could be read without the API's access rule.
 - Many-to-many memberships between users and organizations: rejected because the data gives each user one organization.
 - Loading the data when the API starts: rejected because a start must never erase or fill a database by surprise.
+- One loading command that picks `DATA_DIR` when it holds `organizations.json` and the sample otherwise: built first, then rejected (BASE-D8).
+- One `DATA_SOURCE` environment variable read by `seed`, `reset` and `demo`: rejected because the choice would sit in a file instead of in the command that is typed.
 
 ## PRs
 

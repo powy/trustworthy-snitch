@@ -43,7 +43,7 @@ describe('session routes', () => {
   }> {
     const database = await resources.migratedDatabase();
     const dataDir = join(await resources.dataDir(null), 'missing');
-    await seedDatabase(database.db, dataDir);
+    await seedDatabase(database.db, 'sample', dataDir);
     app = await createTestApp([], { databaseUrl: database.url });
     return { database, dataDir, server: app.getHttpServer() };
   }
@@ -118,7 +118,7 @@ describe('session routes', () => {
       .expect(204);
     expect((await agent.get('/api/session')).status).toBe(200);
     // The reload erases the sessions: the agent's cookie now names no one.
-    await resetDatabase(database.db, dataDir);
+    await resetDatabase(database.db, 'sample', dataDir);
 
     expectProblem(
       await request(server).get('/api/session'),

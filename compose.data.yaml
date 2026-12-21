@@ -1,0 +1,13 @@
+# Added to compose.yaml to run the demo on the data of the data/ folder:
+# `docker compose -f compose.yaml -f compose.data.yaml up --build`
+# (`pnpm demo:data`).
+services:
+  # The repository is mounted read-only, and not data/ alone: Docker would
+  # create a missing data/ folder, owned by root. A missing folder must stay
+  # missing, so that the load fails and says so.
+  load:
+    command: ['node', 'api/dist/cli/demo-load.js', 'data']
+    environment:
+      DATA_DIR: /repository/data
+    volumes:
+      - .:/repository:ro

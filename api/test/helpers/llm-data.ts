@@ -102,6 +102,7 @@ export const MODEL_TOKENS = { inputTokens: 1234, outputTokens: 56 };
 export function completionOf(answer: unknown): Completion {
   return {
     text: typeof answer === 'string' ? answer : JSON.stringify(answer),
+    stopReason: 'end_turn',
     ...MODEL_TOKENS,
   };
 }

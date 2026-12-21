@@ -91,7 +91,7 @@ describe('extractorOutputJsonSchema', () => {
     );
   });
 
-  it('LLM-R4: a document following the JSON schema parses with the output format', () => {
+  it('LLM-R4: an answer with every field, null ones included, parses with the output format', () => {
     const document = {
       formatVersion: 1,
       items: [

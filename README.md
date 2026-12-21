@@ -17,13 +17,21 @@ The demo needs only Docker:
 docker compose up --build
 ```
 
-`pnpm demo` runs the same command.
+`pnpm demo:sample` runs the same command.
 
-It starts PostgreSQL, loads the data, then serves the API on
-`http://127.0.0.1:3000` and the web application on `http://localhost:5173`
-(open it at that address: sign-in is refused from any other origin, see
-`WEB_ORIGIN` below).
-`GET /api/meta` tells which data was loaded.
+It starts PostgreSQL, loads the invented sample data of `sample-data/`, then
+serves the API on `http://127.0.0.1:3000` and the web application on
+`http://localhost:5173` (open it at that address: sign-in is refused from any
+other origin, see `WEB_ORIGIN` below). `GET /api/meta` tells which data was
+loaded.
+
+Three ports of the machine must be free: 5432 (PostgreSQL), 3000 and 5173.
+When another PostgreSQL already uses 5432, choose another port for this one;
+the demo itself does not use it:
+
+```sh
+POSTGRES_PORT=5433 docker compose up --build
+```
 
 A banner says when the data shown is the invented sample.
 
@@ -39,9 +47,10 @@ argon2id hash. One shared password is acceptable only because every user is
 fictional: never load real users with it.
 
 A database loaded before sign-in existed has users without a password, and
-the demo load does not load unchanged data again: after upgrading, run
-`docker compose run --rm load node api/dist/cli/reset.js` (or `pnpm reset`,
-or `docker compose down -v`) so that every user gets the password.
+the demo load does not load unchanged data again: after upgrading, load the
+data again with one of the reset commands below (or `pnpm reset:sample`,
+`pnpm reset:data`, or `docker compose down -v`) so that every user gets the
+password.
 
 The users of the sample data, all with that password. When the sample is
 loaded, the sign-in page also lists them, and a click fills the email:
@@ -68,36 +77,63 @@ open the application at that origin. The session cookie is `Secure` when
 `docker compose down -v` stops the demo and removes the database volume, and
 with it the data loaded into it.
 
-The demo loads the data again only when the source changes between
-`sample-data/` and `data/`. After editing the files of `data/`, load them
+### Your own data
+
+Each command names the data it loads; none chooses for you. To run the demo
+on the files of the `data/` folder (`organizations.json` and `users.json`, in
+the shape of `sample-data/`):
+
+```sh
+docker compose -f compose.yaml -f compose.data.yaml up --build
+```
+
+`pnpm demo:data` runs the same command. It fails, and says which file is
+missing, when `data/` is not there: it never loads the sample in its place.
+`data/` is never committed.
+
+The demo of the data replaces a database that holds the sample. The demo of
+the sample refuses a database that holds your data, so that typing the first
+command by habit erases nothing. A demo that finds its own data already
+loaded does not load it again. After editing the files of `data/`, load them
 with:
 
 ```sh
-docker compose run --rm load node api/dist/cli/reset.js
+docker compose -f compose.yaml -f compose.data.yaml run --rm load node api/dist/cli/reset.js data
 ```
 
-(`pnpm reset` in development.)
+To go back to the sample:
 
-For development, start only the database, then the applications:
+```sh
+docker compose run --rm load node api/dist/cli/reset.js sample
+```
+
+### Development
+
+Start only the database, then the applications:
 
 ```sh
 docker compose up -d postgres
 cp .env.example .env
 pnpm install
 pnpm db:migrate
-pnpm seed
+pnpm seed:sample
 pnpm dev
 ```
 
 `pnpm dev` serves the web application on `http://localhost:5173` and
 forwards `/api` to the API on port 3000.
 
-`pnpm reset` empties every table and loads the data again.
+| Command | What it does |
+| --- | --- |
+| `pnpm seed:sample` | Loads `sample-data/` into an empty database |
+| `pnpm seed:data` | Loads the folder named by `DATA_DIR` (`./data`) into an empty database |
+| `pnpm reset:sample` | Empties every table, then loads `sample-data/` |
+| `pnpm reset:data` | Empties every table, then loads the folder named by `DATA_DIR` |
 
-The data comes from the `data/` folder when it holds `organizations.json`
-(with `users.json`, and `meetings.json` with the transcript files it names,
-when there are meetings), and from `sample-data/` otherwise. `data/` is never
-committed.
+A data folder holds `organizations.json` and `users.json`, and `meetings.json`
+with the transcript files it names when there are meetings.
+
+With `POSTGRES_PORT` changed, give the same port to `DATABASE_URL` in `.env`.
 
 ## Extraction by a real model
 
@@ -110,6 +146,9 @@ transcript (one line per turn: index, speaker, text) and the meeting date to
 the configured provider. The only provider written is Anthropic: the
 transcript is then sent to the Anthropic API. Nothing is sent when
 `EXTRACTOR` is `replay` or unset.
+
+These variables are read by `pnpm dev`, not by the Docker demo: the demo
+always replays.
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
@@ -130,19 +169,23 @@ counts of its latest run when it has them.
 
 ### Recording a model's result
 
-`pnpm --silent extraction:record <meeting source id>`, on a loaded database
-and with the variables above (`EXTRACTOR=llm` included), sends that meeting's
-transcript to the configured provider and writes its answer as
+`EXTRACTOR=llm pnpm --silent extraction:record <meeting source id>`, on a
+loaded database and with the `LLM_*` variables above in `.env`, sends that
+meeting's transcript to the configured provider and writes its answer as
 `DATA_DIR/extractions/<meeting source id>.json`, the recorded result the replay
-extractor uses; `pnpm reset` then loads it when the data comes from `DATA_DIR`.
-The answer is checked against the output format and the meeting's turns before
-it is written, and nothing is written when it does not match. An existing file
+extractor uses; `pnpm reset:data` then loads it.
+Nothing is written when the answer does not match the output format. An item
+citing a turn the meeting does not have is kept in the file and named in a
+warning: an extraction drops it. An existing file
 is never replaced: remove it first to record the meeting again. The command
 prints the file name, the counts of actions and decisions and the tokens spent.
 
+Set `EXTRACTOR=llm` on that command line only, never in `.env`: `pnpm dev`
+reads the same file, so the application would call the model too.
+
 With the sample data loaded, the file still goes to `DATA_DIR/extractions/`:
-the sample keeps its own `sample-data/extractions/`, so `pnpm reset` does not
-load it. Remove such files before putting real data in `DATA_DIR`: loading
+the sample keeps its own `sample-data/extractions/`, so `pnpm reset:sample`
+does not load it. Remove such files before putting real data in `DATA_DIR`: loading
 refuses a recorded result that names no meeting of `meetings.json`.
 
 ### Tokens on the sample data
@@ -156,7 +199,8 @@ refuses a recorded result that names no meeting of `meetings.json`.
 | `meeting-moulin-point-rapide` | 7 | not measured | not measured |
 
 No model has been called on the sample data yet: the counts are filled by
-running `pnpm --silent extraction:record` on each meeting with a provider key.
+running `EXTRACTOR=llm pnpm --silent extraction:record` on each meeting with a
+provider key.
 
 ## Status
 

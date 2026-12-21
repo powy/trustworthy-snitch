@@ -93,6 +93,14 @@ describe('parseExtractorOutput', () => {
     expect(parsed?.items[0]).toMatchObject({ dueText: null, dueDate: null });
   });
 
+  it('EXT-R10: a blank due text is no deadline', () => {
+    const parsed = parseExtractorOutput(
+      outputOf([actionOf({ dueText: '' }), actionOf({ dueText: '   ' })]),
+    );
+
+    expect(parsed?.items).toMatchObject([{ dueText: null }, { dueText: null }]);
+  });
+
   it('EXT-R10: an owner is trimmed', () => {
     const parsed = parseExtractorOutput(
       outputOf([actionOf({ owner: '  Hugo Testeur ' })]),
@@ -139,10 +147,13 @@ describe('parseExtractorOutput', () => {
     ],
     ['an impossible due date', outputOf([actionOf({ dueDate: '2026-02-30' })])],
     [
+      'a due date of year 0000',
+      outputOf([actionOf({ dueDate: '0000-01-01' })]),
+    ],
+    [
       'a due date in another format',
       outputOf([actionOf({ dueDate: '06/03/2026' })]),
     ],
-    ['an empty due text', outputOf([actionOf({ dueText: '' })])],
     [
       'a due text of 201 characters',
       outputOf([actionOf({ dueText: 'a'.repeat(201) })]),

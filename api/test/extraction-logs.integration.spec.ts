@@ -91,7 +91,7 @@ describe('the logs of an extraction', () => {
       const directory = await resources.dataDir(meetingDataFiles);
       await writeMeetingFiles(directory, extractionMeetingsContents);
       await writeRecordedResults(directory, extractionRecordedResults);
-      await seedDatabase(database.db, directory);
+      await seedDatabase(database.db, 'data', directory);
       const [emptyMeeting] = await database.db
         .select({ id: meetings.id })
         .from(meetings)
@@ -116,6 +116,8 @@ describe('the logs of an extraction', () => {
         cwd: apiRoot,
         env: {
           ...process.env,
+          // No test calls a model, whatever the shell exports.
+          EXTRACTOR: 'replay',
           DATABASE_URL: database.url,
           API_PORT: String(port),
           LOG_LEVEL: 'trace',

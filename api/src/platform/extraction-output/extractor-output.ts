@@ -45,14 +45,20 @@ const ownerSchema = storableText
   .nullish()
   .transform((name) => name ?? null);
 
+// A blank deadline is no deadline (EXT-D14).
 const dueTextSchema = storableText
-  .min(1)
   .max(MAX_DUE_TEXT_LENGTH)
+  .transform((text) => (text.trim() === '' ? null : text))
   .nullish()
   .transform((text) => text ?? null);
 
+// The date pattern accepts year 0000, which a PostgreSQL date refuses: the
+// run would fail on the insert with internal_error, not invalid_output.
+const EARLIEST_STORABLE_DATE = '0001-01-01';
+
 const dueDateSchema = z.iso
   .date()
+  .refine((date) => date >= EARLIEST_STORABLE_DATE)
   .nullish()
   .transform((date) => date ?? null);
 
