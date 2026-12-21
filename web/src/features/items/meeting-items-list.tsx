@@ -251,6 +251,7 @@ function EditItemForm({
         {messages.items.textLabel}
         <textarea
           className="block w-full rounded-md border p-1"
+          maxLength={2000}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
@@ -291,6 +292,7 @@ function EditItemForm({
           <input
             type="text"
             className="block rounded-md border p-1"
+            maxLength={200}
             value={otherName}
             onChange={(event) => setOtherName(event.target.value)}
           />
