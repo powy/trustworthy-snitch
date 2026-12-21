@@ -5,6 +5,7 @@ import {
 } from '@tanstack/react-router';
 import { MeetingPage } from '@/routes/meeting-page';
 import { MeetingsPage } from '@/routes/meetings-page';
+import { MyActionsPage } from '@/routes/my-actions-page';
 import { NotFoundPage } from '@/routes/not-found-page';
 import { RootLayout } from '@/routes/root-layout';
 import { SharedItemsPage } from '@/routes/shared-items-page';
@@ -32,10 +33,17 @@ const sharedItemsRoute = createRoute({
   component: SharedItemsPage,
 });
 
+const myActionsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/my-actions',
+  component: MyActionsPage,
+});
+
 const routeTree = rootRoute.addChildren([
   meetingsRoute,
   meetingRoute,
   sharedItemsRoute,
+  myActionsRoute,
 ]);
 
 export const router = createRouter({ routeTree });

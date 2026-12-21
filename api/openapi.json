@@ -680,6 +680,20 @@
         ],
         "type": "object"
       },
+      "MyActionsResponse": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/SharedItemResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "actions"
+        ],
+        "type": "object"
+      },
       "SelectableUserResponse": {
         "properties": {
           "id": {
@@ -1482,6 +1496,28 @@
         "summary": "The data source that was loaded",
         "tags": [
           "Meta"
+        ]
+      }
+    },
+    "/api/my-actions": {
+      "get": {
+        "operationId": "listMyActions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyActionsResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "List the open actions of the current user",
+        "tags": [
+          "MyActions"
         ]
       }
     },

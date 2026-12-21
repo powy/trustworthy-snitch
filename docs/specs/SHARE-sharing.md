@@ -92,7 +92,7 @@ None added.
 | PR | Behavior | Requirements | Safe on main | Branch | Number | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | SHARE-P1 | Share an item with a colleague; the "Partagé avec moi" page; the cross-organization test | SHARE-R1 to R9, R12, R13 | usable alone | feat/share-p1 | | open |
-| SHARE-P2 | The "Mes actions" page | SHARE-R10, R11, R14 | usable alone | | | todo |
+| SHARE-P2 | The "Mes actions" page | SHARE-R10, R11, R14 | usable alone | feat/share-p2 | | open |
 
 ### Why this cut
 
@@ -106,3 +106,26 @@ P1 is the complete sharing path with its protection tests. P2 is a second view o
 | SHARE-R12 to R14 | e2e | One journey, extended |
 
 ## Closing
+
+Delivered in two PRs (SHARE-P1 and P2). Every requirement SHARE-R1 to R14 is delivered, and each has at least one test whose name starts with its ID, or lists it among the IDs it starts with.
+
+Where the tests are, since the test plan above was written before the PRs:
+
+- SHARE-R1 to R8: `api/test/sharing.integration.spec.ts`, with the unit tests of `isValidShareRecipient` (`api/src/features/sharing/item-share.spec.ts`) and `sharedItemOf` (`api/src/features/sharing/shared-item.spec.ts`).
+- SHARE-R9: `ITEM_ROUTES` in `api/test/cross-organization-items.integration.spec.ts`, which holds `GET /api/shared-items` and `GET /api/my-actions`; its coverage test detects a documented response with an `items`, `actions` or `reviewState` property. Both item share routes are in `MEETING_ROUTES` (`api/test/meeting-isolation.integration.spec.ts`).
+- SHARE-R10 and R11: `api/test/my-actions.integration.spec.ts`, with the unit tests of `myActionsOf` (`api/src/features/sharing/my-actions.spec.ts`).
+- SHARE-R12 to R14: the browser journey of `e2e/sharing.spec.ts`, and the web unit tests of `shareCandidatesOf` and `sharedItemSourceOf`.
+
+Choices made while building, the spec leaving them open:
+
+- A new extraction keeps an item that has an item share, with the mark "a newer extraction exists", as if a human had touched it (EXT-D5).
+- In `POST /api/items/:itemId/shares`, a missing or malformed `userId` answers `400 invalid_request`; a well-formed identifier of nobody answers `422 invalid_recipient`. Sharing again keeps the first sharer and date.
+- The recipients of an item are listed by name; the shared items newest share first, rejected ones included with their state.
+- `GET /api/my-actions` includes proposed actions (only rejected ones are left out), orders equal deadlines by meeting start, then item id, and gives `sharedBy` and `sharedAt` null for an action of one of the user's meetings even when it was also shared with them.
+- The "Mes actions" page shows each action's deadline, its meeting's title and date, who shared it when it was shared, and a link to the meeting or the notice "Vous n'avez pas accès à cette transcription".
+
+Left for later:
+
+- The review findings kept for later in the review documents of SHARE-P1 and SHARE-P2 (among them: no paging of the two lists, the item identifier pipe and the owner resolution written in both the items and the sharing features).
+- The journey relies on `e2e/extraction.spec.ts` having extracted its meeting first, and compares dates formatted in the test process and in the browser, so both run in the same time zone.
+- The Test plan's integration row still says "Filled when each PR is planned": this section replaces it.

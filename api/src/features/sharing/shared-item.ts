@@ -42,21 +42,39 @@ export function sharedItemOf(
   row: SharedItemRow,
   grantedAccess: GrantedMeetingAccess | null,
 ): SharedItem {
+  const { sharedByName, sharedAt, ...fields } = row;
+  return sharedItemFrom(fields, grantedAccess, { sharedByName, sharedAt });
+}
+
+// The fields of an item as the repository reads them, without its share.
+export type SharedItemFields = Omit<SharedItemRow, 'sharedByName' | 'sharedAt'>;
+
+// Who shared the item with the user, and when.
+export type ItemShareFacts = Readonly<{ sharedByName: string; sharedAt: Date }>;
+
+// SHARE-R7, SHARE-R10: the one builder of a SharedItem. No source turn reaches
+// it. meeting.id is the meeting's id only when grantedAccess is not null;
+// sharedBy and sharedAt are null when share is null.
+export function sharedItemFrom(
+  fields: SharedItemFields,
+  grantedAccess: GrantedMeetingAccess | null,
+  share: ItemShareFacts | null,
+): SharedItem {
   return {
-    id: row.id,
-    type: row.type,
-    text: row.text,
-    owner: { kind: row.ownerKind, name: row.ownerName },
-    dueText: row.dueText,
-    dueDate: row.dueDate,
-    actionStatus: row.actionStatus,
-    reviewState: row.reviewState,
+    id: fields.id,
+    type: fields.type,
+    text: fields.text,
+    owner: { kind: fields.ownerKind, name: fields.ownerName },
+    dueText: fields.dueText,
+    dueDate: fields.dueDate,
+    actionStatus: fields.actionStatus,
+    reviewState: fields.reviewState,
     meeting: {
-      id: grantedAccess === null ? null : row.meetingId,
-      title: row.meetingTitle,
-      startedAt: row.meetingStartedAt.toISOString(),
+      id: grantedAccess === null ? null : fields.meetingId,
+      title: fields.meetingTitle,
+      startedAt: fields.meetingStartedAt.toISOString(),
     },
-    sharedBy: { name: row.sharedByName },
-    sharedAt: row.sharedAt.toISOString(),
+    sharedBy: share === null ? null : { name: share.sharedByName },
+    sharedAt: share === null ? null : share.sharedAt.toISOString(),
   };
 }

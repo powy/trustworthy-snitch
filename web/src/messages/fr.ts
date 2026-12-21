@@ -113,6 +113,11 @@ export const messages = {
     label: 'Navigation principale',
     meetings: 'Mes réunions',
     sharedWithMe: 'Partagé avec moi',
+    myActions: 'Mes actions',
+  },
+  myActions: {
+    title: 'Mes actions',
+    empty: 'Vous n’avez aucune action ouverte.',
   },
   sharing: {
     title: 'Partagé avec moi',

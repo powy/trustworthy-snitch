@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateItemData, CreateItemResponses, CreateSessionData, CreateSessionResponses, DeleteSessionData, DeleteSessionResponses, GetHealthData, GetHealthResponses, GetLatestExtractionData, GetLatestExtractionResponses, GetMeetingData, GetMeetingResponses, GetMeetingTranscriptData, GetMeetingTranscriptResponses, GetMetaData, GetMetaResponses, GetSessionData, GetSessionResponses, ListColleaguesData, ListColleaguesResponses, ListItemSharesData, ListItemSharesResponses, ListMeetingItemsData, ListMeetingItemsResponses, ListMeetingsData, ListMeetingsResponses, ListSharedItemsData, ListSharedItemsResponses, ListUsersData, ListUsersResponses, RevokeMeetingShareData, RevokeMeetingShareResponses, ShareItemData, ShareItemResponses, StartExtractionData, StartExtractionErrors, StartExtractionResponses, UpdateItemData, UpdateItemResponses } from './types.gen';
+import type { CreateItemData, CreateItemResponses, CreateSessionData, CreateSessionResponses, DeleteSessionData, DeleteSessionResponses, GetHealthData, GetHealthResponses, GetLatestExtractionData, GetLatestExtractionResponses, GetMeetingData, GetMeetingResponses, GetMeetingTranscriptData, GetMeetingTranscriptResponses, GetMetaData, GetMetaResponses, GetSessionData, GetSessionResponses, ListColleaguesData, ListColleaguesResponses, ListItemSharesData, ListItemSharesResponses, ListMeetingItemsData, ListMeetingItemsResponses, ListMeetingsData, ListMeetingsResponses, ListMyActionsData, ListMyActionsResponses, ListSharedItemsData, ListSharedItemsResponses, ListUsersData, ListUsersResponses, RevokeMeetingShareData, RevokeMeetingShareResponses, ShareItemData, ShareItemResponses, StartExtractionData, StartExtractionErrors, StartExtractionResponses, UpdateItemData, UpdateItemResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -108,6 +108,11 @@ export const getMeetingTranscript = <ThrowOnError extends boolean = false>(optio
  * The data source that was loaded
  */
 export const getMeta = <ThrowOnError extends boolean = false>(options?: Options<GetMetaData, ThrowOnError>): RequestResult<GetMetaResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetMetaResponses, unknown, ThrowOnError>({ url: '/api/meta', ...options });
+
+/**
+ * List the open actions of the current user
+ */
+export const listMyActions = <ThrowOnError extends boolean = false>(options?: Options<ListMyActionsData, ThrowOnError>): RequestResult<ListMyActionsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListMyActionsResponses, unknown, ThrowOnError>({ url: '/api/my-actions', ...options });
 
 /**
  * End the session

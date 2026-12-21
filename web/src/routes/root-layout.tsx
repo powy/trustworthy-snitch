@@ -21,6 +21,9 @@ export function RootLayout() {
             <Link to="/shared-with-me" className="underline">
               {messages.nav.sharedWithMe}
             </Link>
+            <Link to="/my-actions" className="underline">
+              {messages.nav.myActions}
+            </Link>
           </nav>
         ) : null}
         {currentUser.data ? (

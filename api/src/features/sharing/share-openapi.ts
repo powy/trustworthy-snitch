@@ -89,3 +89,8 @@ export class SharedItemsResponse {
   @ApiProperty({ type: [SharedItemResponse] })
   items!: SharedItemResponse[];
 }
+
+export class MyActionsResponse {
+  @ApiProperty({ type: [SharedItemResponse] })
+  actions!: SharedItemResponse[];
+}

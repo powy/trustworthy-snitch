@@ -1,4 +1,8 @@
-import { sharedItemOf, type SharedItemRow } from './shared-item.js';
+import {
+  sharedItemFrom,
+  sharedItemOf,
+  type SharedItemRow,
+} from './shared-item.js';
 
 const MEETING_ID = 'meeting-1';
 
@@ -118,5 +122,38 @@ describe('sharedItemOf', () => {
       actionStatus: null,
       reviewState: 'rejected',
     });
+  });
+});
+
+describe('sharedItemFrom', () => {
+  const member = { access: 'member', accessReason: 'participant' } as const;
+
+  it('SHARE-R10: without a share, sharedBy and sharedAt are null', () => {
+    const {
+      sharedByName: _sharedByName,
+      sharedAt: _sharedAt,
+      ...fields
+    } = rowOf();
+
+    const item = sharedItemFrom(fields, member, null);
+
+    expect(item.sharedBy).toBeNull();
+    expect(item.sharedAt).toBeNull();
+    expect(item.meeting.id).toBe(MEETING_ID);
+    expect(item.text).toBe('Envoyer le devis');
+  });
+
+  it('SHARE-R10: sharedItemOf gives what sharedItemFrom gives with the row’s share', () => {
+    const row = rowOf();
+    const { sharedByName: _sharedByName, sharedAt: _sharedAt, ...fields } = row;
+
+    for (const grantedAccess of [null, member]) {
+      expect(sharedItemOf(row, grantedAccess)).toEqual(
+        sharedItemFrom(fields, grantedAccess, {
+          sharedByName: row.sharedByName,
+          sharedAt: row.sharedAt,
+        }),
+      );
+    }
   });
 });
