@@ -1,5 +1,6 @@
 import {
   describeRecordedExtraction,
+  describeTurnProblems,
   recordedResultFileNameOf,
 } from './record-extraction.js';
 
@@ -20,6 +21,7 @@ describe('describeRecordedExtraction', () => {
     fileName: 'meeting-a.json',
     actionCount: 3,
     decisionCount: 1,
+    turnProblems: [],
   };
 
   it('LLM-R11: the success line gives the file, the counts and the tokens, and nothing of the data', () => {
@@ -38,5 +40,28 @@ describe('describeRecordedExtraction', () => {
     expect(describeRecordedExtraction({ ...recorded, usage: null })).toContain(
       'no token count reported',
     );
+  });
+});
+
+describe('describeTurnProblems', () => {
+  const recorded = {
+    fileName: 'meeting-a.json',
+    actionCount: 1,
+    decisionCount: 0,
+    usage: null,
+  };
+
+  it('LLM-R11: the warning names each item an extraction would drop, and there is none without a problem', () => {
+    const warning = describeTurnProblems({
+      ...recorded,
+      turnProblems: [
+        { itemPosition: 0, reason: 'unknown_turn', turnIndex: 412 },
+      ],
+    });
+
+    expect(warning).toBe(
+      'Warning: meeting-a.json was written, but an extraction would drop these items:\nitems[0].sourceTurns: turn 412 is not in the transcript',
+    );
+    expect(describeTurnProblems({ ...recorded, turnProblems: [] })).toBeNull();
   });
 });

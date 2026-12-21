@@ -43,6 +43,8 @@ export default defineConfig({
         LOG_LEVEL: 'warn',
         // AUTH-R7: the origin the browser sends, the web application's own.
         WEB_ORIGIN: webUrl,
+        // No test calls a model, whatever the shell exports.
+        EXTRACTOR: 'replay',
         // Long enough to see a run in progress, and to leave the page and come back while it runs.
         REPLAY_DELAY_MS: '3000',
       },

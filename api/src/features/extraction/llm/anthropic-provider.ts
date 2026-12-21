@@ -12,6 +12,7 @@ import {
   type Completion,
   type CompletionOptions,
   type LlmProvider,
+  type StopReason,
 } from './llm-provider.js';
 
 export const ANTHROPIC_API_URL = 'https://api.anthropic.com';
@@ -30,18 +31,34 @@ function providerErrorOf(error: unknown): unknown {
   if (error instanceof APIUserAbortError) {
     return new ProviderError('refused');
   }
+  // The status is a bare number, safe to log; a connection error has none.
+  const status =
+    error instanceof APIError && typeof error.status === 'number'
+      ? error.status
+      : null;
   if (
     error instanceof APIConnectionError ||
     error instanceof RequestTimeoutError ||
     error instanceof RateLimitError ||
     error instanceof InternalServerError
   ) {
-    return new ProviderError('unavailable');
+    return new ProviderError('unavailable', status);
   }
   if (error instanceof APIError) {
-    return new ProviderError('refused');
+    return new ProviderError('refused', status);
   }
   return error;
+}
+
+function stopReasonOf(reason: string | null): StopReason {
+  switch (reason) {
+    case 'end_turn':
+    case 'max_tokens':
+    case 'refusal':
+      return reason;
+    default:
+      return 'other';
+  }
 }
 
 export function createAnthropicProvider(
@@ -81,6 +98,7 @@ export function createAnthropicProvider(
         .join('');
       return {
         text,
+        stopReason: stopReasonOf(response.stop_reason),
         inputTokens: response.usage.input_tokens,
         outputTokens: response.usage.output_tokens,
       };
