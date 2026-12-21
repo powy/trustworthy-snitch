@@ -123,7 +123,7 @@ describe('meeting data loading', () => {
     const { db } = await resources.migratedDatabase();
     const directory = await dataDirWith(fullContents);
 
-    await seedDatabase(db, directory);
+    await seedDatabase(db, 'data', directory);
 
     const loaded = await readLoadedMeetings(db);
     expect([...loaded.keys()].sort()).toEqual([
@@ -179,20 +179,20 @@ describe('meeting data loading', () => {
     const { db } = await resources.migratedDatabase();
     const sampleSourceIds = SAMPLE_MEETING_SOURCE_IDS;
 
-    await seedDatabase(db, await missingDataDir());
+    await seedDatabase(db, 'sample', await missingDataDir());
 
     expect([...(await readLoadedMeetings(db)).keys()].sort()).toEqual(
       sampleSourceIds,
     );
     expect(sampleSourceIds).toHaveLength(5);
 
-    await resetDatabase(db, await dataDirWith(fullContents));
+    await resetDatabase(db, 'data', await dataDirWith(fullContents));
     expect([...(await readLoadedMeetings(db)).keys()].sort()).toEqual([
       'meeting-test-full',
       'meeting-test-listed-owner',
     ]);
 
-    await resetDatabase(db, await missingDataDir());
+    await resetDatabase(db, 'sample', await missingDataDir());
     expect([...(await readLoadedMeetings(db)).keys()].sort()).toEqual(
       sampleSourceIds,
     );
@@ -202,7 +202,7 @@ describe('meeting data loading', () => {
     const { db } = await resources.migratedDatabase();
     const directory = await resources.dataDir(inventedDataFiles);
 
-    await seedDatabase(db, directory);
+    await seedDatabase(db, 'data', directory);
 
     expect((await readLoadedMeetings(db)).size).toBe(0);
     expect((await snapshotDatabase(db)).users).toHaveLength(
@@ -295,7 +295,7 @@ describe('meeting data loading', () => {
       const { db } = await resources.migratedDatabase();
       const directory = await dataDirWith(contents);
 
-      const failure = await seedDatabase(db, directory).then(
+      const failure = await seedDatabase(db, 'data', directory).then(
         () => null,
         (error: unknown) => error,
       );
@@ -316,7 +316,7 @@ describe('meeting data loading', () => {
 
   it('MEET-R2: reset with a bad meeting leaves the database as it was', async () => {
     const { db } = await resources.migratedDatabase();
-    await seedDatabase(db, await dataDirWith(fullContents));
+    await seedDatabase(db, 'data', await dataDirWith(fullContents));
     const before = {
       base: await snapshotDatabase(db),
       meetings: await snapshotMeetingTables(db),
@@ -327,9 +327,9 @@ describe('meeting data loading', () => {
       transcripts: { 'transcripts/bad.json': transcriptEntry('bad') },
     });
 
-    await expect(resetDatabase(db, badDirectory)).rejects.toBeInstanceOf(
-      DataFileError,
-    );
+    await expect(
+      resetDatabase(db, 'data', badDirectory),
+    ).rejects.toBeInstanceOf(DataFileError);
 
     expect({
       base: await snapshotDatabase(db),

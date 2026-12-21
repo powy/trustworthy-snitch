@@ -5,6 +5,7 @@ import {
   extractionPollingIntervalOf,
   extractionVersionOf,
   extractionViewOf,
+  isReusedStart,
   runErrorMessageOf,
 } from './extraction-view.ts';
 
@@ -114,6 +115,14 @@ describe('extractionPollingIntervalOf', () => {
     expect(extractionPollingIntervalOf({ status: 'failed' })).toBe(false);
     expect(extractionPollingIntervalOf(null)).toBe(false);
     expect(extractionPollingIntervalOf(undefined)).toBe(false);
+  });
+});
+
+describe('isReusedStart', () => {
+  it('EXT-D11: a start is a reuse when the API answers 200, not when it creates a run (202) or one is in progress (409)', () => {
+    expect(isReusedStart(200)).toBe(true);
+    expect(isReusedStart(202)).toBe(false);
+    expect(isReusedStart(409)).toBe(false);
   });
 });
 

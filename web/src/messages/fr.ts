@@ -40,8 +40,7 @@ export const messages = {
     shares: 'Partagée avec',
     sharedOutsideOrganization: 'Partagé hors de l’organisation',
     revokeShare: (name: string) => `Retirer le partage avec ${name}`,
-    revokeShareConfirm: (name: string) =>
-      `Retirer le partage avec ${name} ? Cette personne n’aura plus accès à la réunion.`,
+    revokeShareConfirm: (name: string) => `Retirer le partage avec ${name} ?`,
     revokeShareError: 'Le retrait du partage a échoué. Réessayez.',
   },
   extraction: {
@@ -56,6 +55,7 @@ export const messages = {
       failed: 'Extraction en échec',
     },
     nothingDetected: 'Aucune action ni décision détectée',
+    alreadyUpToDate: 'Le résultat est déjà à jour.',
     errors: {
       no_recorded_result:
         'Aucun résultat enregistré n’existe pour cette réunion.',
