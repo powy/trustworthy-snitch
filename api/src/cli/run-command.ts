@@ -3,14 +3,33 @@ import { connectDatabase, type Database } from '../core/database/database.js';
 
 export type CommandContext = Readonly<{ config: Config; db: Database }>;
 
+// The first text code along the causes of an error. Drizzle wraps a database
+// error: the SQLSTATE or the network code is on the cause, not on the wrapper.
+// The depth is bounded so that a chain that loops on itself ends.
+const MAX_CAUSE_DEPTH = 10;
+
+function failureCodeOf(error: Error): string | null {
+  let current: unknown = error;
+  for (let depth = 0; depth < MAX_CAUSE_DEPTH; depth += 1) {
+    if (!(current instanceof Error)) {
+      return null;
+    }
+    if ('code' in current && typeof current.code === 'string') {
+      return current.code;
+    }
+    current = current.cause;
+  }
+  return null;
+}
+
 // What the commands print about a failure: a name and a code, never a message
 // that may hold a value of the data (rule 12 of AGENTS.md).
 export function describeUnexpectedFailure(error: unknown): string {
-  if (error instanceof Error) {
-    const code = 'code' in error ? ` (${String(error.code)})` : '';
-    return `${error.name}${code}`;
+  if (!(error instanceof Error)) {
+    return 'unknown failure';
   }
-  return 'unknown failure';
+  const code = failureCodeOf(error);
+  return code === null ? error.name : `${error.name} (${code})`;
 }
 
 // Runs a command: loads the configuration, connects, prints the one line the
