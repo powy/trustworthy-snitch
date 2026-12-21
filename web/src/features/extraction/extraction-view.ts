@@ -60,6 +60,15 @@ export function extractionPollingIntervalOf(
   return false;
 }
 
+// EXT-R3, EXT-D11: the API answers 200 when a start reused the finished run
+// made from the same inputs, 202 when it created a run, 409 when one is in
+// progress. Only the reuse changes nothing on the page, so the page says it.
+const REUSED_RUN_STATUS = 200;
+
+export function isReusedStart(responseStatus: number): boolean {
+  return responseStatus === REUSED_RUN_STATUS;
+}
+
 // EXT-R25: one message per run error code; null (a failed run without a code,
 // never expected) gives the internal_error message.
 export function runErrorMessageOf(

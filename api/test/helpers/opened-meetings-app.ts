@@ -52,7 +52,7 @@ export async function startMeetingsApp(
   if (options.recordedResults !== undefined) {
     await writeRecordedResults(directory, options.recordedResults);
   }
-  await seedDatabase(database.db, directory);
+  await seedDatabase(database.db, 'data', directory);
   await options.beforeStart?.(database.db);
   const app: NestExpressApplication = await createTestApp([], {
     ...options.configOverrides,

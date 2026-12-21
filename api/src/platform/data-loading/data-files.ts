@@ -83,6 +83,8 @@ function reasonOf(issue: z.core.$ZodIssue): string {
       return `expected ${issue.expected}`;
     case 'too_small':
       return issue.origin === 'string' ? 'must not be empty' : 'is too small';
+    case 'too_big':
+      return issue.origin === 'string' ? 'is too long' : 'is too large';
     case 'invalid_format':
       return 'is not a valid value';
     case 'invalid_value':
@@ -111,10 +113,15 @@ function parseJson(fileName: string, text: string): unknown {
   }
 }
 
+export const MUST_BE_A_LIST = 'must be a list';
+
+// topLevelReason is what the file as a whole must be: it is the reason given
+// when the file is of another kind (a list where an object is expected).
 export function parseFile<Output>(
   fileName: string,
   text: string,
   schema: z.ZodType<Output>,
+  topLevelReason: string,
 ): Output {
   const parsed = schema.safeParse(parseJson(fileName, text));
   if (parsed.success) {
@@ -125,7 +132,7 @@ export function parseFile<Output>(
     throw new DataFileError(fileName, null, 'is not valid');
   }
   const fieldPath = fieldPathOf(issue.path);
-  const reason = fieldPath === null ? 'must be a list' : reasonOf(issue);
+  const reason = fieldPath === null ? topLevelReason : reasonOf(issue);
   throw new DataFileError(fileName, fieldPath, reason);
 }
 
@@ -253,7 +260,12 @@ function parseMeetingRecords(
   organizationSourceIds: ReadonlySet<string>,
   userOrganizations: KnownUsers,
 ): MeetingRecord[] {
-  const entries = parseFile(MEETINGS_FILE, meetingsJson, meetingFileSchema);
+  const entries = parseFile(
+    MEETINGS_FILE,
+    meetingsJson,
+    meetingFileSchema,
+    MUST_BE_A_LIST,
+  );
   refuseDuplicates(
     MEETINGS_FILE,
     'id',
@@ -311,13 +323,19 @@ export function parseDataFiles(files: {
     ORGANIZATIONS_FILE,
     files.organizationsJson,
     organizationFileSchema,
+    MUST_BE_A_LIST,
   );
   refuseDuplicates(
     ORGANIZATIONS_FILE,
     'id',
     organizations.map((organization) => organization.id),
   );
-  const users = parseFile(USERS_FILE, files.usersJson, userFileSchema);
+  const users = parseFile(
+    USERS_FILE,
+    files.usersJson,
+    userFileSchema,
+    MUST_BE_A_LIST,
+  );
   refuseDuplicates(
     USERS_FILE,
     'id',

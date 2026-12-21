@@ -33,7 +33,10 @@ export default defineConfig({
   webServer: [
     {
       name: 'api',
-      command: 'node api/dist/main.js',
+      // Playwright starts the web servers before the global setup, and the
+      // API refuses a database whose migrations were not applied: they are
+      // applied here first. The global setup then loads the data.
+      command: 'node api/dist/cli/db-migrate.js && node api/dist/main.js',
       cwd: '..',
       url: `${apiUrl}/api/healthz`,
       reuseExistingServer: false,

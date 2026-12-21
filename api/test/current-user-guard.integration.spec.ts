@@ -49,7 +49,7 @@ describe('the current-user guard', () => {
   ) {
     const database = await resources.migratedDatabase();
     const dataDir = join(await resources.dataDir(null), 'missing');
-    await seedDatabase(database.db, dataDir);
+    await seedDatabase(database.db, 'sample', dataDir);
     app = await createTestApp(testControllers, { databaseUrl: database.url });
     return { database, server: app.getHttpServer() };
   }
