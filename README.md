@@ -75,6 +75,9 @@ the configured provider. The only provider written is Anthropic: the
 transcript is then sent to the Anthropic API. Nothing is sent when
 `EXTRACTOR` is `replay` or unset.
 
+These variables are read by `pnpm dev`, not by the Docker demo: the demo
+always replays.
+
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `EXTRACTOR` | `replay` or `llm` | `replay` |
