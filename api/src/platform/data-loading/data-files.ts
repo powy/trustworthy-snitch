@@ -125,8 +125,7 @@ export function parseFile<Output>(
     throw new DataFileError(fileName, null, 'is not valid');
   }
   const fieldPath = fieldPathOf(issue.path);
-  const reason = fieldPath === null ? 'must be a list' : reasonOf(issue);
-  throw new DataFileError(fileName, fieldPath, reason);
+  throw new DataFileError(fileName, fieldPath, reasonOf(issue));
 }
 
 // The position of the first value that was already seen, or null.
