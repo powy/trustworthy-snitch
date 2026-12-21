@@ -50,6 +50,19 @@ export function visibleItemsOf<Item extends ReviewedItem>(
     : items.filter((item) => item.reviewState !== 'rejected');
 }
 
+// ITEM-R15: the words of a review state, the same on every page that shows an
+// item.
+export function reviewStateLabelOf(
+  reviewState: MeetingItemResponse['reviewState'],
+): string {
+  const labels = {
+    proposed: messages.items.toValidate,
+    validated: messages.items.validated,
+    rejected: messages.items.rejected,
+  } as const;
+  return labels[reviewState];
+}
+
 // ITEM-R15, ITEM-R16, ITEM-R17: the marks of an item, in this order: its review
 // state (toValidate, validated or rejected), then defaultOwner when
 // ownerIsDefault, then newerExtraction when newerExtraction.
@@ -61,13 +74,8 @@ export function itemMarksOf(
     >
   >,
 ): string[] {
-  const reviewStateMarks = {
-    proposed: messages.items.toValidate,
-    validated: messages.items.validated,
-    rejected: messages.items.rejected,
-  } as const;
   return [
-    reviewStateMarks[item.reviewState],
+    reviewStateLabelOf(item.reviewState),
     ...(item.ownerIsDefault ? [messages.items.defaultOwner] : []),
     ...(item.newerExtraction ? [messages.items.newerExtraction] : []),
   ];

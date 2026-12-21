@@ -12,6 +12,7 @@ import {
   ownerChoiceValueOf,
   ownerChoicesOf,
   ownerRequestOf,
+  reviewStateLabelOf,
   sourceTurnsOf,
   splitItemsByType,
   visibleItemsOf,
@@ -142,6 +143,13 @@ describe('itemMarksOf and originLabelOf', () => {
         }
       }
     }
+    expect(
+      (['proposed', 'validated', 'rejected'] as const).map(reviewStateLabelOf),
+    ).toEqual([
+      messages.items.toValidate,
+      messages.items.validated,
+      messages.items.rejected,
+    ]);
     expect(originLabelOf({ origin: 'machine' })).toBe(
       messages.items.origin.machine,
     );
