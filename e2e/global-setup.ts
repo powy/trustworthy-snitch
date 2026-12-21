@@ -17,16 +17,21 @@ export default function prepareDatabase(): void {
       'E2E_DATABASE_URL is not set: the journeys need a database they may erase',
     );
   }
-  // A data folder that does not exist: the commands load the sample data.
+  // The reset names the sample (BASE-D8). The data folder does not exist, so
+  // that no file of a real `data/` folder is ever read by the journeys.
   const emptyFolder = mkdtempSync(join(tmpdir(), 'snitch-e2e-'));
   const env = {
     ...process.env,
     DATABASE_URL: databaseUrl,
     DATA_DIR: join(emptyFolder, 'missing'),
   };
+  const commands = [
+    ['api/dist/cli/db-migrate.js'],
+    ['api/dist/cli/reset.js', 'sample'],
+  ];
   try {
-    for (const command of ['db-migrate', 'reset']) {
-      execFileSync(process.execPath, [`api/dist/cli/${command}.js`], {
+    for (const command of commands) {
+      execFileSync(process.execPath, command, {
         cwd: repositoryRoot,
         env,
         stdio: 'inherit',
