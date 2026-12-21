@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { sql } from 'drizzle-orm';
 import { countRows, snapshotDatabase } from './helpers/database-snapshot.js';
 import { runCommand } from './helpers/run-command.js';
 import {
@@ -98,8 +99,6 @@ describe('data commands', () => {
     ['reset', 'no source name', []],
     ['reset', 'an unknown source name', [MARKED_VALUE]],
     ['reset', 'two source names', ['data', 'sample']],
-    ['demo-load', 'no source name', []],
-    ['demo-load', 'an unknown source name', [MARKED_VALUE]],
   ] as const)(
     'BASE-R3: the %s command given %s names the two sources, loads nothing and exits non-zero',
     async (command, _case, commandArguments) => {
@@ -117,6 +116,34 @@ describe('data commands', () => {
       expect(result.stderr).not.toContain(MARKED_VALUE);
       expect(result.stdout).not.toContain(MARKED_VALUE);
       expect(await countRows(database.db)).toEqual(emptyTables);
+    },
+    COMMAND_TEST_TIMEOUT_MS,
+  );
+
+  it.each([
+    ['no source name', []],
+    ['an unknown source name', [MARKED_VALUE]],
+    ['two source names', ['sample', 'data']],
+  ] as const)(
+    'BASE-R3: the demo-load command given %s names the two sources, creates no table and exits non-zero',
+    async (_case, commandArguments) => {
+      const database = await resources.emptyDatabase();
+
+      const result = await runCommand('demo-load', commandArguments, {
+        databaseUrl: database.url,
+        dataDir: await resources.dataDir(inventedDataFiles),
+      });
+
+      expect(result.timedOut).toBe(false);
+      expect(result.exitCode).not.toBe(0);
+      expect(result.stderr).toContain('sample');
+      expect(result.stderr).toContain('data');
+      expect(result.stderr).not.toContain(MARKED_VALUE);
+      expect(result.stdout).not.toContain(MARKED_VALUE);
+      const tables = await database.db.execute(
+        sql`select table_name from information_schema.tables where table_schema = 'public'`,
+      );
+      expect(tables.rows).toEqual([]);
     },
     COMMAND_TEST_TIMEOUT_MS,
   );

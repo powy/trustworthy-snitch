@@ -54,6 +54,14 @@ describe('describeUnexpectedFailure', () => {
     expect(describeUnexpectedFailure(wrapper)).toBe('DrizzleQueryError');
   });
 
+  it('describeUnexpectedFailure gives the name alone, and ends, when the causes loop on themselves', () => {
+    const first = errorNamed('DrizzleQueryError', MARKED_VALUE);
+    const second = errorNamed('Error', MARKED_VALUE, first);
+    first.cause = second;
+
+    expect(describeUnexpectedFailure(first)).toBe('DrizzleQueryError');
+  });
+
   it('describeUnexpectedFailure never gives a message, and ignores a code that is not a text', () => {
     const databaseError = Object.assign(errorNamed('error', MARKED_VALUE), {
       code: { detail: MARKED_VALUE },

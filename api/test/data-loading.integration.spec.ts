@@ -324,7 +324,7 @@ describe('data loading', () => {
     expect(await snapshotDatabase(db)).toEqual(before);
   });
 
-  it('BASE-Q1: the demo loading seeds an empty database, keeps it when the source is unchanged, resets it when the source changed', async () => {
+  it('BASE-Q1: the demo loading seeds an empty database, keeps it when the source is unchanged, replaces the sample by the data', async () => {
     const { db } = await resources.migratedDatabase();
     const dataDir = await resources.dataDir(inventedDataFiles);
 
