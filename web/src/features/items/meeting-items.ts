@@ -63,6 +63,15 @@ export function reviewStateLabelOf(
   return labels[reviewState];
 }
 
+// ITEM-R7, ITEM-R17: validating is offered until the item is validated, and
+// again while it carries the "newer extraction" mark, which only a validation
+// clears.
+export function canValidate(
+  item: Readonly<Pick<MeetingItemResponse, 'reviewState' | 'newerExtraction'>>,
+): boolean {
+  return item.reviewState !== 'validated' || item.newerExtraction;
+}
+
 // ITEM-R15, ITEM-R16, ITEM-R17: the marks of an item, in this order: its review
 // state (toValidate, validated or rejected), then defaultOwner when
 // ownerIsDefault, then newerExtraction when newerExtraction.

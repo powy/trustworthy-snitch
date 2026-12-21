@@ -8,6 +8,7 @@ import {
   actionStatusLabelOf,
   actionStatusOfValue,
   type ActionStatus,
+  canValidate,
   dueLabelOf,
   itemEditPlanOf,
   itemMarksOf,
@@ -202,11 +203,11 @@ function ItemRow({ item, rowContext, withDueDate }: ItemRowProps) {
         />
       ) : (
         <div className="flex gap-1">
-          {item.reviewState === 'validated' ? null : (
+          {canValidate(item) ? (
             <Button type="button" size="xs" onClick={() => review('validated')}>
               {messages.items.validate}
             </Button>
-          )}
+          ) : null}
           {item.reviewState === 'rejected' ? null : (
             <Button
               type="button"
@@ -294,6 +295,7 @@ function EditItemForm({
         {messages.items.textLabel}
         <textarea
           className="block w-full rounded-md border p-1"
+          maxLength={2000}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
@@ -412,6 +414,7 @@ function OwnerSelect({
           <input
             type="text"
             className="block rounded-md border p-1"
+            maxLength={200}
             value={otherName}
             onChange={(event) => onOtherNameChange(event.target.value)}
           />

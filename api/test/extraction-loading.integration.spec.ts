@@ -67,7 +67,7 @@ describe('loading the recorded results', () => {
       'notes.txt': 'not a recorded result',
     });
 
-    await seedDatabase(database.db, directory);
+    await seedDatabase(database.db, 'data', directory);
 
     const seeded = await recordedResultsOf(database.db);
     expect([...seeded.keys()].sort()).toEqual([
@@ -92,7 +92,7 @@ describe('loading the recorded results', () => {
     );
 
     await database.db.delete(recordedExtractions);
-    await resetDatabase(database.db, directory);
+    await resetDatabase(database.db, 'data', directory);
 
     expect([...(await recordedResultsOf(database.db)).keys()].sort()).toEqual([
       EMPTY_MEETING,
@@ -113,12 +113,14 @@ describe('loading the recorded results', () => {
         },
       });
 
-      await expect(seedDatabase(database.db, directory)).rejects.toMatchObject({
+      await expect(
+        seedDatabase(database.db, 'data', directory),
+      ).rejects.toMatchObject({
         name: 'DataFileError',
         fileName: `extractions/${EXTRACT_MEETING}.json`,
       });
       expect(await database.db.select().from(organizations)).toEqual([]);
-      const result = await runCommand('seed', {
+      const result = await runCommand('seed', ['data'], {
         databaseUrl: database.url,
         dataDir: directory,
       });
@@ -138,7 +140,9 @@ describe('loading the recorded results', () => {
       'meeting-test-unknown.json': { formatVersion: 1, items: [] },
     });
 
-    await expect(seedDatabase(database.db, directory)).rejects.toMatchObject({
+    await expect(
+      seedDatabase(database.db, 'data', directory),
+    ).rejects.toMatchObject({
       name: 'DataFileError',
       fileName: 'extractions/meeting-test-unknown.json',
     });
@@ -151,7 +155,7 @@ describe('loading the recorded results', () => {
     const database = await resources.migratedDatabase();
     const missingDirectory = join(await resources.dataDir(null), 'missing');
 
-    await seedDatabase(database.db, missingDirectory);
+    await seedDatabase(database.db, 'sample', missingDirectory);
 
     const seeded = await recordedResultsOf(database.db);
     expect([...seeded.keys()].sort()).toEqual([

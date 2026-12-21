@@ -4,6 +4,7 @@ import request from 'supertest';
 import { ProblemError } from '../src/core/problem-details/problem-details.js';
 import { PublicRoute } from '../src/platform/current-user/public-route.decorator.js';
 import { createTestApp } from './helpers/create-test-app.js';
+import { createTestResources } from './helpers/test-resources.js';
 
 // Test-only controller, marked public so that its requests reach the handler:
 // these tests are about the error format, not access. Feature code must not
@@ -23,14 +24,21 @@ class ProblemProbeController {
 }
 
 describe('problem details', () => {
+  const resources = createTestResources();
   let app: NestExpressApplication;
 
+  // A database of its own: the application starts a job worker and recovers
+  // the runs left behind on the database it is given.
   beforeAll(async () => {
-    app = await createTestApp([ProblemProbeController]);
+    const database = await resources.migratedDatabase();
+    app = await createTestApp([ProblemProbeController], {
+      databaseUrl: database.url,
+    });
   });
 
   afterAll(async () => {
     await app.close();
+    await resources.release();
   });
 
   it('BASE-R13: an unknown route under /api answers 404 not_found as problem details', async () => {
