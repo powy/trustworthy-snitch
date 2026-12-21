@@ -16,7 +16,8 @@ type MeetingRoute = Readonly<{
 
 // MEET-R11, AGENTS.md rule 5: every route that carries :meetingId. A new route
 // carrying :meetingId is added to this list; the test below fails when a
-// documented route is missing from it.
+// documented route with a path parameter, whatever its name, is missing from
+// it.
 export const MEETING_ROUTES: readonly MeetingRoute[] = [
   { method: 'get', path: '/api/meetings/:meetingId', reachableStatus: 200 },
   {
@@ -220,7 +221,7 @@ describe('the isolation of meeting routes', () => {
     const started = await start();
     const document = createOpenApiDocument(started.app);
     const documented = Object.entries(document.paths)
-      .filter(([path]) => path.includes('{meetingId}'))
+      .filter(([path]) => path.includes('{'))
       .flatMap(([path, item]) =>
         HTTP_METHODS.filter((method) => item[method] !== undefined).map(
           (method) => `${method.toUpperCase()} ${path}`,
