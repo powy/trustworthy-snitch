@@ -27,11 +27,11 @@ class UsersResponse {
   users!: SelectableUserResponse[];
 }
 
-@PublicRoute()
 @Controller('users')
 export class UsersController {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
+  @PublicRoute()
   @Get()
   @ApiOperation({
     operationId: 'listUsers',
