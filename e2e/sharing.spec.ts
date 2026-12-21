@@ -228,6 +228,8 @@ test('SHARE-R12, SHARE-R13, SHARE-R14: a participant shares an item with a colle
       .filter({ hasText: action.text });
     await expect(row).toBeVisible();
     await expect(row).toContainText(dueLabelOf(action));
+    // Nobody validated these actions: the page says so.
+    await expect(row).toContainText(messages.items.toValidate);
     await expect(row).toContainText(meeting.title);
     await expect(row).toContainText(formatMeetingDate(meeting.startedAt));
     await expect(
