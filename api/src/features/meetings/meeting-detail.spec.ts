@@ -94,4 +94,30 @@ describe('meetingDetailOf', () => {
       expect(detail.externalParticipants).toEqual(rows.externalParticipants);
     }
   });
+
+  it('MEET-R6, MEET-R7: a column the rows carry beyond the listed fields does not reach the detail', () => {
+    const [participant] = rows.participants;
+    const [externalParticipant] = rows.externalParticipants;
+    if (participant === undefined || externalParticipant === undefined) {
+      throw new Error('The fixture has no participant.');
+    }
+    const widerRows = {
+      ...rows,
+      meeting: {
+        ...rows.meeting,
+        owner: { ...rows.meeting.owner, email: 'owner@example.test' },
+      },
+      participants: [{ ...participant, email: 'participant@example.test' }],
+      externalParticipants: [
+        { ...externalParticipant, email: 'external@example.test' },
+      ],
+    };
+
+    const detail = meetingDetailOf(
+      { access: 'outside', accessReason: 'shared' },
+      widerRows,
+    );
+
+    expect(JSON.stringify(detail)).not.toContain('example.test');
+  });
 });

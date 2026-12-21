@@ -20,7 +20,7 @@ export async function startOpenedMeetingsApp(
   const database = await resources.migratedDatabase();
   const directory = await resources.dataDir(meetingDataFiles);
   await writeMeetingFiles(directory, openedMeetingsContents);
-  await seedDatabase(database.db, directory);
+  await seedDatabase(database.db, 'data', directory);
   const app: NestExpressApplication = await createTestApp([], {
     databaseUrl: database.url,
   });

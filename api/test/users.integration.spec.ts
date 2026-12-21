@@ -32,7 +32,7 @@ describe('GET /api/users', () => {
   it('BASE-R8: GET /api/users lists every user with name, title, role and organization name, without a current user', async () => {
     const database = await resources.migratedDatabase();
     const missingDataDir = join(await resources.dataDir(null), 'missing');
-    await seedDatabase(database.db, missingDataDir);
+    await seedDatabase(database.db, 'sample', missingDataDir);
     app = await createTestApp([], { databaseUrl: database.url });
 
     const response = await request(app.getHttpServer()).get('/api/users');

@@ -97,6 +97,16 @@ describe('request validation', () => {
     expectInvalidRequest(response);
   });
 
+  it('BASE-R13: a JSON body over the size limit answers 400 invalid_request, not 500', async () => {
+    const nameOverTheBodyLimit = 'x'.repeat(200_000);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/test-validation/body')
+      .send({ name: nameOverTheBodyLimit, count: 1 });
+
+    expectInvalidRequest(response);
+  });
+
   it('BASE-R14: a valid request reaches the handler with the parsed values', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/test-validation/body')

@@ -1,4 +1,6 @@
-# `pnpm demo` starts everything. For development, start only the database:
+# `docker compose up --build` (`pnpm demo:sample`) starts everything on the
+# sample data; compose.data.yaml adds the data of the data/ folder
+# (`pnpm demo:data`). For development, start only the database:
 # `docker compose up -d postgres`.
 services:
   postgres:
@@ -7,28 +9,28 @@ services:
       POSTGRES_USER: snitch
       POSTGRES_PASSWORD: snitch
       POSTGRES_DB: snitch
+    # Published for development only: the services below reach PostgreSQL on
+    # the Compose network. POSTGRES_PORT moves it when 5432 is taken.
     ports:
-      - '127.0.0.1:5432:5432'
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres-data:/var/lib/postgresql
+    # Over TCP: while the image initialises an empty volume, its temporary
+    # server answers on the local socket only and is not ready for the loader.
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U snitch -d snitch']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U snitch -d snitch']
       interval: 2s
       timeout: 3s
       retries: 30
 
-  # One-shot: applies the migrations, then seeds, resets or keeps the data.
-  # The repository is mounted read-only so that DATA_DIR sees the data/ folder
-  # when it exists, and Docker never creates one.
+  # One-shot: applies the migrations, then seeds or keeps the sample data,
+  # which is in the image. compose.data.yaml makes it load data/ instead.
   load:
     build: .
     image: snitch-app
-    command: ['node', 'api/dist/cli/demo-load.js']
+    command: ['node', 'api/dist/cli/demo-load.js', 'sample']
     environment:
       DATABASE_URL: postgres://snitch:snitch@postgres:5432/snitch
-      DATA_DIR: /repository/data
-    volumes:
-      - .:/repository:ro
     depends_on:
       postgres:
         condition: service_healthy

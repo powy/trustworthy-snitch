@@ -7,9 +7,9 @@ class HealthResponse {
   status!: 'ok';
 }
 
-@PublicRoute()
 @Controller('healthz')
 export class HealthController {
+  @PublicRoute()
   @Get()
   @ApiOperation({ operationId: 'getHealth', summary: 'Liveness probe' })
   @ApiOkResponse({ type: HealthResponse })
