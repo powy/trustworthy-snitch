@@ -23,6 +23,14 @@ It starts PostgreSQL, loads the invented sample data of `sample-data/`, then
 serves the API on `http://127.0.0.1:3000` and the web application on
 `http://127.0.0.1:5173`. `GET /api/meta` tells which data was loaded.
 
+Three ports of the machine must be free: 5432 (PostgreSQL), 3000 and 5173.
+When another PostgreSQL already uses 5432, choose another port for this one;
+the demo itself does not use it:
+
+```sh
+POSTGRES_PORT=5433 docker compose up --build
+```
+
 `docker compose down -v` stops the demo and removes the database volume, and
 with it the data loaded into it.
 
@@ -75,6 +83,8 @@ pnpm dev
 | `pnpm seed:data` | Loads the folder named by `DATA_DIR` (`./data`) into an empty database |
 | `pnpm reset:sample` | Empties every table, then loads `sample-data/` |
 | `pnpm reset:data` | Empties every table, then loads the folder named by `DATA_DIR` |
+
+With `POSTGRES_PORT` changed, give the same port to `DATABASE_URL` in `.env`.
 ## Status
 
 Work in progress.
