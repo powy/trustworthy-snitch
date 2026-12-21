@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { MeetingRecord } from './meeting-files.js';
 
 export type DataSourceKind = 'sample' | 'data';
 
@@ -17,9 +18,16 @@ export type UserRecord = Readonly<{
   role: 'admin' | 'member';
 }>;
 
+export type {
+  ExternalParticipantRecord,
+  MeetingRecord,
+  TranscriptTurnRecord,
+} from './meeting-files.js';
+
 export type DataSet = Readonly<{
   organizations: readonly OrganizationRecord[];
   users: readonly UserRecord[];
+  meetings: readonly MeetingRecord[];
 }>;
 
 // Names the file and the field, never a value of the file.
@@ -41,13 +49,18 @@ export class DataFileError extends Error {
 const ORGANIZATIONS_FILE = 'organizations.json';
 const USERS_FILE = 'users.json';
 
-const nonEmptyText = z.string().min(1);
+// PostgreSQL cannot store a NUL character in a text column.
+export const storableText = z
+  .string()
+  .refine((text) => !text.includes('\u0000'));
+
+const nonEmptyText = storableText.min(1);
 
 const organizationFileSchema = z.array(
   z.object({
     id: nonEmptyText,
     name: nonEmptyText,
-    sector: z.string().nullable(),
+    sector: storableText.nullable(),
   }),
 );
 
@@ -57,7 +70,7 @@ const userFileSchema = z.array(
     organization_id: nonEmptyText,
     name: nonEmptyText,
     email: z.email().transform((email) => email.toLowerCase()),
-    title: z.string().nullable(),
+    title: storableText.nullable(),
     role: z.enum(['admin', 'member']),
   }),
 );
@@ -69,7 +82,7 @@ function reasonOf(issue: z.core.$ZodIssue): string {
     case 'invalid_type':
       return `expected ${issue.expected}`;
     case 'too_small':
-      return 'must not be empty';
+      return issue.origin === 'string' ? 'must not be empty' : 'is too small';
     case 'invalid_format':
       return 'is not a valid value';
     case 'invalid_value':
@@ -98,7 +111,7 @@ function parseJson(fileName: string, text: string): unknown {
   }
 }
 
-function parseFile<Output>(
+export function parseFile<Output>(
   fileName: string,
   text: string,
   schema: z.ZodType<Output>,
@@ -112,8 +125,7 @@ function parseFile<Output>(
     throw new DataFileError(fileName, null, 'is not valid');
   }
   const fieldPath = fieldPathOf(issue.path);
-  const reason = fieldPath === null ? 'must be a list' : reasonOf(issue);
-  throw new DataFileError(fileName, fieldPath, reason);
+  throw new DataFileError(fileName, fieldPath, reasonOf(issue));
 }
 
 // The position of the first value that was already seen, or null.
@@ -143,9 +155,156 @@ function refuseDuplicates(
   }
 }
 
+const MEETINGS_FILE = 'meetings.json';
+
+const optionalText = storableText.nullish().transform((text) => text ?? null);
+
+const meetingFileSchema = z.array(
+  z.object({
+    id: nonEmptyText,
+    organization_id: nonEmptyText,
+    title: nonEmptyText,
+    started_at: z.iso.datetime({ offset: true }),
+    duration_minutes: z.int().min(0).max(2_147_483_647),
+    owner_id: nonEmptyText,
+    participant_ids: z.array(nonEmptyText),
+    external_participants: z.array(
+      z.object({
+        name: nonEmptyText,
+        company: optionalText,
+        title: optionalText,
+      }),
+    ),
+    shared_with: z.array(nonEmptyText),
+    language: storableText.refine((language) =>
+      languagesOf(language).every(Boolean),
+    ),
+    source: z.enum(['assistant', 'import']),
+    transcript: nonEmptyText,
+  }),
+);
+
+// "fr, en" -> ['fr', 'en']
+function languagesOf(language: string): string[] {
+  return language.split(',').map((part) => part.trim());
+}
+
+type KnownUsers = ReadonlyMap<string, string>;
+
+function refuseMeetingField(
+  meetingPosition: number,
+  field: string,
+  reason: string,
+): never {
+  throw new DataFileError(
+    MEETINGS_FILE,
+    `[${meetingPosition}].${field}`,
+    reason,
+  );
+}
+
+// A participant of the meeting's organization, listed once.
+function checkParticipants(
+  meetingPosition: number,
+  participantSourceIds: readonly string[],
+  organizationSourceId: string,
+  userOrganizations: KnownUsers,
+): void {
+  const seen = new Set<string>();
+  for (const [index, sourceId] of participantSourceIds.entries()) {
+    const field = `participant_ids[${index}]`;
+    if (userOrganizations.get(sourceId) !== organizationSourceId) {
+      refuseMeetingField(
+        meetingPosition,
+        field,
+        'names no user of the meeting organization',
+      );
+    }
+    if (seen.has(sourceId)) {
+      refuseMeetingField(meetingPosition, field, 'is listed twice');
+    }
+    seen.add(sourceId);
+  }
+}
+
+// A recipient may belong to another organization (MEET-Q1).
+function checkShareRecipients(
+  meetingPosition: number,
+  recipientSourceIds: readonly string[],
+  userOrganizations: KnownUsers,
+): void {
+  const seen = new Set<string>();
+  for (const [index, sourceId] of recipientSourceIds.entries()) {
+    const field = `shared_with[${index}]`;
+    if (!userOrganizations.has(sourceId)) {
+      refuseMeetingField(meetingPosition, field, 'names no user');
+    }
+    if (seen.has(sourceId)) {
+      refuseMeetingField(meetingPosition, field, 'is listed twice');
+    }
+    seen.add(sourceId);
+  }
+}
+
+// MEET-R1, MEET-R2: every reference is checked here, before anything is written.
+function parseMeetingRecords(
+  meetingsJson: string,
+  organizationSourceIds: ReadonlySet<string>,
+  userOrganizations: KnownUsers,
+): MeetingRecord[] {
+  const entries = parseFile(MEETINGS_FILE, meetingsJson, meetingFileSchema);
+  refuseDuplicates(
+    MEETINGS_FILE,
+    'id',
+    entries.map((entry) => entry.id),
+  );
+  return entries.map((entry, position) => {
+    if (!organizationSourceIds.has(entry.organization_id)) {
+      refuseMeetingField(
+        position,
+        'organization_id',
+        'names no organization of organizations.json',
+      );
+    }
+    if (userOrganizations.get(entry.owner_id) !== entry.organization_id) {
+      refuseMeetingField(
+        position,
+        'owner_id',
+        'names no user of the meeting organization',
+      );
+    }
+    checkParticipants(
+      position,
+      entry.participant_ids,
+      entry.organization_id,
+      userOrganizations,
+    );
+    checkShareRecipients(position, entry.shared_with, userOrganizations);
+
+    const ownerIsListed = entry.participant_ids.includes(entry.owner_id);
+    return {
+      sourceId: entry.id,
+      organizationSourceId: entry.organization_id,
+      title: entry.title,
+      startedAt: new Date(entry.started_at),
+      durationMinutes: entry.duration_minutes,
+      ownerSourceId: entry.owner_id,
+      participantSourceIds: ownerIsListed
+        ? entry.participant_ids
+        : [...entry.participant_ids, entry.owner_id],
+      externalParticipants: entry.external_participants,
+      sharedWithSourceIds: entry.shared_with,
+      languages: languagesOf(entry.language),
+      source: entry.source,
+      transcriptPath: entry.transcript,
+    };
+  });
+}
+
 export function parseDataFiles(files: {
   organizationsJson: string;
   usersJson: string;
+  meetingsJson?: string;
 }): DataSet {
   const organizations = parseFile(
     ORGANIZATIONS_FILE,
@@ -197,5 +356,13 @@ export function parseDataFiles(files: {
       title: user.title,
       role: user.role,
     })),
+    meetings:
+      files.meetingsJson === undefined
+        ? []
+        : parseMeetingRecords(
+            files.meetingsJson,
+            organizationIds,
+            new Map(users.map((user) => [user.id, user.organization_id])),
+          ),
   };
 }

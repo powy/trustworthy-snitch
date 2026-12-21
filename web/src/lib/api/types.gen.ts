@@ -12,6 +12,21 @@ export type HealthResponse = {
     status: 'ok';
 };
 
+export type ListedMeetingResponse = {
+    access: 'member' | 'outside';
+    accessReason: 'participant' | 'shared';
+    durationMinutes: number;
+    id: string;
+    organizationName: string;
+    ownerName: string;
+    startedAt: string;
+    title: string;
+};
+
+export type MeetingsResponse = {
+    meetings: Array<ListedMeetingResponse>;
+};
+
 export type MetaResponse = {
     /**
      * The data source that was loaded, null when nothing was.
@@ -65,6 +80,19 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type ListMeetingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/meetings';
+};
+
+export type ListMeetingsResponses = {
+    200: MeetingsResponse;
+};
+
+export type ListMeetingsResponse = ListMeetingsResponses[keyof ListMeetingsResponses];
 
 export type GetMetaData = {
     body?: never;

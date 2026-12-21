@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
+import { access, readFile, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getTableName, is, sql } from 'drizzle-orm';
@@ -11,7 +11,9 @@ import {
   parseDataFiles,
   type DataSet,
   type DataSourceKind,
+  type TranscriptTurnRecord,
 } from './data-files.js';
+import { parseTranscriptFile, resolveTranscriptPath } from './meeting-files.js';
 import {
   chooseDemoLoadStep,
   DemoLoadRefusedError,
@@ -28,7 +30,9 @@ export const MAX_DATA_FILE_BYTES = 10 * 1024 * 1024;
 
 const ORGANIZATIONS_FILE = 'organizations.json';
 const USERS_FILE = 'users.json';
-// A statement takes at most 65535 parameters; users have 6 columns to write.
+const MEETINGS_FILE = 'meetings.json';
+// A statement takes at most 65535 parameters; the widest row, a transcript
+// turn, has 7 columns to write.
 const INSERT_BATCH_SIZE = 1000;
 
 export class DatabaseAlreadyLoadedError extends Error {
@@ -54,6 +58,20 @@ function isMissingFileError(error: unknown): boolean {
   );
 }
 
+// For a file that may be absent. Only a missing file or folder means "not
+// there": any other error is reported.
+async function fileExists(path: string, fileName: string): Promise<boolean> {
+  try {
+    await access(path);
+    return true;
+  } catch (error) {
+    if (isMissingFileError(error)) {
+      return false;
+    }
+    throw new DataFileError(fileName, null, 'cannot be read');
+  }
+}
+
 // BASE-R3, BASE-D8: each source has its own folder, and DATA_DIR is never
 // looked at for the sample.
 function directoryOfSource(
@@ -63,19 +81,16 @@ function directoryOfSource(
   return sourceKind === 'data' ? resolve(dataDir) : SAMPLE_DATA_DIR;
 }
 
-async function readDataFile(
-  directory: string,
-  fileName: string,
+// The error names the file and field the caller chose, never the path: a
+// transcript path may carry a meeting title.
+async function readBoundedTextFile(
+  path: string,
+  refuse: (reason: string) => DataFileError,
 ): Promise<string> {
-  const path = join(directory, fileName);
   try {
     const { size } = await stat(path);
     if (size > MAX_DATA_FILE_BYTES) {
-      throw new DataFileError(
-        fileName,
-        null,
-        `is larger than ${MAX_DATA_FILE_BYTES} bytes`,
-      );
+      throw refuse(`is larger than ${MAX_DATA_FILE_BYTES} bytes`);
     }
     return await readFile(path, 'utf8');
   } catch (error) {
@@ -83,16 +98,74 @@ async function readDataFile(
       throw error;
     }
     if (isMissingFileError(error)) {
-      throw new DataFileError(fileName, null, 'was not found');
+      throw refuse('was not found');
     }
-    throw new DataFileError(fileName, null, 'cannot be read');
+    throw refuse('cannot be read');
   }
 }
 
-export async function readDataSet(directory: string): Promise<DataSet> {
+function readDataFile(directory: string, fileName: string): Promise<string> {
+  return readBoundedTextFile(
+    join(directory, fileName),
+    (reason) => new DataFileError(fileName, null, reason),
+  );
+}
+
+type TranscriptTurnsBySourceId = ReadonlyMap<
+  string,
+  readonly TranscriptTurnRecord[]
+>;
+
+// The data files, read and checked: what the transaction then writes.
+export type LoadedData = Readonly<{
+  dataSet: DataSet;
+  transcriptTurns: TranscriptTurnsBySourceId;
+}>;
+
+async function readTranscriptTurns(
+  directory: string,
+  meetings: DataSet['meetings'],
+): Promise<TranscriptTurnsBySourceId> {
+  const turnsBySourceId = new Map<string, readonly TranscriptTurnRecord[]>();
+  for (const [position, meeting] of meetings.entries()) {
+    const path = resolveTranscriptPath(
+      directory,
+      position,
+      meeting.transcriptPath,
+    );
+    const transcriptJson = await readBoundedTextFile(
+      path,
+      (reason) =>
+        new DataFileError(MEETINGS_FILE, `[${position}].transcript`, reason),
+    );
+    turnsBySourceId.set(
+      meeting.sourceId,
+      parseTranscriptFile(position, meeting.sourceId, transcriptJson),
+    );
+  }
+  return turnsBySourceId;
+}
+
+// meetings.json is optional: a folder without it has no meetings.
+export async function readDataSet(directory: string): Promise<LoadedData> {
   const organizationsJson = await readDataFile(directory, ORGANIZATIONS_FILE);
   const usersJson = await readDataFile(directory, USERS_FILE);
-  return parseDataFiles({ organizationsJson, usersJson });
+  const hasMeetingsFile = await fileExists(
+    join(directory, MEETINGS_FILE),
+    MEETINGS_FILE,
+  );
+  const meetingsJson = hasMeetingsFile
+    ? await readDataFile(directory, MEETINGS_FILE)
+    : undefined;
+  const dataSet = parseDataFiles({
+    organizationsJson,
+    usersJson,
+    meetingsJson,
+  });
+  return {
+    dataSet,
+    transcriptTurns: await readTranscriptTurns(directory, dataSet.meetings),
+  };
 }
 
 function inBatches<Item>(items: readonly Item[], batchSize: number): Item[][] {
@@ -103,13 +176,14 @@ function inBatches<Item>(items: readonly Item[], batchSize: number): Item[][] {
   return batches;
 }
 
-async function insertDataSet(
+type InsertedIds = ReadonlyMap<string, string>;
+
+async function insertOrganizations(
   transaction: Transaction,
-  source: DataSourceKind,
-  dataSet: DataSet,
-): Promise<LoadSummary> {
-  const organizationIdBySourceId = new Map<string, string>();
-  for (const batch of inBatches(dataSet.organizations, INSERT_BATCH_SIZE)) {
+  organizations: DataSet['organizations'],
+): Promise<InsertedIds> {
+  const idBySourceId = new Map<string, string>();
+  for (const batch of inBatches(organizations, INSERT_BATCH_SIZE)) {
     const rows = await transaction
       .insert(schema.organizations)
       .values(batch)
@@ -118,25 +192,166 @@ async function insertDataSet(
         sourceId: schema.organizations.sourceId,
       });
     for (const row of rows) {
-      organizationIdBySourceId.set(row.sourceId, row.id);
+      idBySourceId.set(row.sourceId, row.id);
+    }
+  }
+  return idBySourceId;
+}
+
+async function insertUsers(
+  transaction: Transaction,
+  users: DataSet['users'],
+  organizationIds: InsertedIds,
+): Promise<InsertedIds> {
+  const idBySourceId = new Map<string, string>();
+  for (const batch of inBatches(users, INSERT_BATCH_SIZE)) {
+    const rows = await transaction
+      .insert(schema.users)
+      .values(
+        batch.map((user) => ({
+          sourceId: user.sourceId,
+          organizationId: requireId(organizationIds, user.organizationSourceId),
+          name: user.name,
+          email: user.email,
+          title: user.title,
+          role: user.role,
+        })),
+      )
+      .returning({ id: schema.users.id, sourceId: schema.users.sourceId });
+    for (const row of rows) {
+      idBySourceId.set(row.sourceId, row.id);
+    }
+  }
+  return idBySourceId;
+}
+
+type InsertedMeeting = Readonly<{ id: string; organizationId: string }>;
+
+async function insertMeetings(
+  transaction: Transaction,
+  meetings: DataSet['meetings'],
+  organizationIds: InsertedIds,
+  userIds: InsertedIds,
+): Promise<ReadonlyMap<string, InsertedMeeting>> {
+  const meetingBySourceId = new Map<string, InsertedMeeting>();
+  for (const batch of inBatches(meetings, INSERT_BATCH_SIZE)) {
+    const rows = await transaction
+      .insert(schema.meetings)
+      .values(
+        batch.map((meeting) => ({
+          organizationId: requireId(
+            organizationIds,
+            meeting.organizationSourceId,
+          ),
+          sourceId: meeting.sourceId,
+          title: meeting.title,
+          startedAt: meeting.startedAt,
+          durationMinutes: meeting.durationMinutes,
+          ownerId: requireId(userIds, meeting.ownerSourceId),
+          languages: [...meeting.languages],
+          source: meeting.source,
+        })),
+      )
+      .returning({
+        id: schema.meetings.id,
+        organizationId: schema.meetings.organizationId,
+        sourceId: schema.meetings.sourceId,
+      });
+    for (const row of rows) {
+      meetingBySourceId.set(row.sourceId, {
+        id: row.id,
+        organizationId: row.organizationId,
+      });
+    }
+  }
+  return meetingBySourceId;
+}
+
+function requireMeeting(
+  insertedMeetings: ReadonlyMap<string, InsertedMeeting>,
+  meetingSourceId: string,
+): InsertedMeeting {
+  const meeting = insertedMeetings.get(meetingSourceId);
+  if (meeting === undefined) {
+    throw new Error('A meeting row was not inserted.');
+  }
+  return meeting;
+}
+
+async function insertMeetingContents(
+  transaction: Transaction,
+  loaded: LoadedData,
+  insertedMeetings: ReadonlyMap<string, InsertedMeeting>,
+  userIds: InsertedIds,
+): Promise<void> {
+  const participantRows = [];
+  const externalParticipantRows = [];
+  const shareRows = [];
+  const turnRows = [];
+  for (const meeting of loaded.dataSet.meetings) {
+    const { id: meetingId, organizationId } = requireMeeting(
+      insertedMeetings,
+      meeting.sourceId,
+    );
+    for (const sourceId of meeting.participantSourceIds) {
+      participantRows.push({
+        organizationId,
+        meetingId,
+        userId: requireId(userIds, sourceId),
+      });
+    }
+    for (const external of meeting.externalParticipants) {
+      externalParticipantRows.push({ organizationId, meetingId, ...external });
+    }
+    for (const sourceId of meeting.sharedWithSourceIds) {
+      shareRows.push({
+        organizationId,
+        meetingId,
+        userId: requireId(userIds, sourceId),
+      });
+    }
+    for (const turn of loaded.transcriptTurns.get(meeting.sourceId) ?? []) {
+      turnRows.push({ organizationId, meetingId, ...turn });
     }
   }
 
-  for (const batch of inBatches(dataSet.users, INSERT_BATCH_SIZE)) {
-    await transaction.insert(schema.users).values(
-      batch.map((user) => ({
-        sourceId: user.sourceId,
-        organizationId: requireOrganizationId(
-          organizationIdBySourceId,
-          user.organizationSourceId,
-        ),
-        name: user.name,
-        email: user.email,
-        title: user.title,
-        role: user.role,
-      })),
-    );
+  for (const batch of inBatches(participantRows, INSERT_BATCH_SIZE)) {
+    await transaction.insert(schema.meetingParticipants).values(batch);
   }
+  for (const batch of inBatches(externalParticipantRows, INSERT_BATCH_SIZE)) {
+    await transaction.insert(schema.meetingExternalParticipants).values(batch);
+  }
+  for (const batch of inBatches(shareRows, INSERT_BATCH_SIZE)) {
+    await transaction.insert(schema.meetingShares).values(batch);
+  }
+  for (const batch of inBatches(turnRows, INSERT_BATCH_SIZE)) {
+    await transaction.insert(schema.transcriptTurns).values(batch);
+  }
+}
+
+// Organizations, users, meetings, then what hangs from the meetings.
+async function insertLoadedData(
+  transaction: Transaction,
+  source: DataSourceKind,
+  loaded: LoadedData,
+): Promise<LoadSummary> {
+  const { dataSet } = loaded;
+  const organizationIds = await insertOrganizations(
+    transaction,
+    dataSet.organizations,
+  );
+  const userIds = await insertUsers(
+    transaction,
+    dataSet.users,
+    organizationIds,
+  );
+  const insertedMeetings = await insertMeetings(
+    transaction,
+    dataSet.meetings,
+    organizationIds,
+    userIds,
+  );
+  await insertMeetingContents(transaction, loaded, insertedMeetings, userIds);
 
   await transaction.insert(schema.dataLoads).values({ source });
   return {
@@ -146,24 +361,21 @@ async function insertDataSet(
   };
 }
 
-// parseDataFiles checked that every user names an organization of the file.
-function requireOrganizationId(
-  organizationIdBySourceId: ReadonlyMap<string, string>,
-  organizationSourceId: string,
-): string {
-  const organizationId = organizationIdBySourceId.get(organizationSourceId);
-  if (organizationId === undefined) {
-    throw new Error('A user names an organization that was not inserted.');
+// The parsing checked that every reference names a row of the files.
+function requireId(ids: InsertedIds, sourceId: string): string {
+  const id = ids.get(sourceId);
+  if (id === undefined) {
+    throw new Error('A row names a source id that was not inserted.');
   }
-  return organizationId;
+  return id;
 }
 
 async function readAndParseSource(
   sourceKind: DataSourceKind,
   dataDir: string,
-): Promise<{ source: DataSourceKind; dataSet: DataSet }> {
+): Promise<{ source: DataSourceKind; loaded: LoadedData }> {
   const directory = directoryOfSource(sourceKind, dataDir);
-  return { source: sourceKind, dataSet: await readDataSet(directory) };
+  return { source: sourceKind, loaded: await readDataSet(directory) };
 }
 
 async function hasLoadedData(transaction: Transaction): Promise<boolean> {
@@ -185,12 +397,12 @@ export async function seedDatabase(
   sourceKind: DataSourceKind,
   dataDir: string,
 ): Promise<LoadSummary> {
-  const { source, dataSet } = await readAndParseSource(sourceKind, dataDir);
+  const { source, loaded } = await readAndParseSource(sourceKind, dataDir);
   return db.transaction(async (transaction) => {
     if (await hasLoadedData(transaction)) {
       throw new DatabaseAlreadyLoadedError();
     }
-    return insertDataSet(transaction, source, dataSet);
+    return insertLoadedData(transaction, source, loaded);
   });
 }
 
@@ -214,10 +426,10 @@ export async function resetDatabase(
   sourceKind: DataSourceKind,
   dataDir: string,
 ): Promise<LoadSummary> {
-  const { source, dataSet } = await readAndParseSource(sourceKind, dataDir);
+  const { source, loaded } = await readAndParseSource(sourceKind, dataDir);
   return db.transaction(async (transaction) => {
     await truncateAllTables(transaction);
-    return insertDataSet(transaction, source, dataSet);
+    return insertLoadedData(transaction, source, loaded);
   });
 }
 

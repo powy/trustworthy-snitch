@@ -1,0 +1,125 @@
+{
+  "meeting_id": "meeting-lumiere-lancement",
+  "turns": [
+    {
+      "speaker": "Basile Torrenti",
+      "start": 0,
+      "end": 22,
+      "text": "Bonjour Camille. Merci d'avoir libéré du temps pour lancer le chantier de la halle de Valbrune. Je propose qu'on fixe le périmètre, le calendrier, puis qu'on répartisse le travail."
+    },
+    {
+      "speaker": "Camille Auberive",
+      "start": 22,
+      "end": 51,
+      "text": "Très bien. Pour rappel, la commune veut remplacer tout l'éclairage de la halle avant la fête du marché de septembre. Le budget voté est de quarante-deux mille euros, et il ne bougera pas."
+    },
+    {
+      "speaker": "Basile Torrenti",
+      "start": 51,
+      "end": 96,
+      "text": "Donc on ne peut pas partir sur des luminaires sur mesure. Je propose de choisir un catalogue standard avec des diodes à haut rendement, et de réserver le sur-mesure pour l'entrée uniquement."
+    },
+    {
+      "speaker": "Camille Auberive",
+      "start": 96,
+      "end": 130,
+      "text": "D'accord. Décision prise : on part sur un catalogue standard pour la nef, et seulement l'entrée en sur-mesure si le budget le permet."
+    },
+    {
+      "speaker": "Basile Torrenti",
+      "start": 130,
+      "end": 188,
+      "text": "Côté étude, il faut un relevé précis des hauteurs sous poutre et des points d'alimentation existants. Salomé connaît bien ce type de relevé, mais elle n'est pas là aujourd'hui."
+    },
+    {
+      "speaker": "Camille Auberive",
+      "start": 188,
+      "end": 236,
+      "text": "Je lui en parlerai. Basile, tu peux envoyer à Salomé le plan de la halle et la liste des mesures attendues d'ici vendredi ?"
+    },
+    {
+      "speaker": "Basile Torrenti",
+      "start": 236,
+      "end": 262,
+      "text": "Oui, je m'en charge. Je lui envoie le plan et la liste vendredi au plus tard."
+    },
+    {
+      "speaker": "Camille Auberive",
+      "start": 262,
+      "end": 330,
+      "text": "Il faudra aussi prévenir le régisseur de la halle. Les mesures se feront un lundi, jour de fermeture, mais il doit nous ouvrir l'accès aux combles et à l'armoire électrique."
+    },
+    {
+      "speaker": "Basile Torrenti",
+      "start": 330,
+      "end": 372,
+      "text": "Je l'appelle cette semaine pour fixer le lundi dix-sept mars. Je te confirme la date par message dès que c'est réglé."
+    },
+    {
+      "speaker": "Camille Auberive",
+      "start": 372,
+      "end": 450,
+      "text": "Parfait. Sur le calendrier : relevé le dix-sept mars, premier plan d'implantation fin mars, validation par la commune mi-avril, commande du matériel début mai, pose en juin et juillet."
+    },
+    {
+      "speaker": "Basile Torrenti",
+      "start": 450,
+      "end": 520,
+      "text": "Le point dur, c'est le délai de livraison des luminaires. Les fournisseurs annoncent huit semaines. Si on commande début mai, on est juste pour la pose de juin."
+    },
+    {
+      "speaker": "Camille Auberive",
+      "start": 520,
+      "end": 575,
+      "text": "Alors on avance la commande. Décision : on commande le matériel dès que la commune valide le plan, sans attendre début mai."
+    },
+    {
+      "speaker": "Basile Torrenti",
+      "start": 575,
+      "end": 640,
+      "text": "Très bien. Il me faudra trois devis comparables pour le dossier de la commune. Camille, tu connais le fournisseur de Lorient, tu peux lui demander un devis ?"
+    },
+    {
+      "speaker": "Camille Auberive",
+      "start": 640,
+      "end": 688,
+      "text": "Oui, je demande le devis au fournisseur de Lorient et je te le transmets avant le vingt mars."
+    },
+    {
+      "speaker": "Basile Torrenti",
+      "start": 688,
+      "end": 745,
+      "text": "Moi je prends les deux autres devis. Je les aurai avant le vingt-deux mars, et je préparerai le tableau de comparaison pour la commune."
+    },
+    {
+      "speaker": "Camille Auberive",
+      "start": 745,
+      "end": 830,
+      "text": "Autre sujet : la communication. La commune voudrait un article dans son bulletin. Je n'ai pas envie qu'on s'engage sur un texte avant d'avoir le plan validé."
+    },
+    {
+      "speaker": "Basile Torrenti",
+      "start": 830,
+      "end": 878,
+      "text": "Je suis d'accord. On ne publie rien avant la validation du plan. On le note comme décision."
+    },
+    {
+      "speaker": "Camille Auberive",
+      "start": 878,
+      "end": 940,
+      "text": "Noté. Dernier point, le suivi. Je propose un point de vingt minutes chaque jeudi matin, tant que le chantier n'est pas livré."
+    },
+    {
+      "speaker": "Basile Torrenti",
+      "start": 940,
+      "end": 985,
+      "text": "Ça me va. Je crée l'invitation récurrente du jeudi à neuf heures et j'y ajoute Salomé."
+    },
+    {
+      "speaker": "Camille Auberive",
+      "start": 985,
+      "end": 1020,
+      "text": "Très bien. Je crois qu'on a fait le tour. Merci, Basile."
+    }
+  ]
+}

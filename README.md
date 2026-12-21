@@ -93,6 +93,9 @@ forwards `/api` to the API on port 3000.
 | `pnpm reset:sample` | Empties every table, then loads `sample-data/` |
 | `pnpm reset:data` | Empties every table, then loads the folder named by `DATA_DIR` |
 
+A data folder holds `organizations.json` and `users.json`, and `meetings.json`
+with the transcript files it names when there are meetings.
+
 With `POSTGRES_PORT` changed, give the same port to `DATABASE_URL` in `.env`.
 
 ## Status

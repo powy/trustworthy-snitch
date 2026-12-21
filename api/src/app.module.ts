@@ -4,6 +4,7 @@ import type { Config } from './core/config/config.js';
 import { DatabaseModule } from './core/database/database.module.js';
 import { HealthController } from './core/health/health.controller.js';
 import { createLoggerParams } from './core/logging/logging.js';
+import { MeetingsModule } from './features/meetings/meetings.module.js';
 import { CurrentUserModule } from './platform/current-user/current-user.module.js';
 import { DataLoadingModule } from './platform/data-loading/data-loading.module.js';
 import { UsersModule } from './platform/users/users.module.js';
@@ -19,6 +20,7 @@ export class AppModule {
         DataLoadingModule,
         CurrentUserModule,
         UsersModule,
+        MeetingsModule,
       ],
       controllers: [HealthController],
     };

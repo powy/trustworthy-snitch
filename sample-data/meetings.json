@@ -1,0 +1,78 @@
+[
+  {
+    "id": "meeting-lumiere-lancement",
+    "organization_id": "org-lumiere",
+    "title": "Lancement du chantier de la halle de Valbrune",
+    "started_at": "2026-03-03T09:00:00Z",
+    "duration_minutes": 45,
+    "owner_id": "user-lumiere-2",
+    "participant_ids": ["user-lumiere-2", "user-lumiere-1"],
+    "external_participants": [],
+    "shared_with": ["user-lumiere-3"],
+    "language": "fr",
+    "source": "assistant",
+    "transcript": "transcripts/meeting-lumiere-lancement.json"
+  },
+  {
+    "id": "meeting-lumiere-entretien",
+    "organization_id": "org-lumiere",
+    "title": "Entretien individuel de suivi",
+    "started_at": "2026-03-10T13:30:00Z",
+    "duration_minutes": 30,
+    "owner_id": "user-lumiere-2",
+    "participant_ids": ["user-lumiere-2", "user-lumiere-3"],
+    "external_participants": [],
+    "shared_with": [],
+    "language": "fr",
+    "source": "assistant",
+    "transcript": "transcripts/meeting-lumiere-entretien.json"
+  },
+  {
+    "id": "meeting-moulin-qualite",
+    "organization_id": "org-moulin",
+    "title": "Revue qualité de la ligne de farine",
+    "started_at": "2026-03-12T08:30:00Z",
+    "duration_minutes": 40,
+    "owner_id": "user-moulin-2",
+    "participant_ids": ["user-moulin-2", "user-moulin-1"],
+    "external_participants": [],
+    "shared_with": ["user-lumiere-2"],
+    "language": "fr, en",
+    "source": "import",
+    "transcript": "transcripts/meeting-moulin-qualite.json"
+  },
+  {
+    "id": "meeting-moulin-point-rapide",
+    "organization_id": "org-moulin",
+    "title": "Point rapide du matin",
+    "started_at": "2026-03-16T07:45:00Z",
+    "duration_minutes": 4,
+    "owner_id": "user-moulin-1",
+    "participant_ids": ["user-moulin-1", "user-moulin-2"],
+    "external_participants": [],
+    "shared_with": [],
+    "language": "fr",
+    "source": "assistant",
+    "transcript": "transcripts/meeting-moulin-point-rapide.json"
+  },
+  {
+    "id": "meeting-lumiere-client",
+    "organization_id": "org-lumiere",
+    "title": "Présentation de l'étude à la Maison Ardoise",
+    "started_at": "2026-03-19T14:00:00Z",
+    "duration_minutes": 35,
+    "owner_id": "user-lumiere-1",
+    "participant_ids": ["user-lumiere-3"],
+    "external_participants": [
+      {
+        "name": "Hortense Valcourt",
+        "company": "Maison Ardoise",
+        "title": "Responsable des bâtiments"
+      }
+    ],
+    "shared_with": [],
+    "language": "fr",
+    "source": "assistant",
+    "transcript": "transcripts/meeting-lumiere-client.json"
+  }
+]

@@ -8,6 +8,13 @@
       "when": 1797710764995,
       "tag": "0000_create_base_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797715489534,
+      "tag": "0001_create_meeting_tables",
+      "breakpoints": true
     }
   ]
 }

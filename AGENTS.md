@@ -42,7 +42,7 @@ api/src/
   app.module.ts      the root module
   openapi.ts         writes api/openapi.json
   core/              config, database, problem-details, validation, logging, health, openapi. No business table
-  platform/          current user (the one guard, the session routes), users, data loading
+  platform/          current user (the one guard, the session routes), users, data loading, meeting access (the one meetingAccess function)
   features/          one folder per feature: meetings, extraction, items, sharing
   cli/               commands run from the built API: db-migrate, and seed, reset, demo-load followed by `sample` or `data`
   db/schema.ts       all tables
