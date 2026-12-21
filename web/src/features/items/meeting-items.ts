@@ -1,6 +1,10 @@
 // Relative imports: the browser journeys load this file without the "@/" alias.
 import { messages } from '../../messages/fr.ts';
-import type { MeetingItemResponse } from '../../lib/api/types.gen.ts';
+import { formatTurnTime } from '../../lib/format-turn-time.ts';
+import type {
+  MeetingItemResponse,
+  TranscriptTurnResponse,
+} from '../../lib/api/types.gen.ts';
 
 type ListedItem = Readonly<Pick<MeetingItemResponse, 'type'>>;
 
@@ -31,4 +35,193 @@ export function dueLabelOf(
   }
   const date = dueDateFormat.format(new Date(`${item.dueDate}T00:00:00Z`));
   return item.dueText === null ? date : `${date} (${item.dueText})`;
+}
+
+type ReviewedItem = Readonly<Pick<MeetingItemResponse, 'reviewState'>>;
+
+// ITEM-R19: the rejected items are removed unless showRejected; the order is
+// kept and the list received is not changed.
+export function visibleItemsOf<Item extends ReviewedItem>(
+  items: readonly Item[],
+  showRejected: boolean,
+): Item[] {
+  return showRejected
+    ? [...items]
+    : items.filter((item) => item.reviewState !== 'rejected');
+}
+
+// ITEM-R15, ITEM-R16, ITEM-R17: the marks of an item, in this order: its review
+// state (toValidate, validated or rejected), then defaultOwner when
+// ownerIsDefault, then newerExtraction when newerExtraction.
+export function itemMarksOf(
+  item: Readonly<
+    Pick<
+      MeetingItemResponse,
+      'reviewState' | 'ownerIsDefault' | 'newerExtraction'
+    >
+  >,
+): string[] {
+  const reviewStateMarks = {
+    proposed: messages.items.toValidate,
+    validated: messages.items.validated,
+    rejected: messages.items.rejected,
+  } as const;
+  return [
+    reviewStateMarks[item.reviewState],
+    ...(item.ownerIsDefault ? [messages.items.defaultOwner] : []),
+    ...(item.newerExtraction ? [messages.items.newerExtraction] : []),
+  ];
+}
+
+// ITEM-R15: the text of the origin of an item.
+export function originLabelOf(
+  item: Readonly<Pick<MeetingItemResponse, 'origin'>>,
+): string {
+  return messages.items.origin[item.origin];
+}
+
+// The part of a transcript turn the items need to label a source.
+export type TranscriptTurn = Readonly<
+  Pick<TranscriptTurnResponse, 'index' | 'speaker' | 'startSeconds'>
+>;
+
+export type SourceTurn = Readonly<{ index: number; label: string }>;
+
+// ITEM-R14: the turns of the transcript an item cites, in the item's order,
+// each with the label "speaker (time)". A cited index absent from the turns is
+// left out.
+export function sourceTurnsOf(
+  item: Readonly<Pick<MeetingItemResponse, 'sourceTurns'>>,
+  turns: readonly TranscriptTurn[],
+): SourceTurn[] {
+  return item.sourceTurns.flatMap((index) => {
+    const turn = turns.find((candidate) => candidate.index === index);
+    return turn === undefined
+      ? []
+      : [
+          {
+            index,
+            label: messages.items.sourceTurn(
+              turn.speaker,
+              formatTurnTime(turn.startSeconds),
+            ),
+          },
+        ];
+  });
+}
+
+type OwnerChoice = Readonly<{ value: string; label: string }>;
+type NamedPerson = Readonly<{ id: string; name: string }>;
+
+// ITEM-R18: the options of the owner select. Values are "user:<id>" for a
+// colleague and "external:<id>" for an external participant; the label is the
+// name.
+export function ownerChoicesOf(
+  colleagues: readonly NamedPerson[],
+  externalParticipants: readonly NamedPerson[],
+): Readonly<{
+  colleagues: OwnerChoice[];
+  externalParticipants: OwnerChoice[];
+}> {
+  return {
+    colleagues: colleagues.map((colleague) => ({
+      value: `user:${colleague.id}`,
+      label: colleague.name,
+    })),
+    externalParticipants: externalParticipants.map((participant) => ({
+      value: `external:${participant.id}`,
+      label: participant.name,
+    })),
+  };
+}
+
+export type OwnerRequestBody =
+  | Readonly<{ userId: string }>
+  | Readonly<{ externalParticipantId: string }>
+  | Readonly<{ name: string }>;
+
+// ITEM-R18: the owner of the PATCH body for the value chosen in the select:
+// "user:<id>" gives { userId }, "external:<id>" { externalParticipantId },
+// "other" { name: otherName trimmed }, or null when the other name is blank.
+const USER_CHOICE_PREFIX = 'user:';
+const EXTERNAL_CHOICE_PREFIX = 'external:';
+export const OTHER_OWNER_CHOICE = 'other';
+
+export function ownerRequestOf(
+  choiceValue: string,
+  otherName: string,
+): OwnerRequestBody | null {
+  if (choiceValue.startsWith(USER_CHOICE_PREFIX)) {
+    return { userId: choiceValue.slice(USER_CHOICE_PREFIX.length) };
+  }
+  if (choiceValue.startsWith(EXTERNAL_CHOICE_PREFIX)) {
+    return {
+      externalParticipantId: choiceValue.slice(EXTERNAL_CHOICE_PREFIX.length),
+    };
+  }
+  const name = otherName.trim();
+  return name === '' ? null : { name };
+}
+
+// ITEM-R18: the select's current value for the owner of an item: a user gives
+// "user:<id>", an external participant "external:<id>", a name "other".
+export function ownerChoiceValueOf(
+  owner: Readonly<MeetingItemResponse['owner']>,
+): string {
+  if (owner.kind === 'user') {
+    return `${USER_CHOICE_PREFIX}${owner.id}`;
+  }
+  if (owner.kind === 'external') {
+    return `${EXTERNAL_CHOICE_PREFIX}${owner.id}`;
+  }
+  return OTHER_OWNER_CHOICE;
+}
+
+export type ItemEditForm = Readonly<{
+  text: string;
+  choice: string;
+  otherName: string;
+}>;
+
+export type ItemEditBody = Readonly<{
+  text?: string;
+  owner?: OwnerRequestBody;
+}>;
+
+export type ItemEditPlan =
+  // Blank text, or the choice "other" with a blank name.
+  | Readonly<{ kind: 'invalid' }>
+  // Nothing differs from the item.
+  | Readonly<{ kind: 'unchanged' }>
+  | Readonly<{ kind: 'changes'; body: ItemEditBody }>;
+
+// ITEM-R5, ITEM-R18: what the edit form sends. Only what changed is sent, so a
+// correction of the text alone keeps the default-owner mark. The text is
+// trimmed; the owner changed when the choice differs from the item's owner
+// choice, or when the choice is "other" and the trimmed name differs from the
+// item's owner name.
+export function itemEditPlanOf(
+  item: Readonly<{ text: string; owner: MeetingItemResponse['owner'] }>,
+  form: ItemEditForm,
+): ItemEditPlan {
+  const text = form.text.trim();
+  const ownerRequest = ownerRequestOf(form.choice, form.otherName);
+  if (text === '' || ownerRequest === null) {
+    return { kind: 'invalid' };
+  }
+  const isOwnerChanged =
+    form.choice !== ownerChoiceValueOf(item.owner) ||
+    (form.choice === OTHER_OWNER_CHOICE &&
+      form.otherName.trim() !== item.owner.name);
+  const isTextChanged = text !== item.text;
+  if (!isOwnerChanged && !isTextChanged) {
+    return { kind: 'unchanged' };
+  }
+  return {
+    kind: 'changes',
+    body: {
+      ...(isTextChanged ? { text } : {}),
+      ...(isOwnerChanged ? { owner: ownerRequest } : {}),
+    },
+  };
 }

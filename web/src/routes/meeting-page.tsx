@@ -1,4 +1,5 @@
 import { Link, useParams } from '@tanstack/react-router';
+import { useState } from 'react';
 import { ExtractionPanel } from '@/features/extraction/extraction-panel';
 import { extractionVersionOf } from '@/features/extraction/extraction-view';
 import { useLatestExtraction } from '@/features/extraction/queries';
@@ -6,18 +7,29 @@ import { MeetingItemsList } from '@/features/items/meeting-items-list';
 import {
   formatDurationMinutes,
   formatMeetingDate,
-  formatTurnTime,
 } from '@/features/meetings/format';
 import { MeetingShares } from '@/features/meetings/meeting-shares';
 import { useMeeting, useTranscript } from '@/features/meetings/queries';
 import { canRevokeSharesOf } from '@/features/meetings/share-revocation';
 import { useCurrentUser } from '@/features/session/queries';
+import { formatTurnTime } from '@/lib/format-turn-time';
 import { messages } from '@/messages/fr';
 
 export function MeetingPage() {
   const { meetingId } = useParams({ from: '/meetings/$meetingId' });
   const meeting = useMeeting(meetingId);
   const currentUser = useCurrentUser();
+  const [highlightedTurnIndex, setHighlightedTurnIndex] = useState<
+    number | null
+  >(null);
+  // ITEM-R14: in the click handler, not an effect, so that choosing the same
+  // turn again brings it back into view.
+  function selectSourceTurn(turnIndex: number) {
+    setHighlightedTurnIndex(turnIndex);
+    document
+      .getElementById(`turn-${turnIndex}`)
+      ?.scrollIntoView({ block: 'center' });
+  }
   const canRevokeShares =
     meeting.data !== undefined &&
     meeting.data !== null &&
@@ -80,9 +92,16 @@ export function MeetingPage() {
             />
           ) : null}
           {meeting.data.access === 'member' ? (
-            <MemberExtraction meetingId={meetingId} />
+            <MemberExtraction
+              meetingId={meetingId}
+              externalParticipants={meeting.data.externalParticipants}
+              onSelectSourceTurn={selectSourceTurn}
+            />
           ) : null}
-          <Transcript meetingId={meetingId} />
+          <Transcript
+            meetingId={meetingId}
+            highlightedTurnIndex={highlightedTurnIndex}
+          />
         </>
       ) : null}
     </section>
@@ -90,20 +109,38 @@ export function MeetingPage() {
 }
 
 // Member access only: the extraction routes answer 404 to outside access.
-function MemberExtraction({ meetingId }: { meetingId: string }) {
+function MemberExtraction({
+  meetingId,
+  externalParticipants,
+  onSelectSourceTurn,
+}: {
+  meetingId: string;
+  externalParticipants: ReadonlyArray<Readonly<{ id: string; name: string }>>;
+  onSelectSourceTurn: (turnIndex: number) => void;
+}) {
   const latestRun = useLatestExtraction(meetingId);
+  const transcript = useTranscript(meetingId);
   return (
     <>
       <ExtractionPanel meetingId={meetingId} />
       <MeetingItemsList
         meetingId={meetingId}
         extractionVersion={extractionVersionOf(latestRun.data ?? null)}
+        externalParticipants={externalParticipants}
+        turns={transcript.data ?? []}
+        onSelectSourceTurn={onSelectSourceTurn}
       />
     </>
   );
 }
 
-function Transcript({ meetingId }: { meetingId: string }) {
+function Transcript({
+  meetingId,
+  highlightedTurnIndex,
+}: {
+  meetingId: string;
+  highlightedTurnIndex: number | null;
+}) {
   const turns = useTranscript(meetingId);
 
   if (turns.isPending) {
@@ -126,7 +163,18 @@ function Transcript({ meetingId }: { meetingId: string }) {
       ) : (
         <ol aria-label={messages.meeting.transcript} className="space-y-2">
           {turns.data.map((turn) => (
-            <li key={turn.index}>
+            <li
+              key={turn.index}
+              id={`turn-${turn.index}`}
+              aria-current={
+                turn.index === highlightedTurnIndex ? 'true' : undefined
+              }
+              className={
+                turn.index === highlightedTurnIndex
+                  ? 'rounded-md bg-muted p-1'
+                  : undefined
+              }
+            >
               <span className="font-medium">{turn.speaker}</span>{' '}
               <span className="text-sm text-muted-foreground">
                 {formatTurnTime(turn.startSeconds)}

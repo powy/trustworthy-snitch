@@ -17,6 +17,13 @@ export type RecordedItem = {
   owner: string | null;
   dueText: string | null;
   dueDate: string | null;
+  sourceTurns: number[];
+};
+export type SampleTurn = {
+  index: number;
+  speaker: string;
+  startSeconds: number;
+  text: string;
 };
 export type RecordedExtraction = {
   failsFirstAttempt: boolean;
@@ -79,6 +86,22 @@ function textListField(
   });
 }
 
+function numberListField(
+  record: Record<string, unknown>,
+  field: string,
+): number[] {
+  const value = record[field];
+  if (!Array.isArray(value)) {
+    throw new Error(`a sample entry has no list ${field}`);
+  }
+  return value.map((item: unknown) => {
+    if (typeof item !== 'number') {
+      throw new Error(`a sample entry has a non-number item in ${field}`);
+    }
+    return item;
+  });
+}
+
 export function readSampleUsers(): SampleUser[] {
   return recordsOf('users.json').map((record) => ({
     id: textField(record, 'id'),
@@ -135,7 +158,33 @@ export function readRecordedExtraction(
         owner: nullableTextField(record, 'owner'),
         dueText: nullableTextField(record, 'dueText'),
         dueDate: nullableTextField(record, 'dueDate'),
+        sourceTurns: numberListField(record, 'sourceTurns'),
       };
     }),
   };
+}
+
+// The turns of a meeting's transcript, indexed by their position in the file.
+export function readSampleTranscript(meetingId: string): SampleTurn[] {
+  const file = recordOf(
+    readJson(`transcripts/${meetingId}.json`),
+    `the transcript of ${meetingId}`,
+  );
+  const turns = file.turns;
+  if (!Array.isArray(turns)) {
+    throw new Error(`the transcript of ${meetingId} has no list of turns`);
+  }
+  return turns.map((entry: unknown, index: number) => {
+    const record = recordOf(entry, 'a transcript turn');
+    const start = record.start;
+    if (typeof start !== 'number') {
+      throw new Error('a transcript turn has no start');
+    }
+    return {
+      index,
+      speaker: textField(record, 'speaker'),
+      startSeconds: start,
+      text: textField(record, 'text'),
+    };
+  });
 }

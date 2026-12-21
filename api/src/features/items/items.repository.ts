@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { Database } from '../../core/database/database.js';
@@ -8,6 +8,11 @@ import {
   meetingExternalParticipants,
   users,
 } from '../../db/schema.js';
+import type {
+  ItemChanges,
+  OwnerCandidates,
+  OwnerRequest,
+} from './item-patch.js';
 import type { ItemRow } from './item-response.js';
 
 // The enum-like columns are plain text in the database: they are parsed.
@@ -27,11 +32,12 @@ function sourceTurnsByItemId(
   return turnsByItemId;
 }
 
-// EXT-R18: the items of a meeting the user was already granted, oldest first,
-// each with its owner, its last editor and its source turns.
-export async function listMeetingItemRows(
+// The items matching a condition, each with its owner, its last editor and
+// its source turns, oldest first.
+async function readItemRows(
   db: Database,
-  meetingId: string,
+  itemsCondition: SQL,
+  sourcesCondition: SQL,
 ): Promise<readonly ItemRow[]> {
   const ownerUsers = alias(users, 'owner_users');
   const editors = alias(users, 'editors');
@@ -77,12 +83,12 @@ export async function listMeetingItemRows(
         eq(editors.id, items.lastEditedBy),
       ),
     )
-    .where(eq(items.meetingId, meetingId))
+    .where(itemsCondition)
     .orderBy(asc(items.createdAt), asc(items.id));
   const sources = await db
     .select({ itemId: itemSources.itemId, turnIndex: itemSources.turnIndex })
     .from(itemSources)
-    .where(eq(itemSources.meetingId, meetingId))
+    .where(sourcesCondition)
     .orderBy(asc(itemSources.turnIndex));
   const turnsByItemId = sourceTurnsByItemId(sources);
   return rows.map((row) => ({
@@ -93,4 +99,130 @@ export async function listMeetingItemRows(
     origin: originSchema.parse(row.origin),
     sourceTurns: turnsByItemId.get(row.id) ?? [],
   }));
+}
+
+// EXT-R18: the items of a meeting the user was already granted, oldest first,
+// each with its owner, its last editor and its source turns.
+export function listMeetingItemRows(
+  db: Database,
+  meetingId: string,
+): Promise<readonly ItemRow[]> {
+  return readItemRows(
+    db,
+    eq(items.meetingId, meetingId),
+    eq(itemSources.meetingId, meetingId),
+  );
+}
+
+// ITEM-R1: one item as the list shows it, null when there is none.
+export async function findItemRow(
+  db: Database,
+  itemId: string,
+): Promise<ItemRow | null> {
+  const rows = await readItemRows(
+    db,
+    eq(items.id, itemId),
+    eq(itemSources.itemId, itemId),
+  );
+  return rows[0] ?? null;
+}
+
+export type ItemForPatch = Readonly<{
+  id: string;
+  organizationId: string;
+  meetingId: string;
+  type: 'action' | 'decision';
+  ownerIsDefault: boolean;
+  newerExtraction: boolean;
+}>;
+
+// ITEM-R1: the facts the route needs before it can check the access to the
+// item's meeting, null when there is no such item.
+export async function findItemForPatch(
+  db: Database,
+  itemId: string,
+): Promise<ItemForPatch | null> {
+  const [row] = await db
+    .select({
+      id: items.id,
+      organizationId: items.organizationId,
+      meetingId: items.meetingId,
+      type: items.type,
+      ownerIsDefault: items.ownerIsDefault,
+      newerExtraction: items.newerExtraction,
+    })
+    .from(items)
+    .where(eq(items.id, itemId));
+  return row === undefined
+    ? null
+    : { ...row, type: itemTypeSchema.parse(row.type) };
+}
+
+// ITEM-R4: the requested owner's id when it exists: a user of the item's
+// organization, an external participant of the item's meeting.
+export async function findOwnerCandidates(
+  db: Database,
+  item: Pick<ItemForPatch, 'organizationId' | 'meetingId'>,
+  owner: OwnerRequest,
+): Promise<OwnerCandidates> {
+  if ('userId' in owner) {
+    const found = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(
+        and(
+          eq(users.organizationId, item.organizationId),
+          eq(users.id, owner.userId),
+        ),
+      );
+    return {
+      userIds: new Set(found.map((user) => user.id)),
+      externalParticipantIds: new Set(),
+    };
+  }
+  if ('externalParticipantId' in owner) {
+    const found = await db
+      .select({ id: meetingExternalParticipants.id })
+      .from(meetingExternalParticipants)
+      .where(
+        and(
+          eq(meetingExternalParticipants.organizationId, item.organizationId),
+          eq(meetingExternalParticipants.meetingId, item.meetingId),
+          eq(meetingExternalParticipants.id, owner.externalParticipantId),
+        ),
+      );
+    return {
+      userIds: new Set(),
+      externalParticipantIds: new Set(
+        found.map((participant) => participant.id),
+      ),
+    };
+  }
+  return { userIds: new Set(), externalParticipantIds: new Set() };
+}
+
+// ITEM-R12: one UPDATE that writes only the columns of the plan, so two
+// changes of different fields never overwrite each other.
+export async function updateItem(
+  db: Database,
+  item: Pick<ItemForPatch, 'organizationId' | 'id'>,
+  changes: ItemChanges,
+): Promise<void> {
+  await db
+    .update(items)
+    .set({
+      text: changes.text,
+      ownerUserId: changes.owner?.userId,
+      ownerExternalParticipantId: changes.owner?.externalParticipantId,
+      ownerName: changes.owner?.name,
+      ownerIsDefault: changes.ownerIsDefault,
+      reviewState: changes.reviewState,
+      newerExtraction: changes.newerExtraction,
+      touchedByHuman: changes.touchedByHuman,
+      lastEditedBy: changes.lastEditedBy,
+      lastEditedAt: changes.lastEditedAt,
+    })
+    .where(
+      and(eq(items.organizationId, item.organizationId), eq(items.id, item.id)),
+    );
 }

@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { OpenAPIObject } from '@nestjs/swagger';
+import type request from 'supertest';
 import { createOpenApiDocument } from '../src/core/openapi/openapi.js';
 import {
   EXTRACT_ITEM_TEXTS,
@@ -8,11 +9,18 @@ import {
   startRun,
   waitForRunToFinish,
 } from './helpers/extraction-data.js';
+import {
+  itemRowOf,
+  itemWithText,
+  listedItemsOf,
+} from './helpers/items-fixtures.js';
 import { createTestResources } from './helpers/test-resources.js';
 
 type ItemRoute = Readonly<{
-  method: 'get';
+  method: 'get' | 'patch';
   path: string;
+  // Sent as the JSON body when present.
+  body?: Readonly<Record<string, unknown>>;
 }>;
 
 // AGENTS.md rule 6: a user outside a meeting's organization never receives its
@@ -20,15 +28,33 @@ type ItemRoute = Readonly<{
 // when a documented route whose response carries items is missing from it.
 export const ITEM_ROUTES: readonly ItemRoute[] = [
   { method: 'get', path: '/api/meetings/:meetingId/items' },
+  {
+    method: 'patch',
+    path: '/api/items/:itemId',
+    body: { reviewState: 'validated' },
+  },
 ];
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
+
+type RouteCaller = Record<ItemRoute['method'], (path: string) => request.Test>;
+
+// Sends the route's body when it has one.
+function callRoute(
+  caller: RouteCaller,
+  route: ItemRoute,
+  path: string,
+): request.Test {
+  const pending = caller[route.method](path);
+  return route.body === undefined ? pending : pending.send(route.body);
+}
 
 function documentedLabel(route: ItemRoute): string {
   return `${route.method.toUpperCase()} ${route.path.replace(/:(\w+)/g, '{$1}')}`;
 }
 
-// The documented operations whose 2xx JSON response has an `items` property.
+// The documented operations whose 2xx JSON response has an `items` property or
+// a `reviewState` property (one item).
 function documentedItemOperations(document: OpenAPIObject): string[] {
   const schemas = document.components?.schemas ?? {};
   const operations: string[] = [];
@@ -57,7 +83,8 @@ function documentedItemOperations(document: OpenAPIObject): string[] {
           resolved !== undefined &&
           !('$ref' in resolved) &&
           resolved.properties !== undefined &&
-          'items' in resolved.properties
+          ('items' in resolved.properties ||
+            'reviewState' in resolved.properties)
         ) {
           operations.push(`${method.toUpperCase()} ${path}`);
         }
@@ -89,17 +116,25 @@ describe('the items of a meeting across organizations', () => {
     const member = await started.agentOf('user-test-g3');
     expect((await startRun(member, meetingId)).status).toBe(202);
     expect((await waitForRunToFinish(member, meetingId)).status).toBe('done');
+    const itemId = itemWithText(
+      await listedItemsOf(member, meetingId),
+      EXTRACT_ITEM_TEXTS.supplierSheet,
+    ).id;
     const outsideRecipient = await started.agentOf('user-test-d2');
 
     for (const route of ITEM_ROUTES) {
-      const path = route.path.replace(':meetingId', meetingId);
-      const withAccess = await member[route.method](path);
+      const path = route.path
+        .replace(':meetingId', meetingId)
+        .replace(':itemId', itemId);
+      const withAccess = await callRoute(member, route, path);
       expect(withAccess.status, documentedLabel(route)).toBe(200);
       expect(JSON.stringify(withAccess.body)).toContain(
         EXTRACT_ITEM_TEXTS.supplierSheet,
       );
 
-      const refused = await outsideRecipient[route.method](path);
+      const rowBefore = await itemRowOf(started.database.db, itemId);
+
+      const refused = await callRoute(outsideRecipient, route, path);
 
       expect(refused.status, documentedLabel(route)).toBe(404);
       expect(refused.body.code, documentedLabel(route)).toBe('not_found');
@@ -107,6 +142,10 @@ describe('the items of a meeting across organizations', () => {
       for (const itemText of Object.values(EXTRACT_ITEM_TEXTS)) {
         expect(refusedText, documentedLabel(route)).not.toContain(itemText);
       }
+      expect(
+        await itemRowOf(started.database.db, itemId),
+        documentedLabel(route),
+      ).toEqual(rowBefore);
     }
   });
 

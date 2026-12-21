@@ -4,6 +4,16 @@ export type ClientOptions = {
     baseUrl: string;
 };
 
+export type ColleagueResponse = {
+    id: string;
+    name: string;
+    title: string | null;
+};
+
+export type ColleaguesResponse = {
+    users: Array<ColleagueResponse>;
+};
+
 export type CreateSessionBody = {
     userId: string;
 };
@@ -171,9 +181,34 @@ export type TranscriptTurnResponse = {
     text: string;
 };
 
+export type UpdateItemBody = {
+    owner?: UpdateItemOwnerBody;
+    reviewState?: 'proposed' | 'validated' | 'rejected';
+    text?: string;
+};
+
+export type UpdateItemOwnerBody = {
+    externalParticipantId?: string;
+    name?: string;
+    userId?: string;
+};
+
 export type UsersResponse = {
     users: Array<SelectableUserResponse>;
 };
+
+export type ListColleaguesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/colleagues';
+};
+
+export type ListColleaguesResponses = {
+    200: ColleaguesResponse;
+};
+
+export type ListColleaguesResponse = ListColleaguesResponses[keyof ListColleaguesResponses];
 
 export type GetHealthData = {
     body?: never;
@@ -187,6 +222,21 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type UpdateItemData = {
+    body: UpdateItemBody;
+    path: {
+        itemId: string;
+    };
+    query?: never;
+    url: '/api/items/{itemId}';
+};
+
+export type UpdateItemResponses = {
+    200: MeetingItemResponse;
+};
+
+export type UpdateItemResponse = UpdateItemResponses[keyof UpdateItemResponses];
 
 export type ListMeetingsData = {
     body?: never;

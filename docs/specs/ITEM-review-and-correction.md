@@ -96,7 +96,7 @@ None added.
 
 | PR | Behavior | Requirements | Safe on main | Branch | Number | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| ITEM-P1 | Items shown with their transcript lines; edit the text and the owner; validate and reject; the marks | ITEM-R1 to R7, R11 to R19, R21 | usable alone | | | todo |
+| ITEM-P1 | Items shown with their transcript lines; edit the text and the owner; validate and reject; the marks | ITEM-R1 to R7, R11 to R19, R21 | usable alone | feat/item-p1 | | open |
 | ITEM-P2 | Deadline and status of an action; adding an item by hand | ITEM-R8 to R10, R20 | usable alone | | | todo |
 
 ### Why this cut
