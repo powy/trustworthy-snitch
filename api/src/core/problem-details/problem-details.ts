@@ -8,16 +8,12 @@ export type ProblemDetails = {
   title: string;
   status: number;
   code: ProblemCode;
-  detail?: string;
   errors?: { path: string; message: string }[];
 };
 
 export class ProblemError extends Error {
-  constructor(
-    readonly code: ProblemCode,
-    message?: string,
-  ) {
-    super(message ?? code);
+  constructor(readonly code: ProblemCode) {
+    super(code);
     this.name = 'ProblemError';
   }
 }
