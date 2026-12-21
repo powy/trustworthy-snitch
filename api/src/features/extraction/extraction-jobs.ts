@@ -9,7 +9,6 @@ import { z } from 'zod';
 import type { Database } from '../../core/database/database.js';
 import type { Extractor } from './extractor.js';
 import {
-  isMissingTableError,
   listPendingRunIds,
   markRunningRunsFailed,
 } from './extraction.repository.js';
@@ -98,18 +97,12 @@ export class ExtractionJobs implements OnApplicationBootstrap, OnModuleDestroy {
   // because only a pending run is marked running.
   // Assumes one API process (EXT-D7): a second process starting on the same
   // database fails the runs the first one is executing.
-  // A database whose migrations were not applied has no run to recover: the
-  // application may be built before the migration (BASE spec).
+  // On a database whose migrations were not applied this fails, and the API
+  // does not start: no error is set aside here.
   private async recoverRunsLeftBehind(): Promise<void> {
-    try {
-      await markRunningRunsFailed(this.db);
-      for (const runId of await listPendingRunIds(this.db)) {
-        await this.enqueueRun(runId);
-      }
-    } catch (error) {
-      if (!isMissingTableError(error)) {
-        throw error;
-      }
+    await markRunningRunsFailed(this.db);
+    for (const runId of await listPendingRunIds(this.db)) {
+      await this.enqueueRun(runId);
     }
   }
 

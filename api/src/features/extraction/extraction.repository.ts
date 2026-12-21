@@ -17,7 +17,6 @@ import type { MeetingPeople } from './owner-resolution.js';
 import { nextRunStatus, type RunStatus } from './run-status.js';
 
 const UNIQUE_VIOLATION_CODE = '23505';
-const UNDEFINED_TABLE_CODE = '42P01';
 const ONE_IN_PROGRESS_INDEX = 'extraction_runs_one_in_progress';
 
 type DatabaseTransaction = Parameters<
@@ -345,9 +344,4 @@ export function isOneInProgressViolation(error: unknown): boolean {
     postgresError?.code === UNIQUE_VIOLATION_CODE &&
     postgresError.constraint === ONE_IN_PROGRESS_INDEX
   );
-}
-
-// True when the database has no table yet: the migrations were not applied.
-export function isMissingTableError(error: unknown): boolean {
-  return postgresErrorOf(error)?.code === UNDEFINED_TABLE_CODE;
 }
