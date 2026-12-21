@@ -19,15 +19,22 @@ const LANGUAGE_NAMES: Readonly<Record<OrganizationLanguage, string>> = {
   fr: 'French',
 };
 
-const LINE_BREAKS = /\r\n|[\n\r\u2028\u2029]/g;
-const TRANSCRIPT_MARKER_LOOKALIKES = /<\s*(\/?)\s*transcript\s*>/gi;
+// Every control character (line breaks, tab, ESC), every format character
+// (zero-width, soft hyphen, text direction) and the two Unicode line
+// separators. A Windows line break counts once.
+const CONTROL_AND_FORMAT_CHARACTERS = /\r\n|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 
 // A turn is one line and cannot open or close the transcript block: what a
-// transcript says stays inside the data (EXT-R20).
+// transcript says stays inside the data (EXT-R20). The building blocks are
+// removed rather than the known bad forms: no angle bracket of a turn reaches
+// the prompt (the compatibility form turns the fullwidth ones into plain ones
+// first), and no character that hides text or breaks a line.
 function neutralizeTurnContent(content: string): string {
   return content
-    .replace(LINE_BREAKS, ' ')
-    .replace(TRANSCRIPT_MARKER_LOOKALIKES, '($1transcript)');
+    .normalize('NFKC')
+    .replace(CONTROL_AND_FORMAT_CHARACTERS, ' ')
+    .replace(/</g, '(')
+    .replace(/>/g, ')');
 }
 
 function turnLineOf(turn: PromptTurn): string {

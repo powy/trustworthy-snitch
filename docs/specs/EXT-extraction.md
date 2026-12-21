@@ -158,6 +158,7 @@ The job engine keeps its own tables in its own schema.
 - EXT-D8 (by: owner): the page asks for the state; a live push is left for later. Why: everyone who opens the meeting already sees the progress.
 - EXT-D9 (by: agent): the output format has no status and no review state. Why: a sentence of a transcript telling the assistant to mark actions as done then has nothing to act on.
 - EXT-D10 (by: agent): a source is a turn index checked by the server, not a copied quote. Why: a quote cannot be invented, and the output is shorter.
+- EXT-D12 (by: owner, 2026-12-21, from the review of EXT-P3): in the prompt, no angle bracket of a turn reaches the transcript block (each becomes a parenthesis, fullwidth ones included), and every control or format character of a turn becomes a space. Why: neutralising only the exact markers let a look-alike marker, an invisible character or a hidden line break pass; removing the building blocks leaves nothing to imitate the end of the block with.
 
 ## Rejected alternatives
 
