@@ -53,6 +53,19 @@ describe('toProblemDetails', () => {
     expectProblemShape(userNotFound);
   });
 
+  it('MEET-R13: toProblemDetails maps not_meeting_owner to 403', () => {
+    const notMeetingOwner = toProblemDetails(
+      new ProblemError('not_meeting_owner'),
+    );
+
+    expect(notMeetingOwner).toMatchObject({
+      status: 403,
+      code: 'not_meeting_owner',
+      type: 'urn:snitch:problem:not_meeting_owner',
+    });
+    expectProblemShape(notMeetingOwner);
+  });
+
   it('BASE-R14: toProblemDetails turns an invalid request into 400 invalid_request listing the paths', () => {
     const schema = z.object({
       name: z.string(),

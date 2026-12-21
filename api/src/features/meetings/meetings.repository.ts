@@ -182,3 +182,35 @@ export async function listTranscriptTurns(
     .where(eq(transcriptTurns.meetingId, meetingId))
     .orderBy(asc(transcriptTurns.turnIndex));
 }
+
+// MEET-R13: the owner of a meeting the user was already granted. Null when the
+// meeting does not exist.
+export async function findMeetingOwnerId(
+  db: Database,
+  meetingId: string,
+): Promise<string | null> {
+  const [meeting] = await db
+    .select({ ownerId: meetings.ownerId })
+    .from(meetings)
+    .where(eq(meetings.id, meetingId));
+  return meeting === undefined ? null : meeting.ownerId;
+}
+
+// MEET-R13: one conditional delete, so the answer tells whether the share
+// existed. True when a row was deleted.
+export async function deleteMeetingShare(
+  db: Database,
+  meetingId: string,
+  userId: string,
+): Promise<boolean> {
+  const deletedRows = await db
+    .delete(meetingShares)
+    .where(
+      and(
+        eq(meetingShares.meetingId, meetingId),
+        eq(meetingShares.userId, userId),
+      ),
+    )
+    .returning({ userId: meetingShares.userId });
+  return deletedRows.length > 0;
+}

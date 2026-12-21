@@ -1,5 +1,13 @@
-import { Controller, Get, Inject, Param } from '@nestjs/common';
 import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+} from '@nestjs/common';
+import {
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
@@ -15,11 +23,15 @@ import { requireMeetingAccess } from '../../platform/meeting-access/require-meet
 import { meetingDetailOf, type MeetingDetail } from './meeting-detail.js';
 import { listedMeetingOf, type ListedMeeting } from './meeting-list.js';
 import {
+  deleteMeetingShare,
   findMeetingDetailRows,
+  findMeetingOwnerId,
   listMeetingRowsVisibleTo,
   listTranscriptTurns,
   type TranscriptTurn,
 } from './meetings.repository.js';
+import { canRevokeMeetingShare } from './share-revocation.js';
+import { ShareUserIdPipe } from './share-user-id.js';
 
 class ListedMeetingResponse {
   @ApiProperty({ type: String, format: 'uuid' })
@@ -217,5 +229,37 @@ export class MeetingsController {
   ): Promise<{ turns: readonly TranscriptTurn[] }> {
     await requireMeetingAccess(this.db, currentUser, meetingId);
     return { turns: await listTranscriptTurns(this.db, meetingId) };
+  }
+
+  @Delete(':meetingId/shares/:userId')
+  @HttpCode(204)
+  @ApiOperation({
+    operationId: 'revokeMeetingShare',
+    summary: 'The owner of a meeting revokes one of its shares',
+  })
+  @ApiParam({ name: 'meetingId', type: String, format: 'uuid' })
+  @ApiParam({ name: 'userId', type: String, format: 'uuid' })
+  @ApiNoContentResponse()
+  async revokeMeetingShare(
+    @CurrentUserParam() currentUser: CurrentUser,
+    @Param('meetingId', MeetingIdPipe) meetingId: string,
+    @Param('userId', ShareUserIdPipe) recipientUserId: string,
+  ): Promise<void> {
+    await requireMeetingAccess(this.db, currentUser, meetingId);
+    const ownerId = await findMeetingOwnerId(this.db, meetingId);
+    if (ownerId === null) {
+      throw new ProblemError('not_found');
+    }
+    if (!canRevokeMeetingShare(currentUser, { ownerId })) {
+      throw new ProblemError('not_meeting_owner');
+    }
+    const wasDeleted = await deleteMeetingShare(
+      this.db,
+      meetingId,
+      recipientUserId,
+    );
+    if (!wasDeleted) {
+      throw new ProblemError('not_found');
+    }
   }
 }

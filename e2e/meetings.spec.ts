@@ -328,3 +328,153 @@ test('MEET-R15, MEET-R17: a user sees their meetings, opens one with its transcr
   ).toBeVisible();
   await expect(page.getByText(hiddenMeeting.title)).toHaveCount(0);
 });
+
+// Ends the current session through the interface, then chooses another user.
+async function switchUser(page: Page, userName: string): Promise<void> {
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: messages.currentUser.changeUser })
+    .click();
+  await expect(page.getByRole('button', { name: userName })).toBeVisible();
+  await choose(page, userName);
+}
+
+// A meeting shared inside its own organization: its owner and a recipient who
+// belongs to the same organization.
+function findSameOrganizationShare() {
+  const users = readSampleUsers();
+  for (const meeting of readSampleMeetings()) {
+    const owner = users.find((user) => user.id === meeting.ownerId);
+    const recipient = users.find(
+      (user) =>
+        meeting.sharedWith.includes(user.id) &&
+        user.organizationId === meeting.organizationId,
+    );
+    if (owner !== undefined && recipient !== undefined) {
+      return { owner, recipient, sharedMeeting: meeting };
+    }
+  }
+  throw new Error('the sample has no share inside an organization');
+}
+
+test('MEET-R16, MEET-R13: the owner sees who a meeting is shared with and revokes a share, a member who is not the owner cannot, and the recipient loses the meeting', async ({
+  page,
+  baseURL,
+}) => {
+  if (baseURL === undefined) {
+    throw new Error('the web base URL is not configured');
+  }
+  const users = readSampleUsers();
+  const userNamed = (userId: string): SampleUser => {
+    const user = users.find(({ id }) => id === userId);
+    if (user === undefined) {
+      throw new Error(`the sample has no user ${userId}`);
+    }
+    return user;
+  };
+  const { recipient: outsideRecipient, sharedMeeting: outsideMeeting } =
+    findCrossOrganizationShare();
+  const outsideOwner = userNamed(outsideMeeting.ownerId);
+  const otherMember = users.find(
+    (user) =>
+      user.id !== outsideOwner.id &&
+      outsideMeeting.participantIds.includes(user.id) &&
+      user.organizationId === outsideMeeting.organizationId,
+  );
+  const {
+    owner: insideOwner,
+    recipient: insideRecipient,
+    sharedMeeting: insideMeeting,
+  } = findSameOrganizationShare();
+  if (otherMember === undefined) {
+    throw new Error('the sample lacks a second member of the shared meeting');
+  }
+  const sharesList = page.getByRole('list', { name: messages.meeting.shares });
+  const shareRowOf = (name: string) =>
+    sharesList.getByRole('listitem').filter({ hasText: name });
+  const revokeButtonOf = (name: string) =>
+    page.getByRole('button', { name: messages.meeting.revokeShare(name) });
+
+  // The owner of the cross-organization share: the mark and the revoke button
+  // (not clicked: the first journey's data).
+  await choose(page, outsideOwner.name);
+  await page
+    .getByRole('link', { name: outsideMeeting.title, exact: true })
+    .click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: outsideMeeting.title }),
+  ).toBeVisible();
+  await expect(shareRowOf(outsideRecipient.name)).toContainText(
+    messages.meeting.sharedOutsideOrganization,
+  );
+  await expect(revokeButtonOf(outsideRecipient.name)).toBeVisible();
+
+  // A member of that organization who is not the owner sees the mark, and
+  // cannot revoke.
+  await switchUser(page, otherMember.name);
+  await page
+    .getByRole('link', { name: outsideMeeting.title, exact: true })
+    .click();
+  await expect(shareRowOf(outsideRecipient.name)).toContainText(
+    messages.meeting.sharedOutsideOrganization,
+  );
+  await expect(
+    page.getByRole('button', {
+      name: messages.meeting.revokeShare(outsideRecipient.name),
+    }),
+  ).toHaveCount(0);
+
+  // The owner of a share inside the organization: no mark; revoking, once
+  // confirmed, removes the row.
+  const insideMeetingId = await meetingIdOf(
+    baseURL,
+    insideOwner.name,
+    insideMeeting.title,
+  );
+  await switchUser(page, insideOwner.name);
+  await page
+    .getByRole('link', { name: insideMeeting.title, exact: true })
+    .click();
+  await expect(shareRowOf(insideRecipient.name)).toBeVisible();
+  await expect(shareRowOf(insideRecipient.name)).not.toContainText(
+    messages.meeting.sharedOutsideOrganization,
+  );
+  let confirmation: string | undefined;
+  page.once('dialog', (dialog) => {
+    confirmation = dialog.message();
+    void dialog.accept();
+  });
+  await revokeButtonOf(insideRecipient.name).click();
+  await expect(shareRowOf(insideRecipient.name)).toHaveCount(0);
+  expect(confirmation).toBe(
+    messages.meeting.revokeShareConfirm(insideRecipient.name),
+  );
+  await expect(
+    page.getByRole('heading', { level: 1, name: insideMeeting.title }),
+  ).toBeVisible();
+
+  // The recipient no longer has the meeting, by the list or by its URL.
+  await switchUser(page, insideRecipient.name);
+  await expect(
+    page.getByRole('heading', { name: messages.meetings.title }),
+  ).toBeVisible();
+  // The heading renders before the list: wait for the meetings still visible,
+  // so that the absence below is not the list still loading.
+  const remainingMeetings = readSampleMeetings().filter(
+    (meeting) =>
+      meeting.id !== insideMeeting.id &&
+      (meeting.participantIds.includes(insideRecipient.id) ||
+        meeting.sharedWith.includes(insideRecipient.id)),
+  );
+  if (remainingMeetings.length === 0) {
+    throw new Error('the sample leaves the recipient no other meeting');
+  }
+  await expect(page.locator('a[href^="/meetings/"]')).toHaveCount(
+    remainingMeetings.length,
+  );
+  await expect(
+    page.getByRole('link', { name: insideMeeting.title, exact: true }),
+  ).toHaveCount(0);
+  await page.goto(`/meetings/${insideMeetingId}`);
+  await expect(page.getByText(messages.meeting.notFound)).toBeVisible();
+});

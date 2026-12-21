@@ -37,6 +37,11 @@ export const messages = {
     emptyTranscript: 'La transcription est vide.',
     outsideNotice:
       'Cette réunion appartient à une autre organisation. Ses actions et ses décisions ne vous sont pas accessibles.',
+    shares: 'Partagée avec',
+    sharedOutsideOrganization: 'Partagé hors de l’organisation',
+    revokeShare: (name: string) => `Retirer le partage avec ${name}`,
+    revokeShareConfirm: (name: string) => `Retirer le partage avec ${name} ?`,
+    revokeShareError: 'Le retrait du partage a échoué. Réessayez.',
   },
   notFound: {
     title: 'Page introuvable',

@@ -161,6 +161,22 @@ export type GetMeetingResponses = {
 
 export type GetMeetingResponse = GetMeetingResponses[keyof GetMeetingResponses];
 
+export type RevokeMeetingShareData = {
+    body?: never;
+    path: {
+        meetingId: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/shares/{userId}';
+};
+
+export type RevokeMeetingShareResponses = {
+    204: void;
+};
+
+export type RevokeMeetingShareResponse = RevokeMeetingShareResponses[keyof RevokeMeetingShareResponses];
+
 export type GetMeetingTranscriptData = {
     body?: never;
     path: {

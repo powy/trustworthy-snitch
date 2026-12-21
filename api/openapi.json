@@ -523,6 +523,40 @@
         ]
       }
     },
+    "/api/meetings/{meetingId}/shares/{userId}": {
+      "delete": {
+        "operationId": "revokeMeetingShare",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meetingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "The owner of a meeting revokes one of its shares",
+        "tags": [
+          "Meetings"
+        ]
+      }
+    },
     "/api/meetings/{meetingId}/transcript": {
       "get": {
         "operationId": "getMeetingTranscript",

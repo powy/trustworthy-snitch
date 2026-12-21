@@ -4,12 +4,22 @@ import {
   formatMeetingDate,
   formatTurnTime,
 } from '@/features/meetings/format';
+import { MeetingShares } from '@/features/meetings/meeting-shares';
 import { useMeeting, useTranscript } from '@/features/meetings/queries';
+import { canRevokeSharesOf } from '@/features/meetings/share-revocation';
+import { useCurrentUser } from '@/features/session/queries';
 import { messages } from '@/messages/fr';
 
 export function MeetingPage() {
   const { meetingId } = useParams({ from: '/meetings/$meetingId' });
   const meeting = useMeeting(meetingId);
+  const currentUser = useCurrentUser();
+  const canRevokeShares =
+    meeting.data !== undefined &&
+    meeting.data !== null &&
+    currentUser.data !== undefined &&
+    currentUser.data !== null &&
+    canRevokeSharesOf(meeting.data, currentUser.data.id);
 
   return (
     <section className="space-y-4">
@@ -57,6 +67,14 @@ export function MeetingPage() {
               </ul>
             </div>
           ) : null}
+          {meeting.data.shares !== undefined &&
+          meeting.data.shares.length > 0 ? (
+            <MeetingShares
+              meetingId={meetingId}
+              shares={meeting.data.shares}
+              canRevoke={canRevokeShares}
+            />
+          ) : null}
           <Transcript meetingId={meetingId} />
         </>
       ) : null}
@@ -73,10 +91,14 @@ function Transcript({ meetingId }: { meetingId: string }) {
   if (turns.isError) {
     return <p role="alert">{messages.common.loadError}</p>;
   }
+  // A 404 here: the access was revoked since the meeting was read.
+  if (turns.data === null) {
+    return <p>{messages.meeting.notFound}</p>;
+  }
   return (
     <div className="space-y-2">
       <h2 className="font-semibold">{messages.meeting.transcript}</h2>
-      {turns.data === null || turns.data.length === 0 ? (
+      {turns.data.length === 0 ? (
         <p className="text-muted-foreground">
           {messages.meeting.emptyTranscript}
         </p>
