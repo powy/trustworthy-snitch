@@ -13,6 +13,8 @@ import type { VisibleMeetingRow } from './meeting-list.js';
 // MEET-R3: the meetings of which the user is a participant or a share
 // recipient, filtered in the query, most recent first. The two joins are on
 // the primary keys, so each meeting comes at most once.
+// The `where` is a second copy of the rule of meetingAccess
+// (platform/meeting-access): a change of the rule is made in both places.
 export async function listMeetingRowsVisibleTo(
   db: Database,
   userId: string,
