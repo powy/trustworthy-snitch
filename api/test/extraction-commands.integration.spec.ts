@@ -101,7 +101,9 @@ describe('extraction commands', () => {
       const opening = lines.indexOf('<transcript>');
       const closing = lines.lastIndexOf('</transcript>');
       expect(opening).toBeGreaterThan(-1);
-      expect(closing).toBe(lines.length - 1);
+      // One fixed line follows the block: the rule restated (EXT-D13).
+      expect(closing).toBe(lines.length - 2);
+      expect(lines.at(-1)).toMatch(/transcript is finished/i);
       expect(lines.slice(opening + 1, closing)).toEqual(
         meeting.turns.map(
           (turn, index) => `[${index}] ${turn.speaker}: ${turn.text}`,

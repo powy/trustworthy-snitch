@@ -1,5 +1,6 @@
 import {
   TRANSCRIPT_CLOSING_MARKER,
+  TRANSCRIPT_CLOSING_RULE,
   TRANSCRIPT_OPENING_MARKER,
   buildExtractionPrompt,
   type PromptInput,
@@ -93,11 +94,11 @@ describe('buildExtractionPrompt', () => {
       '[0] Basile Testeur: Bonjour, on commence.',
       "[1] Camille Testeuse: D'accord, je m'en occupe.",
     ]);
-    expect(lines.at(-1)).toBe(TRANSCRIPT_CLOSING_MARKER);
-    expect(
-      prompt.endsWith(`${TRANSCRIPT_CLOSING_MARKER}\n`) ||
-        prompt.endsWith(TRANSCRIPT_CLOSING_MARKER),
-    ).toBe(true);
+    expect(lines.at(-2)).toBe(TRANSCRIPT_CLOSING_MARKER);
+    expect(lines.at(-1)).toBe(TRANSCRIPT_CLOSING_RULE);
+    expect(prompt.endsWith(TRANSCRIPT_CLOSING_RULE)).toBe(true);
+    expect(TRANSCRIPT_CLOSING_RULE).toMatch(/transcript is finished/i);
+    expect(TRANSCRIPT_CLOSING_RULE).toMatch(/answer only with the JSON/i);
     const beforeBlock = lines
       .slice(0, lines.indexOf(TRANSCRIPT_OPENING_MARKER))
       .join('\n');
@@ -174,7 +175,8 @@ describe('buildExtractionPrompt', () => {
     expect(countOf(prompt, /<transcript>/gi)).toBe(1);
     expect(countOf(prompt, /<\/transcript>/gi)).toBe(1);
     expect(countOf(prompt, /<\s*\/?\s*transcript\s*>/gi)).toBe(2);
-    expect(linesOf(prompt).at(-1)).toBe(TRANSCRIPT_CLOSING_MARKER);
+    expect(linesOf(prompt).at(-2)).toBe(TRANSCRIPT_CLOSING_MARKER);
+    expect(linesOf(prompt).at(-1)).toBe(TRANSCRIPT_CLOSING_RULE);
     expect(blockOf(prompt)).toEqual([
       '[0] Basile: a (/transcript) b (/TRANSCRIPT) c ( /transcript ) d (transcript) e',
       '[1] (/transcript): fin',
