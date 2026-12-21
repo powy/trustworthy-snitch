@@ -1,0 +1,2 @@
+ALTER TABLE "extraction_runs" DROP CONSTRAINT "extraction_runs_error_code_check";--> statement-breakpoint
+ALTER TABLE "extraction_runs" ADD CONSTRAINT "extraction_runs_error_code_check" CHECK ("extraction_runs"."error_code" is null or "extraction_runs"."error_code" in ('no_recorded_result', 'simulated_failure', 'invalid_output', 'provider_unavailable', 'provider_error', 'internal_error'));

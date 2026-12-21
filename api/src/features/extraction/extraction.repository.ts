@@ -13,6 +13,7 @@ import {
   transcriptTurns,
   users,
 } from '../../db/schema.js';
+import type { TokenUsage } from './extractor.js';
 import type { PlannedItem } from './extracted-items.js';
 import type { OrganizationLanguage } from './extraction-prompt.js';
 import type { ExtractionRunRow, RunErrorCode } from './run-response.js';
@@ -180,12 +181,29 @@ export async function countRunItems(
 export async function findMeetingForExtraction(
   db: QueryHandle,
   meetingId: string,
-): Promise<Readonly<{ startedAt: Date; ownerId: string }> | null> {
+): Promise<Readonly<{
+  startedAt: Date;
+  ownerId: string;
+  organizationLanguage: OrganizationLanguage;
+}> | null> {
   const [meeting] = await db
-    .select({ startedAt: meetings.startedAt, ownerId: meetings.ownerId })
+    .select({
+      startedAt: meetings.startedAt,
+      ownerId: meetings.ownerId,
+      organizationLanguage: organizations.language,
+    })
     .from(meetings)
+    .innerJoin(organizations, eq(organizations.id, meetings.organizationId))
     .where(eq(meetings.id, meetingId));
-  return meeting ?? null;
+  if (meeting === undefined) {
+    return null;
+  }
+  return {
+    ...meeting,
+    organizationLanguage: organizationLanguageSchema.parse(
+      meeting.organizationLanguage,
+    ),
+  };
 }
 
 const organizationLanguageSchema = z.literal('fr');
@@ -358,6 +376,24 @@ export async function markRunDone(
     )
     .returning({ id: extractionRuns.id });
   return updated.length > 0;
+}
+
+// LLM-R6: the tokens a model call spent, recorded before the output is
+// validated so that an invalid answer keeps its counts.
+export async function recordRunTokens(
+  db: QueryHandle,
+  runId: string,
+  usage: TokenUsage,
+): Promise<void> {
+  await db
+    .update(extractionRuns)
+    .set({
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+    })
+    .where(
+      and(eq(extractionRuns.id, runId), eq(extractionRuns.status, 'running')),
+    );
 }
 
 const postgresErrorSchema = z.object({

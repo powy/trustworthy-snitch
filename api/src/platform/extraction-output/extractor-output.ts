@@ -45,9 +45,10 @@ const ownerSchema = storableText
   .nullish()
   .transform((name) => name ?? null);
 
+// A blank deadline is no deadline (EXT-D14).
 const dueTextSchema = storableText
-  .min(1)
   .max(MAX_DUE_TEXT_LENGTH)
+  .transform((text) => (text.trim() === '' ? null : text))
   .nullish()
   .transform((text) => text ?? null);
 

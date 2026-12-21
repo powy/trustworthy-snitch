@@ -6,6 +6,7 @@ import {
   ExtractorFailure,
   type ExtractionInput,
   type Extractor,
+  type ExtractorResult,
 } from './extractor.js';
 
 // EXT-R7, EXT-R8, EXT-R9: replays the result recorded with the meeting after
@@ -15,7 +16,7 @@ export function createReplayExtractor(
   db: Database,
   delayMs: number,
 ): Extractor {
-  async function extract(input: ExtractionInput): Promise<unknown> {
+  async function extract(input: ExtractionInput): Promise<ExtractorResult> {
     await waitFor(delayMs);
     const [recorded] = await db
       .select({
@@ -30,7 +31,7 @@ export function createReplayExtractor(
     if (recorded.failFirstAttempt && input.attempt === 1) {
       throw new ExtractorFailure('simulated_failure');
     }
-    return recorded.payload;
+    return { output: recorded.payload, usage: null };
   }
   return { name: 'replay', model: null, extract };
 }

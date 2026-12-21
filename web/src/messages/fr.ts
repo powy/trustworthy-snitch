@@ -62,6 +62,10 @@ export const messages = {
       simulated_failure: 'L’extraction a échoué (échec simulé). Relancez-la.',
       invalid_output:
         'Le résultat de l’extraction n’était pas valide : aucun élément n’a été enregistré.',
+      provider_unavailable:
+        'Le fournisseur du modèle est indisponible pour le moment. Relancez l’extraction plus tard.',
+      provider_error:
+        'Le fournisseur du modèle a refusé la demande. Relancez l’extraction ou prévenez l’administrateur.',
       internal_error: 'Une erreur interne a interrompu l’extraction.',
     },
     startError: 'Le lancement de l’extraction a échoué. Réessayez.',

@@ -162,6 +162,7 @@ The job engine keeps its own tables in its own schema.
 - EXT-D11 (by: owner, 2026-12-21, from the review of EXT-P2): after a finished run the page keeps the control "Lancer l'extraction", and shows "Le résultat est déjà à jour." when a start reused the stored result (EXT-R3, EXT-Q1). Why: a click that changes nothing looks broken, and hiding the control would prevent extracting again from the page once the prompt, the model or the extractor changes.
 - EXT-D12 (by: owner, 2026-12-21, from the review of EXT-P3): in the prompt, no angle bracket of a turn reaches the transcript block (each becomes a parenthesis, fullwidth ones included), and every control or format character of a turn becomes a space. Why: neutralising only the exact markers let a look-alike marker, an invisible character or a hidden line break pass; removing the building blocks leaves nothing to imitate the end of the block with.
 - EXT-D13 (by: owner, 2026-12-21, from the review of EXT-P3): the prompt ends with one fixed line after the transcript block, restating that the answer is the JSON document only. Why: the rule was said once, before the block, so on a long transcript the last words the model read were the transcript's own.
+- EXT-D14 (by: owner): a blank `dueText` means no deadline; it does not fail the run. Why: a model may well write `""` for "no deadline", and that must not lose every item of the meeting.
 
 ## Rejected alternatives
 

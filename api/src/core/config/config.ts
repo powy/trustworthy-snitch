@@ -2,6 +2,16 @@ import { z } from 'zod';
 
 export type LogLevel = 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace';
 
+export const LLM_PROVIDER_NAMES = ['anthropic'] as const;
+export type LlmProviderName = (typeof LLM_PROVIDER_NAMES)[number];
+
+export type LlmConfig = Readonly<{
+  provider: LlmProviderName;
+  model: string;
+  apiKey: string;
+  maxOutputTokens: number;
+}>;
+
 export type Config = Readonly<{
   databaseUrl: string;
   apiPort: number;
@@ -10,6 +20,10 @@ export type Config = Readonly<{
   // EXT-R7: how long the replay extractor waits before answering, in
   // milliseconds, 0 to 600000.
   replayDelayMs: number;
+  // EXTRACTOR: 'replay' by default; the model settings are null unless it is
+  // 'llm' (LLM-R1, LLM-R2).
+  extractor: 'replay' | 'llm';
+  llm: LlmConfig | null;
 }>;
 
 // Names the bad variables and never their values: DATABASE_URL may hold a
@@ -27,6 +41,10 @@ const DEFAULT_LOG_LEVEL = 'info';
 const DEFAULT_REPLAY_DELAY_MS = 3000;
 const MAX_REPLAY_DELAY_MS = 600_000;
 const MAX_TCP_PORT = 65535;
+const DEFAULT_LLM_MAX_OUTPUT_TOKENS = 4000;
+const MAX_LLM_MAX_OUTPUT_TOKENS = 128_000;
+const MAX_LLM_MODEL_LENGTH = 200;
+const MAX_LLM_API_KEY_LENGTH = 500;
 
 function isPostgresUrl(text: string): boolean {
   if (!URL.canParse(text)) {
@@ -54,6 +72,20 @@ const environmentSchema = z.object({
     .transform(Number)
     .pipe(z.number().int().min(0).max(MAX_REPLAY_DELAY_MS))
     .default(DEFAULT_REPLAY_DELAY_MS),
+  EXTRACTOR: z.enum(['replay', 'llm']).default('replay'),
+});
+
+// Read only when EXTRACTOR=llm (LLM-R2).
+const llmEnvironmentSchema = z.object({
+  LLM_PROVIDER: z.enum(LLM_PROVIDER_NAMES),
+  LLM_MODEL: z.string().min(1).max(MAX_LLM_MODEL_LENGTH),
+  LLM_API_KEY: z.string().min(1).max(MAX_LLM_API_KEY_LENGTH),
+  LLM_MAX_OUTPUT_TOKENS: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .pipe(z.number().int().min(1).max(MAX_LLM_MAX_OUTPUT_TOKENS))
+    .default(DEFAULT_LLM_MAX_OUTPUT_TOKENS),
 });
 
 function badVariableNames(issues: z.ZodError['issues']): string[] {
@@ -65,8 +97,26 @@ export function parseConfig(
   env: Readonly<Record<string, string | undefined>>,
 ): Config {
   const parsed = environmentSchema.safeParse(env);
-  if (!parsed.success) {
-    throw new ConfigError(badVariableNames(parsed.error.issues));
+  const llmParsed =
+    env['EXTRACTOR'] === 'llm' ? llmEnvironmentSchema.safeParse(env) : null;
+  const issues = [
+    ...(parsed.success ? [] : parsed.error.issues),
+    ...(llmParsed === null || llmParsed.success ? [] : llmParsed.error.issues),
+  ];
+  // The Anthropic SDK reads this variable whatever the client options, and
+  // merges it after the authentication header: it could replace the key or
+  // add headers to the requests that carry transcripts (LLM-R2).
+  const customHeaders =
+    env['EXTRACTOR'] === 'llm' &&
+    (env['ANTHROPIC_CUSTOM_HEADERS'] ?? '').trim() !== ''
+      ? ['ANTHROPIC_CUSTOM_HEADERS']
+      : [];
+  if (
+    !parsed.success ||
+    (llmParsed !== null && !llmParsed.success) ||
+    customHeaders.length > 0
+  ) {
+    throw new ConfigError([...badVariableNames(issues), ...customHeaders]);
   }
   return Object.freeze({
     databaseUrl: parsed.data.DATABASE_URL,
@@ -74,6 +124,16 @@ export function parseConfig(
     dataDir: parsed.data.DATA_DIR,
     logLevel: parsed.data.LOG_LEVEL,
     replayDelayMs: parsed.data.REPLAY_DELAY_MS,
+    extractor: parsed.data.EXTRACTOR,
+    llm:
+      llmParsed === null
+        ? null
+        : Object.freeze({
+            provider: llmParsed.data.LLM_PROVIDER,
+            model: llmParsed.data.LLM_MODEL,
+            apiKey: llmParsed.data.LLM_API_KEY,
+            maxOutputTokens: llmParsed.data.LLM_MAX_OUTPUT_TOKENS,
+          }),
   });
 }
 
