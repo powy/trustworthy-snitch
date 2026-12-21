@@ -408,6 +408,12 @@ describe('the sharing of an item', () => {
       patch: await recipient
         .patch(itemPath(supplierSheet.id))
         .send({ reviewState: 'validated' }),
+      // Holding an item share lets the recipient neither read who else
+      // received the item nor share it again.
+      readShares: await recipient.get(`/api/items/${supplierSheet.id}/shares`),
+      shareAgain: await recipient
+        .post(`/api/items/${supplierSheet.id}/shares`)
+        .send({ userId: await started.userIdOf('user-test-g1') }),
     };
 
     for (const [route, response] of Object.entries(refusals)) {
@@ -415,6 +421,12 @@ describe('the sharing of an item', () => {
       expect(response.body.code, route).toBe('not_found');
     }
     expect(await itemRowOf(db, supplierSheet.id)).toEqual(rowBefore);
+    expect(
+      await db
+        .select()
+        .from(itemShares)
+        .where(eq(itemShares.itemId, supplierSheet.id)),
+    ).toHaveLength(1);
   });
 
   it('SHARE-R6 (EXT-D5): a new extraction keeps a shared item that no human changed, and its share', async () => {
@@ -425,6 +437,10 @@ describe('the sharing of an item', () => {
     const shareBefore = await db.select().from(itemShares);
     expect(shareBefore).toHaveLength(1);
     expect((await itemRowOf(db, supplierSheet.id)).touchedByHuman).toBe(false);
+    const unsharedIdsBefore = (await listedItemsOf(member, meetingId))
+      .map(({ id }) => id)
+      .filter((id) => id !== supplierSheet.id);
+    expect(unsharedIdsBefore.length).toBeGreaterThan(0);
     // A run is started again only when the input changed.
     await db
       .update(extractionRuns)
@@ -436,12 +452,23 @@ describe('the sharing of an item', () => {
     const secondRun = await waitForRunToFinish(member, meetingId);
 
     expect(secondRun.status).toBe('done');
-    const kept = itemWithText(
-      await listedItemsOf(member, meetingId),
-      EXTRACT_ITEM_TEXTS.supplierSheet,
+    const listedAfter = await listedItemsOf(member, meetingId);
+    // SHARE-D5: the shared item is kept, marked, and the new extraction's own
+    // copy of it appears beside it.
+    const sameText = listedAfter.filter(
+      (item) => item.text === EXTRACT_ITEM_TEXTS.supplierSheet,
     );
-    expect(kept.id).toBe(supplierSheet.id);
-    expect(kept.newerExtraction).toBe(true);
+    expect(sameText).toHaveLength(2);
+    const kept = sameText.find((item) => item.id === supplierSheet.id);
+    expect(kept?.newerExtraction).toBe(true);
+    expect(
+      sameText.find((item) => item.id !== supplierSheet.id)?.newerExtraction,
+    ).toBe(false);
+    // Only the shared item is kept: the others were replaced.
+    const idsAfter = listedAfter.map(({ id }) => id);
+    for (const unsharedId of unsharedIdsBefore) {
+      expect(idsAfter).not.toContain(unsharedId);
+    }
     expect(await db.select().from(itemShares)).toEqual(shareBefore);
     expect(
       (await db.select().from(items).where(eq(items.id, supplierSheet.id)))

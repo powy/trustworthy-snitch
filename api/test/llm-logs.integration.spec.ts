@@ -53,7 +53,7 @@ describe('the logs of a run with the real model path', () => {
     const directory = await resources.dataDir(meetingDataFiles);
     await writeMeetingFiles(directory, extractionMeetingsContents);
     await writeRecordedResults(directory, extractionRecordedResults);
-    await seedDatabase(database.db, directory);
+    await seedDatabase(database.db, 'data', directory);
     const [meeting] = await database.db
       .select({ id: meetings.id, organizationId: meetings.organizationId })
       .from(meetings)

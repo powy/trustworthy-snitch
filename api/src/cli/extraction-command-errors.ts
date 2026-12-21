@@ -2,7 +2,9 @@ import type { ExtractorFailureCode } from '../features/extraction/extractor.js';
 
 export class MeetingNotFoundError extends Error {
   constructor() {
-    super('No meeting has this source id: load the data first (pnpm seed).');
+    super(
+      'No meeting has this source id: load the data first (pnpm seed:sample or pnpm seed:data).',
+    );
     this.name = 'MeetingNotFoundError';
   }
 }

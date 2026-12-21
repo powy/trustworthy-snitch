@@ -10,6 +10,12 @@ import {
   type SampleUser,
 } from './sample-data.ts';
 
+// A run lasts about 3 seconds here and the page reads its state every 2: the
+// end shows about 4 seconds after the click, too close to the default 5 on a
+// slow machine. The journey runs three of them.
+const EXTRACTION_TIMEOUT_MS = 20_000;
+const JOURNEY_TIMEOUT_MS = 90_000;
+
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -30,6 +36,11 @@ async function switchUser(page: Page, userName: string): Promise<void> {
     .getByRole('banner')
     .getByRole('button', { name: messages.currentUser.changeUser })
     .click();
+  // The selector's title first: a meeting page also has buttons named after
+  // its speakers, and it stays on screen until the session has ended.
+  await expect(
+    page.getByRole('heading', { name: messages.userSelector.title }),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: userName })).toBeVisible();
   await choose(page, userName);
 }
@@ -44,6 +55,7 @@ async function openMeeting(page: Page, meeting: SampleMeeting): Promise<void> {
 test('EXT-R22, EXT-R23, EXT-R24, EXT-R25, EXT-R26: a member starts an extraction, sees it fail and retries, follows it to the end without a reload, reads its actions and decisions, sees an empty result, and a user outside the organization has none of it', async ({
   page,
 }) => {
+  test.setTimeout(JOURNEY_TIMEOUT_MS);
   const users = readSampleUsers();
   const meetings = readSampleMeetings();
   const userNamed = (userId: string): SampleUser => {
@@ -134,7 +146,9 @@ test('EXT-R22, EXT-R23, EXT-R24, EXT-R25, EXT-R26: a member starts an extraction
   // 2. The first attempt fails, with its message and a retry button.
   await startButton.click();
   await expect(inProgress).toBeVisible();
-  await expect(statusOf([messages.extraction.status.failed])).toBeVisible();
+  await expect(statusOf([messages.extraction.status.failed])).toBeVisible({
+    timeout: EXTRACTION_TIMEOUT_MS,
+  });
   await expect(
     page.getByText(messages.extraction.errors.simulated_failure),
   ).toBeVisible();
@@ -155,10 +169,25 @@ test('EXT-R22, EXT-R23, EXT-R24, EXT-R25, EXT-R26: a member starts an extraction
       messages.extraction.status.done,
     ]),
   ).toBeVisible();
-  await expect(statusOf([messages.extraction.status.done])).toBeVisible();
+  await expect(statusOf([messages.extraction.status.done])).toBeVisible({
+    timeout: EXTRACTION_TIMEOUT_MS,
+  });
   await expect(page.getByText(messages.extraction.nothingDetected)).toHaveCount(
     0,
   );
+  await checkItems(actionsList, recordedActions);
+  await checkItems(decisionsList, recordedDecisions);
+  await expect(page.getByText(messages.extraction.alreadyUpToDate)).toHaveCount(
+    0,
+  );
+
+  // EXT-D11: starting again on a finished run reuses its result, and the page
+  // says so.
+  await startButton.click();
+  await expect(
+    page.getByText(messages.extraction.alreadyUpToDate),
+  ).toBeVisible();
+  await expect(statusOf([messages.extraction.status.done])).toBeVisible();
   await checkItems(actionsList, recordedActions);
   await checkItems(decisionsList, recordedDecisions);
 
@@ -166,7 +195,9 @@ test('EXT-R22, EXT-R23, EXT-R24, EXT-R25, EXT-R26: a member starts an extraction
   await switchUser(page, emptyOwner.name);
   await openMeeting(page, emptyMeeting);
   await startButton.click();
-  await expect(statusOf([messages.extraction.status.done])).toBeVisible();
+  await expect(statusOf([messages.extraction.status.done])).toBeVisible({
+    timeout: EXTRACTION_TIMEOUT_MS,
+  });
   await expect(
     page.getByText(messages.extraction.nothingDetected),
   ).toBeVisible();

@@ -4,6 +4,7 @@ import { formatTurnTime } from '../../lib/format-turn-time.ts';
 import {
   NEW_ITEM_NO_OWNER_CHOICE,
   actionStatusLabelOf,
+  canValidate,
   dueLabelOf,
   itemEditPlanOf,
   itemMarksOf,
@@ -12,6 +13,7 @@ import {
   ownerChoiceValueOf,
   ownerChoicesOf,
   ownerRequestOf,
+  reviewStateLabelOf,
   sourceTurnsOf,
   splitItemsByType,
   visibleItemsOf,
@@ -142,12 +144,35 @@ describe('itemMarksOf and originLabelOf', () => {
         }
       }
     }
+    expect(
+      (['proposed', 'validated', 'rejected'] as const).map(reviewStateLabelOf),
+    ).toEqual([
+      messages.items.toValidate,
+      messages.items.validated,
+      messages.items.rejected,
+    ]);
     expect(originLabelOf({ origin: 'machine' })).toBe(
       messages.items.origin.machine,
     );
     expect(originLabelOf({ origin: 'human' })).toBe(
       messages.items.origin.human,
     );
+  });
+});
+
+describe('canValidate', () => {
+  it('ITEM-R7, ITEM-R17: validating is offered until the item is validated, and again while a newer extraction is marked', () => {
+    const cases = [
+      { reviewState: 'proposed', newerExtraction: false, expected: true },
+      { reviewState: 'rejected', newerExtraction: false, expected: true },
+      { reviewState: 'validated', newerExtraction: false, expected: false },
+      { reviewState: 'validated', newerExtraction: true, expected: true },
+      { reviewState: 'proposed', newerExtraction: true, expected: true },
+    ] as const;
+
+    for (const { expected, ...item } of cases) {
+      expect(canValidate(item), JSON.stringify(item)).toBe(expected);
+    }
   });
 });
 
