@@ -7,3 +7,5 @@ node_modules/
 data/
 *.md
 api/drizzle/
+test-results/
+playwright-report/

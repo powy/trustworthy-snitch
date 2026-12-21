@@ -4,6 +4,10 @@ export type ClientOptions = {
     baseUrl: string;
 };
 
+export type CreateSessionBody = {
+    userId: string;
+};
+
 export type HealthResponse = {
     status: 'ok';
 };
@@ -12,11 +16,41 @@ export type MetaResponse = {
     /**
      * The data source that was loaded, null when nothing was.
      */
-    dataSource: 'sample' | 'data';
+    dataSource: 'sample' | 'data' | null;
     /**
      * When the data was loaded, null when nothing was.
      */
     loadedAt: string | null;
+};
+
+export type SelectableUserResponse = {
+    id: string;
+    name: string;
+    organizationName: string;
+    role: 'admin' | 'member';
+    title: string | null;
+};
+
+export type SessionOrganizationResponse = {
+    id: string;
+    language: 'fr';
+    name: string;
+};
+
+export type SessionResponse = {
+    user: SessionUserResponse;
+};
+
+export type SessionUserResponse = {
+    id: string;
+    name: string;
+    organization: SessionOrganizationResponse;
+    role: 'admin' | 'member';
+    title: string | null;
+};
+
+export type UsersResponse = {
+    users: Array<SelectableUserResponse>;
 };
 
 export type GetHealthData = {
@@ -44,3 +78,55 @@ export type GetMetaResponses = {
 };
 
 export type GetMetaResponse = GetMetaResponses[keyof GetMetaResponses];
+
+export type DeleteSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/session';
+};
+
+export type DeleteSessionResponses = {
+    204: void;
+};
+
+export type DeleteSessionResponse = DeleteSessionResponses[keyof DeleteSessionResponses];
+
+export type GetSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/session';
+};
+
+export type GetSessionResponses = {
+    200: SessionResponse;
+};
+
+export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];
+
+export type CreateSessionData = {
+    body: CreateSessionBody;
+    path?: never;
+    query?: never;
+    url: '/api/session';
+};
+
+export type CreateSessionResponses = {
+    204: void;
+};
+
+export type CreateSessionResponse = CreateSessionResponses[keyof CreateSessionResponses];
+
+export type ListUsersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/users';
+};
+
+export type ListUsersResponses = {
+    200: UsersResponse;
+};
+
+export type ListUsersResponse = ListUsersResponses[keyof ListUsersResponses];

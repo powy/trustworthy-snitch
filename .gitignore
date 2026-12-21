@@ -11,3 +11,7 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+
+# Playwright outputs
+test-results/
+playwright-report/

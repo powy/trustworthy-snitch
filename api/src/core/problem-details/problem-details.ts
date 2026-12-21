@@ -1,7 +1,12 @@
 import { HttpException } from '@nestjs/common';
 import { InvalidRequestError } from '../validation/invalid-request.error.js';
 
-export type ProblemCode = 'invalid_request' | 'not_found' | 'internal_error';
+export type ProblemCode =
+  | 'invalid_request'
+  | 'not_found'
+  | 'no_current_user'
+  | 'user_not_found'
+  | 'internal_error';
 
 export type ProblemDetails = {
   type: string;
@@ -21,6 +26,8 @@ export class ProblemError extends Error {
 const PROBLEM_TITLES: Readonly<Record<ProblemCode, string>> = {
   invalid_request: 'The request is invalid',
   not_found: 'The resource was not found',
+  no_current_user: 'No user is chosen',
+  user_not_found: 'The user was not found',
   internal_error: 'The server could not process the request',
 };
 
@@ -28,6 +35,8 @@ const PROBLEM_TITLES: Readonly<Record<ProblemCode, string>> = {
 const PROBLEM_STATUSES: Readonly<Record<ProblemCode, number>> = {
   invalid_request: 400,
   not_found: 404,
+  no_current_user: 401,
+  user_not_found: 404,
   internal_error: 500,
 };
 

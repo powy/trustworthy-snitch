@@ -164,7 +164,7 @@ Latest stable versions, confirmed from the official documentation when installed
 | --- | --- | --- | --- | --- | --- | --- |
 | BASE-P1 | The API answers `healthz`, the web application shows an empty page, checks run on GitHub, errors use one format, the configuration is parsed at start | BASE-R1, R13, R14, R15 | usable alone | feat/base-p1 | | open |
 | BASE-P2 | Tables for organizations and users, the sample data, `db:migrate`, `seed`, `reset`, `demo`, and the loaded source | BASE-R2 to R7 | usable alone | feat/base-p2 | | open |
-| BASE-P3 | The user selector: session routes, the current-user guard, the web shell in French with its messages file, one browser journey | BASE-R8 to R12, R16 to R18 | usable alone | | | todo |
+| BASE-P3 | The user selector: session routes, the current-user guard, the web shell in French with its messages file, one browser journey | BASE-R8 to R12, R16 to R18 | usable alone | feat/base-p3 | | open |
 
 ### Why this cut
 
@@ -178,3 +178,24 @@ P1 proves the toolchain from end to end before any table exists, and writes the 
 | BASE-R16 to R18 | e2e, one journey | Filled when P3 is planned |
 
 ## Closing
+
+Delivered in three PRs (BASE-P1 to P3). Every requirement BASE-R1 to R18 is delivered.
+
+Where the tests are, since the test plan above was written before the PRs:
+
+- BASE-R1 to R15: integration tests in `api/test/*.integration.spec.ts`, unit tests beside the code in `api/src/` (configuration, problem details, data files, data source, the current user's cookie). Each test's name starts with its requirement ID.
+- BASE-R16 and R17: the browser journey `e2e/user-selector.spec.ts` (choose a user, see them on every page including the not-found page, change user; a failed choice is shown) and the web unit test of the grouping by organization.
+- BASE-R18: the web lint refuses literal text in JSX (`react/jsx-no-literals`); the journey reads every text it looks for from `web/src/messages/fr.ts`. No test is named after BASE-R18.
+
+Choices made while building, the spec leaving them open:
+
+- The `snitch_user` cookie is `Secure` when the request came over HTTPS (`request.secure`); the spec lists no variable saying what development is. Behind a proxy that ends TLS, the flag is never set (Express's `trust proxy` is off). To settle with AUTH, for example with a parsed setting in `core/config`.
+- One global guard denies by default; `PublicRoute()` marks the five routes that need no current user (`GET healthz`, `GET meta`, `GET users`, `POST session`, `DELETE session`). `DELETE /api/session` is idempotent. `GET /api/users` is ordered by organization name, then user name.
+- The browser journeys live in `e2e/`, outside the two workspace members, and reset only the database named by `E2E_DATABASE_URL`.
+
+Left for later:
+
+- `POST /api/session` also accepts a form-encoded body, so another site can choose the user for a visitor (login CSRF). Harmless while anyone may claim any user (BASE-Q2); AUTH should accept JSON only.
+- The end-to-end setup resets whatever `E2E_DATABASE_URL` names; a guard against a database that matters (for example refusing `DATABASE_URL`) is worth adding once users create data.
+- `core/health` imports `PublicRoute()` from `platform/current-user`; the decorator could move to `core/`.
+- The roles and the language are listed in several places (data files, repositories, OpenAPI classes); one shared constant would do.

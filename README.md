@@ -31,6 +31,12 @@ the demo itself does not use it:
 POSTGRES_PORT=5433 docker compose up --build
 ```
 
+The web application opens on a list of the loaded users, grouped by
+organization: choose one to use the application as that person, and use
+"Changer d'utilisateur" to choose another. There is no password yet: the
+chosen user is kept in a cookie. A banner says when the data shown is the
+invented sample.
+
 `docker compose down -v` stops the demo and removes the database volume, and
 with it the data loaded into it.
 
@@ -76,6 +82,9 @@ pnpm db:migrate
 pnpm seed:sample
 pnpm dev
 ```
+
+`pnpm dev` serves the web application on `http://localhost:5173` and
+forwards `/api` to the API on port 3000.
 
 | Command | What it does |
 | --- | --- |

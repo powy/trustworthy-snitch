@@ -8,9 +8,9 @@
   "scripts": {
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "pnpm -r lint",
-    "typecheck": "pnpm -r typecheck",
-    "test:unit": "pnpm --filter api test:unit",
+    "lint": "pnpm -r lint && oxlint -c e2e/.oxlintrc.json e2e/",
+    "typecheck": "pnpm -r typecheck && tsc -p e2e",
+    "test:unit": "pnpm -r test:unit",
     "test:integration": "pnpm --filter api test:integration",
     "build": "pnpm -r build",
     "dev": "pnpm -r --parallel dev",
@@ -22,9 +22,14 @@
     "reset:data": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/reset.js data",
     "demo:sample": "docker compose up --build",
     "demo:data": "docker compose -f compose.yaml -f compose.data.yaml up --build",
-    "generate:client": "pnpm --filter api openapi && pnpm --filter web generate:client"
+    "generate:client": "pnpm --filter api openapi && pnpm --filter web generate:client",
+    "e2e": "playwright test --config e2e/playwright.config.ts"
   },
   "devDependencies": {
-    "prettier": "^3.10.3"
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "oxlint": "^1.98.0",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3"
   }
 }
