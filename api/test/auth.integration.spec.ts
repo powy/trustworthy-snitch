@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { eq } from 'drizzle-orm';
@@ -329,6 +329,28 @@ describe('authentication routes', () => {
       .set('Origin', FOREIGN_ORIGIN)
       .set('Cookie', cookie);
     expect(readFromElsewhere.status).toBe(200);
+
+    // The case the guard exists for: a write to a data route, sent from
+    // another origin with a valid session. And without a session the origin
+    // is still refused first: 403, not 401.
+    const dataWritePath = `/api/meetings/${randomUUID()}/items`;
+    expectProblem(
+      await request(server)
+        .post(dataWritePath)
+        .set('Origin', FOREIGN_ORIGIN)
+        .set('Cookie', cookie)
+        .send({}),
+      403,
+      'invalid_origin',
+    );
+    expectProblem(
+      await request(server)
+        .post(dataWritePath)
+        .set('Origin', FOREIGN_ORIGIN)
+        .send({}),
+      403,
+      'invalid_origin',
+    );
 
     await request(server)
       .post('/api/auth/sign-out')
