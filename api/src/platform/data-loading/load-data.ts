@@ -151,7 +151,12 @@ async function readRecordedResult(
     path,
     (reason) => new DataFileError(reportedFileName, null, reason),
   );
-  return parseFile(reportedFileName, json, recordedResultFileSchema);
+  return parseFile(
+    reportedFileName,
+    json,
+    recordedResultFileSchema,
+    'must be an object with formatVersion and items',
+  );
 }
 
 // The files of `extractions/` named `<meeting source id>.json` (EXT-R19).

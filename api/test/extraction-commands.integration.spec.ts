@@ -103,7 +103,9 @@ describe('extraction commands', () => {
       const opening = lines.indexOf('<transcript>');
       const closing = lines.lastIndexOf('</transcript>');
       expect(opening).toBeGreaterThan(-1);
-      expect(closing).toBe(lines.length - 1);
+      // One fixed line follows the block: the rule restated (EXT-D13).
+      expect(closing).toBe(lines.length - 2);
+      expect(lines.at(-1)).toMatch(/transcript is finished/i);
       expect(lines.slice(opening + 1, closing)).toEqual(
         meeting.turns.map(
           (turn, index) => `[${index}] ${turn.speaker}: ${turn.text}`,
@@ -222,6 +224,43 @@ describe('extraction commands', () => {
       expect(result.stderr).toContain(fileName);
       expect(result.stderr).toContain('items[0]');
       expect(result.stderr).not.toContain(MARKED_VALUE);
+    },
+    COMMAND_TEST_TIMEOUT_MS,
+  );
+
+  it(
+    'EXT-R20: extraction:check says that a bare list of items must be an object, and that a text is too long',
+    async () => {
+      const environment = await loadedEnvironment();
+      const fileName = `${LOADED_MEETING}.json`;
+      const bareListPath = await writeResultFile(fileName, [itemOf({})]);
+
+      const bareList = await runCommand(
+        'extraction-check',
+        [bareListPath],
+        environment,
+      );
+
+      const tooLongPath = await writeResultFile(fileName, {
+        formatVersion: 1,
+        items: [itemOf({ text: MARKED_VALUE.repeat(200) })],
+      });
+      const tooLong = await runCommand(
+        'extraction-check',
+        [tooLongPath],
+        environment,
+      );
+
+      expect(bareList.exitCode).toBe(1);
+      expect(bareList.stderr).toContain(
+        `${fileName}: must be an object with formatVersion and items`,
+      );
+      expect(bareList.stderr).not.toContain('must be a list');
+      expect(tooLong.exitCode).toBe(1);
+      expect(tooLong.stderr).toContain(
+        `${fileName}: items[0].text: is too long`,
+      );
+      expect(tooLong.stderr).not.toContain(MARKED_VALUE);
     },
     COMMAND_TEST_TIMEOUT_MS,
   );

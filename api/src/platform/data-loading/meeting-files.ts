@@ -81,7 +81,12 @@ export function parseTranscriptFile(
   transcriptJson: string,
 ): readonly TranscriptTurnRecord[] {
   const fileName = `transcript of ${MEETINGS_FILE} [${meetingPosition}]`;
-  const transcript = parseFile(fileName, transcriptJson, transcriptFileSchema);
+  const transcript = parseFile(
+    fileName,
+    transcriptJson,
+    transcriptFileSchema,
+    'must be an object with meeting_id and turns',
+  );
   if (transcript.meeting_id !== meetingSourceId) {
     throw new DataFileError(
       fileName,
