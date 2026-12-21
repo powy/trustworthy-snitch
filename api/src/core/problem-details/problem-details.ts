@@ -39,7 +39,7 @@ const PROBLEM_TITLES: Readonly<Record<ProblemCode, string>> = {
   invalid_request: 'The request is invalid',
   not_found: 'The resource was not found',
   not_meeting_owner: 'Only the owner of the meeting may do this',
-  no_current_user: 'No user is chosen',
+  no_current_user: 'No user is signed in',
   invalid_credentials: 'The email or the password is wrong',
   invalid_origin: 'The request comes from another origin',
   user_not_found: 'The user was not found',
