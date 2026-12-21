@@ -369,7 +369,9 @@ describe('parseTranscriptFile', () => {
       parseTranscriptFile(2, 'meeting-1', '[]'),
     );
 
-    expect(error.message).toContain('expected object');
+    expect(error.message).toContain(
+      'must be an object with meeting_id and turns',
+    );
     expect(error.message).not.toContain('must be a list');
   });
 });
