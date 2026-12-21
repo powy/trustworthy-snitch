@@ -93,7 +93,7 @@ Package scripts at the root of the repository:
 | `reset:sample`, `reset:data` | Empties the database, then loads the named source |
 | `generate:client` | Regenerates the web application's API client from the API's OpenAPI document |
 | `demo:sample` | The one command of the README (`docker compose up --build`): starts PostgreSQL, applies the migrations, loads the sample data if the database is empty, then starts the API and the web application. It stops, changing nothing, when the database holds the data of `DATA_DIR` (BASE-D9) |
-| `demo:data` | The same with the data of `DATA_DIR` (`docker compose -f compose.yaml -f compose.data.yaml up --build`); it replaces a database that holds the sample |
+| `demo:data` | The same with the files of the repository's `data/` folder, whatever `DATA_DIR` says outside Docker (`docker compose -f compose.yaml -f compose.data.yaml up --build`); it replaces a database that holds the sample |
 
 Every loading command names its source (BASE-D8). The built commands take it as their one argument: `seed.js`, `reset.js` and `demo-load.js`, each followed by `sample` or `data`; a missing or unknown name is refused.
 
@@ -133,7 +133,7 @@ Latest stable versions, confirmed from the official documentation when installed
 
 | ID | Question | Default assumption | If wrong | Answer | Why |
 | --- | --- | --- | --- | --- | --- |
-| BASE-Q1 | Does the one command of the README load the data by itself? | Yes: `demo` applies the migrations, then seeds an empty database or resets when the source changed. The API's own start never loads data, and `db:migrate` alone gives an empty database | If loading must always be a separate manual step, `demo` stops after the migrations and the README shows two commands | Default accepted | Approved with the spec by the owner on 2026-12-20 |
+| BASE-Q1 | Does the one command of the README load the data by itself? | Yes: `demo` applies the migrations, then seeds an empty database or resets when the source changed. The API's own start never loads data, and `db:migrate` alone gives an empty database | If loading must always be a separate manual step, `demo` stops after the migrations and the README shows two commands | Default accepted, then narrowed on 2026-12-21: the command is now `demo:sample` or `demo:data` (BASE-D8), and only the data replaces the sample; the sample demo refuses a database that holds the data (BASE-D9) | Approved with the spec by the owner on 2026-12-20 |
 | BASE-Q2 | Is an unsigned cookie acceptable until AUTH is built? | Yes: the statement of work accepts a user selector, and the authorization behind it is real | If not, sign the cookie with a secret from the environment: one more variable, one more dependency | Default accepted | Approved with the spec by the owner on 2026-12-20 |
 | BASE-Q3 | Does everything run inside Docker, or only PostgreSQL? | Everything: `demo` is `docker compose up` with a PostgreSQL service, a one-shot loading service, the API and the web application. It needs only Docker on the machine | If only PostgreSQL runs in Docker, `demo` needs Node.js and pnpm installed, and the README says so | Default accepted | Approved with the spec by the owner on 2026-12-20 |
 

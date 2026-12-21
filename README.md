@@ -85,6 +85,7 @@ pnpm dev
 | `pnpm reset:data` | Empties every table, then loads the folder named by `DATA_DIR` |
 
 With `POSTGRES_PORT` changed, give the same port to `DATABASE_URL` in `.env`.
+
 ## Status
 
 Work in progress.
