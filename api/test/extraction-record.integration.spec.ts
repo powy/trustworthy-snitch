@@ -285,6 +285,33 @@ describe('extraction:record', () => {
   );
 
   it(
+    'LLM-R11: a file that appears while the model answers is not overwritten',
+    async () => {
+      const { database, extractionsDirectory } = await loadedEnvironment();
+      const path = join(extractionsDirectory, LOADED_FILE_NAME);
+      const knownContent = '{"formatVersion":1,"items":[]}\n';
+
+      const attempt = recordExtraction({
+        db: database.db,
+        extractor: {
+          name: 'llm',
+          model: LLM_TEST_MODEL,
+          extract: async () => {
+            await writeFile(path, knownContent);
+            return { output: VALID_ANSWER, usage: MODEL_TOKENS };
+          },
+        },
+        meetingSourceId: LOADED_MEETING,
+        extractionsDirectory,
+      });
+
+      await expect(attempt).rejects.toBeInstanceOf(RecordedResultExistsError);
+      expect(await readFile(path, 'utf8')).toBe(knownContent);
+    },
+    RECORD_TEST_TIMEOUT_MS,
+  );
+
+  it(
     'LLM-R11: a target folder that cannot be used is refused before any call',
     async () => {
       const { database, extractionsDirectory } = await loadedEnvironment();
