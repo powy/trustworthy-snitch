@@ -27,6 +27,8 @@ services:
     environment:
       DATABASE_URL: postgres://snitch:snitch@postgres:5432/snitch
       DATA_DIR: /repository/data
+      # The demonstration password every loaded user gets (AUTH-R1).
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-demo-password}
     volumes:
       - .:/repository:ro
     depends_on:
