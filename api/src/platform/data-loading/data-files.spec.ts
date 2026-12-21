@@ -1,4 +1,5 @@
-import { DataFileError, parseDataFiles } from './data-files.js';
+import { z } from 'zod';
+import { DataFileError, parseDataFiles, parseFile } from './data-files.js';
 
 const MARKED_VALUE = 'MARKED-VALUE-7f3a';
 
@@ -206,5 +207,45 @@ describe('parseDataFiles', () => {
     expect(duplicateEmail.message.toLowerCase()).not.toContain(
       MARKED_VALUE.toLowerCase(),
     );
+  });
+});
+
+describe('parseFile', () => {
+  const objectSchema = z.object({
+    label: z.string().max(5),
+    entries: z.array(z.number()).max(2),
+  });
+  const OBJECT_REASON = 'must be an object with label and entries';
+
+  function messageOf(value: unknown): string {
+    return dataFileErrorOf(() =>
+      parseFile(
+        'result.json',
+        JSON.stringify(value),
+        objectSchema,
+        OBJECT_REASON,
+      ),
+    ).message;
+  }
+
+  it('a file of the wrong kind is reported with the reason its caller gave, not as a list', () => {
+    expect(messageOf([{ label: 'a', entries: [] }])).toBe(
+      `result.json: ${OBJECT_REASON}`,
+    );
+    expect(messageOf(MARKED_VALUE)).toBe(`result.json: ${OBJECT_REASON}`);
+  });
+
+  it('a text that is too long and a list that is too large are reported as such, without the value', () => {
+    const tooLong = messageOf({ label: `${MARKED_VALUE}`, entries: [] });
+    const tooLarge = messageOf({ label: 'a', entries: [1, 2, 3] });
+
+    expect(tooLong).toBe('result.json: label: is too long');
+    expect(tooLarge).toBe('result.json: entries: is too large');
+  });
+
+  it('BASE-R6: a list file of the wrong kind is still reported as "must be a list"', () => {
+    const error = dataFileErrorOf(() => parse({ id: 'org-a' }, validUsers));
+
+    expect(error.message).toBe('organizations.json: must be a list');
   });
 });

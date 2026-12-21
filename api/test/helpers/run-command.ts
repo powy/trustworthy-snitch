@@ -13,16 +13,27 @@ export type CommandResult = {
 };
 
 // Runs the built command dist/cli/<name>.js with its arguments, as `node`
-// would from a script.
+// would from a script. The script is named by its full path, so that a test
+// may choose the folder the command runs from.
 export function runCommand(
-  name: 'db-migrate' | 'seed' | 'reset' | 'demo-load',
+  name:
+    | 'db-migrate'
+    | 'seed'
+    | 'reset'
+    | 'demo-load'
+    | 'extraction-prompt'
+    | 'extraction-check',
   commandArguments: readonly string[],
   env: { databaseUrl: string; dataDir: string },
+  options: { cwd?: string } = {},
 ): Promise<CommandResult> {
   return new Promise((resolve) => {
-    const scriptAndArguments = [`dist/cli/${name}.js`, ...commandArguments];
+    const scriptAndArguments = [
+      `${apiRoot}dist/cli/${name}.js`,
+      ...commandArguments,
+    ];
     const child = spawn(process.execPath, scriptAndArguments, {
-      cwd: apiRoot,
+      cwd: options.cwd ?? apiRoot,
       env: {
         ...process.env,
         DATABASE_URL: env.databaseUrl,

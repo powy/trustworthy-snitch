@@ -18,7 +18,8 @@ export type PlannedItem = Readonly<{
   sourceTurns: readonly number[];
 }>;
 
-function citesOnlyKnownTurns(
+// The rule of EXT-R11, shared with the check of a recorded result (EXT-R20).
+export function citesOnlyKnownTurns(
   item: ExtractorOutputItem,
   transcriptTurnIndexes: ReadonlySet<number>,
 ): boolean {

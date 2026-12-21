@@ -21,6 +21,9 @@
     "reset:sample": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/reset.js sample",
     "reset:data": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/reset.js data",
     "demo:sample": "docker compose up --build",
+    "extraction:prompt": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/extraction-prompt.js",
+    "extraction:check": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/extraction-check.js",
+    "demo:sample": "docker compose up --build",
     "demo:data": "docker compose -f compose.yaml -f compose.data.yaml up --build",
     "generate:client": "pnpm --filter api openapi && pnpm --filter web generate:client",
     "e2e": "playwright test --config e2e/playwright.config.ts"
