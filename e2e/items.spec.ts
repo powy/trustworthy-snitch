@@ -26,6 +26,11 @@ async function switchUser(page: Page, userName: string): Promise<void> {
     .getByRole('banner')
     .getByRole('button', { name: messages.currentUser.changeUser })
     .click();
+  // The selector's title first: a meeting page also has buttons named after
+  // its speakers, and it stays on screen until the session has ended.
+  await expect(
+    page.getByRole('heading', { name: messages.userSelector.title }),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: userName })).toBeVisible();
   await choose(page, userName);
 }
