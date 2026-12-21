@@ -9,8 +9,9 @@ import {
   serializeOpenApiDocument,
 } from './core/openapi/openapi.js';
 
-// Builds the application without listening. Generating the document never
-// opens a connection, so the URL only has to be well formed.
+// Builds the application without listening and without initialising it:
+// initialising starts the job queue, which opens a connection. Generating the
+// document never does, so the URL only has to be well formed.
 const config = parseConfig({
   DATABASE_URL: 'postgres://openapi@localhost/openapi',
 });
@@ -19,7 +20,6 @@ const app = await NestFactory.create<NestExpressApplication>(
   { logger: false },
 );
 configureApp(app);
-await app.init();
 
 const openApiFile = new URL('../openapi.json', import.meta.url);
 await writeFile(

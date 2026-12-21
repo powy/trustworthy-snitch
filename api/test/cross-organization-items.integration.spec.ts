@@ -1,0 +1,122 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { OpenAPIObject } from '@nestjs/swagger';
+import { createOpenApiDocument } from '../src/core/openapi/openapi.js';
+import {
+  EXTRACT_ITEM_TEXTS,
+  EXTRACT_MEETING,
+  startExtractionApp,
+  startRun,
+  waitForRunToFinish,
+} from './helpers/extraction-data.js';
+import { createTestResources } from './helpers/test-resources.js';
+
+type ItemRoute = Readonly<{
+  method: 'get';
+  path: string;
+}>;
+
+// AGENTS.md rule 6: a user outside a meeting's organization never receives its
+// items. Every route that answers items is in this list; the test below fails
+// when a documented route whose response carries items is missing from it.
+export const ITEM_ROUTES: readonly ItemRoute[] = [
+  { method: 'get', path: '/api/meetings/:meetingId/items' },
+];
+
+const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
+
+function documentedLabel(route: ItemRoute): string {
+  return `${route.method.toUpperCase()} ${route.path.replace(/:(\w+)/g, '{$1}')}`;
+}
+
+// The documented operations whose 2xx JSON response has an `items` property.
+function documentedItemOperations(document: OpenAPIObject): string[] {
+  const schemas = document.components?.schemas ?? {};
+  const operations: string[] = [];
+  for (const [path, pathItem] of Object.entries(document.paths)) {
+    for (const method of HTTP_METHODS) {
+      const operation = pathItem[method];
+      for (const [status, response] of Object.entries(
+        operation?.responses ?? {},
+      )) {
+        if (
+          !status.startsWith('2') ||
+          response === undefined ||
+          '$ref' in response
+        ) {
+          continue;
+        }
+        const schema = response.content?.['application/json']?.schema;
+        if (schema === undefined) {
+          continue;
+        }
+        const resolved =
+          '$ref' in schema
+            ? schemas[schema.$ref.replace('#/components/schemas/', '')]
+            : schema;
+        if (
+          resolved !== undefined &&
+          !('$ref' in resolved) &&
+          resolved.properties !== undefined &&
+          'items' in resolved.properties
+        ) {
+          operations.push(`${method.toUpperCase()} ${path}`);
+        }
+      }
+    }
+  }
+  return [...new Set(operations)].sort();
+}
+
+describe('the items of a meeting across organizations', () => {
+  const resources = createTestResources();
+  let app: NestExpressApplication | undefined;
+
+  afterEach(async () => {
+    await app?.close();
+    app = undefined;
+    await resources.release();
+  });
+
+  async function start() {
+    const started = await startExtractionApp(resources);
+    app = started.app;
+    return started;
+  }
+
+  it('AGENTS rule 6: every route that answers items refuses an outside recipient with a 404 that carries no item', async () => {
+    const started = await start();
+    const meetingId = started.meetingIdOf(EXTRACT_MEETING);
+    const member = await started.agentOf('user-test-g3');
+    expect((await startRun(member, meetingId)).status).toBe(202);
+    expect((await waitForRunToFinish(member, meetingId)).status).toBe('done');
+    const outsideRecipient = await started.agentOf('user-test-d2');
+
+    for (const route of ITEM_ROUTES) {
+      const path = route.path.replace(':meetingId', meetingId);
+      const withAccess = await member[route.method](path);
+      expect(withAccess.status, documentedLabel(route)).toBe(200);
+      expect(JSON.stringify(withAccess.body)).toContain(
+        EXTRACT_ITEM_TEXTS.supplierSheet,
+      );
+
+      const refused = await outsideRecipient[route.method](path);
+
+      expect(refused.status, documentedLabel(route)).toBe(404);
+      expect(refused.body.code, documentedLabel(route)).toBe('not_found');
+      const refusedText = JSON.stringify(refused.body);
+      for (const itemText of Object.values(EXTRACT_ITEM_TEXTS)) {
+        expect(refusedText, documentedLabel(route)).not.toContain(itemText);
+      }
+    }
+  });
+
+  it('AGENTS rule 6: the list covers every documented route whose response has items', async () => {
+    const started = await start();
+
+    const documented = documentedItemOperations(
+      createOpenApiDocument(started.app),
+    );
+
+    expect(documented).toEqual(ITEM_ROUTES.map(documentedLabel).sort());
+  });
+});

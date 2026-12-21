@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateSessionData, CreateSessionResponses, DeleteSessionData, DeleteSessionResponses, GetHealthData, GetHealthResponses, GetMeetingData, GetMeetingResponses, GetMeetingTranscriptData, GetMeetingTranscriptResponses, GetMetaData, GetMetaResponses, GetSessionData, GetSessionResponses, ListMeetingsData, ListMeetingsResponses, ListUsersData, ListUsersResponses, RevokeMeetingShareData, RevokeMeetingShareResponses } from './types.gen';
+import type { CreateSessionData, CreateSessionResponses, DeleteSessionData, DeleteSessionResponses, GetHealthData, GetHealthResponses, GetLatestExtractionData, GetLatestExtractionResponses, GetMeetingData, GetMeetingResponses, GetMeetingTranscriptData, GetMeetingTranscriptResponses, GetMetaData, GetMetaResponses, GetSessionData, GetSessionResponses, ListMeetingItemsData, ListMeetingItemsResponses, ListMeetingsData, ListMeetingsResponses, ListUsersData, ListUsersResponses, RevokeMeetingShareData, RevokeMeetingShareResponses, StartExtractionData, StartExtractionErrors, StartExtractionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -32,6 +32,21 @@ export const listMeetings = <ThrowOnError extends boolean = false>(options?: Opt
  * One meeting the current user may see
  */
 export const getMeeting = <ThrowOnError extends boolean = false>(options: Options<GetMeetingData, ThrowOnError>): RequestResult<GetMeetingResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetMeetingResponses, unknown, ThrowOnError>({ url: '/api/meetings/{meetingId}', ...options });
+
+/**
+ * Starts the extraction of a meeting, or answers the run already done from the same inputs
+ */
+export const startExtraction = <ThrowOnError extends boolean = false>(options: Options<StartExtractionData, ThrowOnError>): RequestResult<StartExtractionResponses, StartExtractionErrors, ThrowOnError> => (options.client ?? client).post<StartExtractionResponses, StartExtractionErrors, ThrowOnError>({ url: '/api/meetings/{meetingId}/extractions', ...options });
+
+/**
+ * The latest extraction run of a meeting, or null
+ */
+export const getLatestExtraction = <ThrowOnError extends boolean = false>(options: Options<GetLatestExtractionData, ThrowOnError>): RequestResult<GetLatestExtractionResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetLatestExtractionResponses, unknown, ThrowOnError>({ url: '/api/meetings/{meetingId}/extractions/latest', ...options });
+
+/**
+ * The actions and decisions of a meeting the user takes part in
+ */
+export const listMeetingItems = <ThrowOnError extends boolean = false>(options: Options<ListMeetingItemsData, ThrowOnError>): RequestResult<ListMeetingItemsResponses, unknown, ThrowOnError> => (options.client ?? client).get<ListMeetingItemsResponses, unknown, ThrowOnError>({ url: '/api/meetings/{meetingId}/items', ...options });
 
 /**
  * The owner of a meeting revokes one of its shares

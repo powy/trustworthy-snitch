@@ -42,8 +42,8 @@ api/src/
   app.module.ts      the root module
   openapi.ts         writes api/openapi.json
   core/              config, database, problem-details, validation, logging, health, openapi. No business table
-  platform/          current user (the one guard, the session routes), users, data loading, meeting access (the one meetingAccess function, and requireMeetingAccess that every route carrying a meeting identifier calls first)
-  features/          one folder per feature: meetings, extraction, items, sharing
+  platform/          current user (the one guard, the session routes), users, data loading (recorded extraction results included), meeting access (the one meetingAccess function, and requireMeetingAccess or requireMeetingMemberAccess that every route carrying a meeting identifier calls first), extraction output (the extractor output format, shared by the loading and the extraction)
+  features/          one folder per feature: meetings, extraction (runs, the replay extractor, the pg-boss job queue inside the API process), items, sharing
   cli/               commands run from the built API: db-migrate, and seed, reset, demo-load followed by `sample` or `data`
   db/schema.ts       all tables
 api/drizzle/         generated SQL migrations, never edited by hand
@@ -55,7 +55,7 @@ web/src/
   components/ui/     shadcn/ui components
   messages/fr.ts     every text of the interface
   lib/api/           generated client, never edited by hand
-sample-data/         invented data, in the same file shape as real data
+sample-data/         invented data, in the same file shape as real data; extractions/ holds the recorded extraction results, one file per meeting source id
 Dockerfile           one image for the loader, the API and the web preview
 compose.yaml         PostgreSQL, the demo load of the sample, the API and the web preview
 compose.data.yaml    added to compose.yaml: the demo load reads data/ instead
@@ -70,7 +70,7 @@ docs/specs/          one spec per feature
 3. Business rules are pure functions with unit tests. Routes and database code do the I/O.
 4. Every table that belongs to an organization has `organization_id NOT NULL` and `UNIQUE (organization_id, id)`. References between such tables are composite foreign keys. The one exception is the recipient of a meeting share, who may belong to another organization.
 5. Access to a meeting, and to everything under it, is decided by the one `meetingAccess` function. No route decides access by itself. A refused access answers `404`. A new route that carries a meeting or an item identifier is added to the generic isolation test's list (`MEETING_ROUTES` in `api/test/meeting-isolation.integration.spec.ts`).
-6. A user outside a meeting's organization never receives its items. Every route that answers items is in the cross-organization test's list.
+6. A user outside a meeting's organization never receives its items. Every route that answers items is in the cross-organization test's list (`ITEM_ROUTES` in `api/test/cross-organization-items.integration.spec.ts`).
 7. The current user comes from the one guard. Identity and organization are never read from a request body, a parameter or a header.
 8. A transcript turn is never written after the data is loaded.
 9. The output of an extractor is untrusted data: it is validated against the output format before anything is stored, and it has no field for a status or a review state.

@@ -8,8 +8,28 @@ export type CreateSessionBody = {
     userId: string;
 };
 
+export type ExtractionRunResponse = {
+    actionCount: number;
+    attempt: number;
+    createdAt: string;
+    decisionCount: number;
+    droppedItems: number;
+    errorCode: 'no_recorded_result' | 'simulated_failure' | 'invalid_output' | 'internal_error';
+    extractor: 'replay' | 'llm';
+    finishedAt: string | null;
+    id: string;
+    inputTokens: number | null;
+    outputTokens: number | null;
+    startedAt: string | null;
+    status: 'pending' | 'running' | 'done' | 'failed';
+};
+
 export type HealthResponse = {
     status: 'ok';
+};
+
+export type LatestExtractionResponse = {
+    run: ExtractionRunResponse | null;
 };
 
 export type ListedMeetingResponse = {
@@ -44,6 +64,37 @@ export type MeetingExternalParticipantResponse = {
     id: string;
     name: string;
     title: string | null;
+};
+
+export type MeetingItemEditorResponse = {
+    name: string;
+};
+
+export type MeetingItemOwnerResponse = {
+    id?: string;
+    kind: 'user' | 'external' | 'name';
+    name: string;
+};
+
+export type MeetingItemResponse = {
+    actionStatus: 'open' | 'done' | 'dropped';
+    dueDate: string | null;
+    dueText: string | null;
+    id: string;
+    lastEditedAt: string | null;
+    lastEditedBy: MeetingItemEditorResponse | null;
+    newerExtraction: boolean;
+    origin: 'machine' | 'human';
+    owner: MeetingItemOwnerResponse;
+    ownerIsDefault: boolean;
+    reviewState: 'proposed' | 'validated' | 'rejected';
+    sourceTurns: Array<number>;
+    text: string;
+    type: 'action' | 'decision';
+};
+
+export type MeetingItemsResponse = {
+    items: Array<MeetingItemResponse>;
 };
 
 export type MeetingOwnerResponse = {
@@ -104,6 +155,10 @@ export type SessionUserResponse = {
     title: string | null;
 };
 
+export type StartExtractionResponse = {
+    run: ExtractionRunResponse;
+};
+
 export type TranscriptResponse = {
     turns: Array<TranscriptTurnResponse>;
 };
@@ -160,6 +215,59 @@ export type GetMeetingResponses = {
 };
 
 export type GetMeetingResponse = GetMeetingResponses[keyof GetMeetingResponses];
+
+export type StartExtractionData = {
+    body?: never;
+    path: {
+        meetingId: string;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/extractions';
+};
+
+export type StartExtractionErrors = {
+    /**
+     * An extraction is already in progress
+     */
+    409: unknown;
+};
+
+export type StartExtractionResponses = {
+    200: StartExtractionResponse;
+    202: StartExtractionResponse;
+};
+
+export type StartExtractionResponse2 = StartExtractionResponses[keyof StartExtractionResponses];
+
+export type GetLatestExtractionData = {
+    body?: never;
+    path: {
+        meetingId: string;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/extractions/latest';
+};
+
+export type GetLatestExtractionResponses = {
+    200: LatestExtractionResponse;
+};
+
+export type GetLatestExtractionResponse = GetLatestExtractionResponses[keyof GetLatestExtractionResponses];
+
+export type ListMeetingItemsData = {
+    body?: never;
+    path: {
+        meetingId: string;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/items';
+};
+
+export type ListMeetingItemsResponses = {
+    200: MeetingItemsResponse;
+};
+
+export type ListMeetingItemsResponse = ListMeetingItemsResponses[keyof ListMeetingItemsResponses];
 
 export type RevokeMeetingShareData = {
     body?: never;

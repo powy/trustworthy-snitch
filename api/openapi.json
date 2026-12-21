@@ -13,6 +13,90 @@
         ],
         "type": "object"
       },
+      "ExtractionRunResponse": {
+        "properties": {
+          "actionCount": {
+            "type": "number"
+          },
+          "attempt": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decisionCount": {
+            "type": "number"
+          },
+          "droppedItems": {
+            "type": "number"
+          },
+          "errorCode": {
+            "enum": [
+              "no_recorded_result",
+              "simulated_failure",
+              "invalid_output",
+              "internal_error"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "extractor": {
+            "enum": [
+              "replay",
+              "llm"
+            ],
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "inputTokens": {
+            "nullable": true,
+            "type": "number"
+          },
+          "outputTokens": {
+            "nullable": true,
+            "type": "number"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "running",
+              "done",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "attempt",
+          "extractor",
+          "errorCode",
+          "actionCount",
+          "decisionCount",
+          "droppedItems",
+          "inputTokens",
+          "outputTokens",
+          "createdAt",
+          "startedAt",
+          "finishedAt"
+        ],
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -24,6 +108,23 @@
         },
         "required": [
           "status"
+        ],
+        "type": "object"
+      },
+      "LatestExtractionResponse": {
+        "properties": {
+          "run": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExtractionRunResponse"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "run"
         ],
         "type": "object"
       },
@@ -183,6 +284,152 @@
           "name",
           "company",
           "title"
+        ],
+        "type": "object"
+      },
+      "MeetingItemEditorResponse": {
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "MeetingItemOwnerResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "user",
+              "external",
+              "name"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "type": "object"
+      },
+      "MeetingItemResponse": {
+        "properties": {
+          "actionStatus": {
+            "enum": [
+              "open",
+              "done",
+              "dropped"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "dueDate": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "dueText": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastEditedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "lastEditedBy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeetingItemEditorResponse"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "newerExtraction": {
+            "type": "boolean"
+          },
+          "origin": {
+            "enum": [
+              "machine",
+              "human"
+            ],
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/MeetingItemOwnerResponse"
+          },
+          "ownerIsDefault": {
+            "type": "boolean"
+          },
+          "reviewState": {
+            "enum": [
+              "proposed",
+              "validated",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "sourceTurns": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "text": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "action",
+              "decision"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "text",
+          "owner",
+          "ownerIsDefault",
+          "dueText",
+          "dueDate",
+          "actionStatus",
+          "reviewState",
+          "origin",
+          "newerExtraction",
+          "sourceTurns",
+          "lastEditedBy",
+          "lastEditedAt"
+        ],
+        "type": "object"
+      },
+      "MeetingItemsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MeetingItemResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -382,6 +629,17 @@
         ],
         "type": "object"
       },
+      "StartExtractionResponse": {
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/ExtractionRunResponse"
+          }
+        },
+        "required": [
+          "run"
+        ],
+        "type": "object"
+      },
       "TranscriptResponse": {
         "properties": {
           "turns": {
@@ -520,6 +778,115 @@
         "summary": "One meeting the current user may see",
         "tags": [
           "Meetings"
+        ]
+      }
+    },
+    "/api/meetings/{meetingId}/extractions": {
+      "post": {
+        "operationId": "startExtraction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meetingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartExtractionResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartExtractionResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "description": "An extraction is already in progress"
+          }
+        },
+        "summary": "Starts the extraction of a meeting, or answers the run already done from the same inputs",
+        "tags": [
+          "Extraction"
+        ]
+      }
+    },
+    "/api/meetings/{meetingId}/extractions/latest": {
+      "get": {
+        "operationId": "getLatestExtraction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meetingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestExtractionResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The latest extraction run of a meeting, or null",
+        "tags": [
+          "Extraction"
+        ]
+      }
+    },
+    "/api/meetings/{meetingId}/items": {
+      "get": {
+        "operationId": "listMeetingItems",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meetingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingItemsResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The actions and decisions of a meeting the user takes part in",
+        "tags": [
+          "Items"
         ]
       }
     },

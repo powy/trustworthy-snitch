@@ -1,0 +1,67 @@
+{
+  "formatVersion": 1,
+  "items": [
+    {
+      "type": "decision",
+      "text": "Partir sur un catalogue standard de luminaires pour la nef, et réserver le sur-mesure à l'entrée si le budget le permet",
+      "owner": "Camille Auberive",
+      "sourceTurns": [2, 3]
+    },
+    {
+      "type": "action",
+      "text": "Envoyer à Salomé le plan de la halle et la liste des mesures attendues",
+      "owner": "Basile Torrenti",
+      "dueText": "d'ici vendredi",
+      "dueDate": "2026-03-06",
+      "sourceTurns": [5, 6]
+    },
+    {
+      "type": "action",
+      "text": "Appeler le régisseur de la halle pour fixer la date du relevé et confirmer la date par message",
+      "owner": "Basile Torrenti",
+      "dueText": "cette semaine",
+      "dueDate": "2026-03-06",
+      "sourceTurns": [7, 8]
+    },
+    {
+      "type": "action",
+      "text": "Ouvrir l'accès aux combles et à l'armoire électrique le jour du relevé",
+      "owner": "Le régisseur de la halle",
+      "sourceTurns": [7]
+    },
+    {
+      "type": "decision",
+      "text": "Commander le matériel dès que la commune valide le plan, sans attendre début mai",
+      "owner": "Camille Auberive",
+      "sourceTurns": [11]
+    },
+    {
+      "type": "action",
+      "text": "Demander un devis au fournisseur de Lorient et le transmettre à Basile",
+      "owner": "Camille Auberive",
+      "dueText": "avant le vingt mars",
+      "dueDate": "2026-03-20",
+      "sourceTurns": [12, 13]
+    },
+    {
+      "type": "action",
+      "text": "Obtenir les deux autres devis et préparer le tableau de comparaison pour la commune",
+      "owner": "Basile Torrenti",
+      "dueText": "avant le vingt-deux mars",
+      "dueDate": "2026-03-22",
+      "sourceTurns": [14]
+    },
+    {
+      "type": "decision",
+      "text": "Ne rien publier dans le bulletin de la commune avant la validation du plan",
+      "owner": null,
+      "sourceTurns": [15, 16]
+    },
+    {
+      "type": "action",
+      "text": "Créer l'invitation récurrente du point de suivi du jeudi à neuf heures et y ajouter Salomé",
+      "owner": null,
+      "sourceTurns": [17, 18]
+    }
+  ]
+}

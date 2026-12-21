@@ -66,6 +66,20 @@ describe('toProblemDetails', () => {
     expectProblemShape(notMeetingOwner);
   });
 
+  it('EXT-R2: toProblemDetails maps extraction_in_progress to 409', () => {
+    const inProgress = toProblemDetails(
+      new ProblemError('extraction_in_progress'),
+    );
+
+    expect(inProgress).toMatchObject({
+      status: 409,
+      code: 'extraction_in_progress',
+      type: 'urn:snitch:problem:extraction_in_progress',
+      title: 'An extraction of this meeting is already in progress',
+    });
+    expectProblemShape(inProgress);
+  });
+
   it('BASE-R14: toProblemDetails turns an invalid request into 400 invalid_request listing the paths', () => {
     const schema = z.object({
       name: z.string(),

@@ -7,6 +7,9 @@ export type Config = Readonly<{
   apiPort: number;
   dataDir: string;
   logLevel: LogLevel;
+  // EXT-R7: how long the replay extractor waits before answering, in
+  // milliseconds, 0 to 600000.
+  replayDelayMs: number;
 }>;
 
 // Names the bad variables and never their values: DATABASE_URL may hold a
@@ -21,6 +24,8 @@ export class ConfigError extends Error {
 const DEFAULT_API_PORT = 3000;
 const DEFAULT_DATA_DIR = './data';
 const DEFAULT_LOG_LEVEL = 'info';
+const DEFAULT_REPLAY_DELAY_MS = 3000;
+const MAX_REPLAY_DELAY_MS = 600_000;
 const MAX_TCP_PORT = 65535;
 
 function isPostgresUrl(text: string): boolean {
@@ -43,6 +48,12 @@ const environmentSchema = z.object({
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace'])
     .default(DEFAULT_LOG_LEVEL),
+  REPLAY_DELAY_MS: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .pipe(z.number().int().min(0).max(MAX_REPLAY_DELAY_MS))
+    .default(DEFAULT_REPLAY_DELAY_MS),
 });
 
 function badVariableNames(issues: z.ZodError['issues']): string[] {
@@ -62,6 +73,7 @@ export function parseConfig(
     apiPort: parsed.data.API_PORT,
     dataDir: parsed.data.DATA_DIR,
     logLevel: parsed.data.LOG_LEVEL,
+    replayDelayMs: parsed.data.REPLAY_DELAY_MS,
   });
 }
 

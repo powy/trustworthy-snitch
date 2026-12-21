@@ -7,6 +7,7 @@ export type ProblemCode =
   | 'not_meeting_owner'
   | 'no_current_user'
   | 'user_not_found'
+  | 'extraction_in_progress'
   | 'internal_error';
 
 export type ProblemDetails = {
@@ -30,6 +31,8 @@ const PROBLEM_TITLES: Readonly<Record<ProblemCode, string>> = {
   not_meeting_owner: 'Only the owner of the meeting may do this',
   no_current_user: 'No user is chosen',
   user_not_found: 'The user was not found',
+  extraction_in_progress:
+    'An extraction of this meeting is already in progress',
   internal_error: 'The server could not process the request',
 };
 
@@ -40,6 +43,7 @@ const PROBLEM_STATUSES: Readonly<Record<ProblemCode, number>> = {
   not_meeting_owner: 403,
   no_current_user: 401,
   user_not_found: 404,
+  extraction_in_progress: 409,
   internal_error: 500,
 };
 

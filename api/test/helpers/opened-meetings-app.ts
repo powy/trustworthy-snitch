@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
+import type { Config } from '../../src/core/config/config.js';
+import type { Database } from '../../src/core/database/database.js';
 import { meetings } from '../../src/db/schema.js';
 import { seedDatabase } from '../../src/platform/data-loading/load-data.js';
 import { createTestApp } from './create-test-app.js';
@@ -8,20 +12,50 @@ import {
   meetingDataFiles,
   openedMeetingsContents,
   writeMeetingFiles,
+  type MeetingFolderContents,
 } from './meeting-data.js';
 import { userIdOfSourceId } from './session-fixtures.js';
 import type { createTestResources } from './test-resources.js';
 
-// Loads the invented opened meetings and starts the application. Meetings and
+export type MeetingsAppOptions = Readonly<{
+  contents: MeetingFolderContents;
+  // Recorded results by file name inside the extractions/ folder.
+  recordedResults?: Readonly<Record<string, unknown>>;
+  configOverrides?: Partial<Config>;
+  // Runs on the seeded database, before the application starts.
+  beforeStart?: (db: Database) => Promise<void>;
+}>;
+
+export async function writeRecordedResults(
+  directory: string,
+  recordedResults: Readonly<Record<string, unknown>>,
+): Promise<void> {
+  const extractionsDirectory = join(directory, 'extractions');
+  await mkdir(extractionsDirectory, { recursive: true });
+  for (const [fileName, content] of Object.entries(recordedResults)) {
+    await writeFile(
+      join(extractionsDirectory, fileName),
+      typeof content === 'string' ? content : JSON.stringify(content),
+    );
+  }
+}
+
+// Loads the invented meetings and starts the application. Meetings and
 // users are named by their source ids, never by a generated identifier.
-export async function startOpenedMeetingsApp(
+export async function startMeetingsApp(
   resources: ReturnType<typeof createTestResources>,
+  options: MeetingsAppOptions,
 ) {
   const database = await resources.migratedDatabase();
   const directory = await resources.dataDir(meetingDataFiles);
-  await writeMeetingFiles(directory, openedMeetingsContents);
+  await writeMeetingFiles(directory, options.contents);
+  if (options.recordedResults !== undefined) {
+    await writeRecordedResults(directory, options.recordedResults);
+  }
   await seedDatabase(database.db, 'data', directory);
+  await options.beforeStart?.(database.db);
   const app: NestExpressApplication = await createTestApp([], {
+    ...options.configOverrides,
     databaseUrl: database.url,
   });
   const server = app.getHttpServer();
@@ -69,4 +103,10 @@ export async function startOpenedMeetingsApp(
     agentOf,
     unknownMeetingBodyFor,
   };
+}
+
+export function startOpenedMeetingsApp(
+  resources: ReturnType<typeof createTestResources>,
+) {
+  return startMeetingsApp(resources, { contents: openedMeetingsContents });
 }

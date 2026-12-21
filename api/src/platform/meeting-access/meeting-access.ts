@@ -43,6 +43,17 @@ export type GrantedMeetingAccess = Readonly<{
   accessReason: 'participant' | 'shared';
 }>;
 
+// EXT-R1, EXT-R17, EXT-R18: null unless grantedMeetingAccessOf gives the
+// access 'member'. A user outside the organization and a user without access
+// get the same answer.
+export function grantedMemberAccessOf(
+  user: MeetingAccessUser,
+  facts: MeetingAccessFacts | null,
+): GrantedMeetingAccess | null {
+  const granted = grantedMeetingAccessOf(user, facts);
+  return granted?.access === 'member' ? granted : null;
+}
+
 // MEET-R5, MEET-R12: null when the meeting is unknown (facts is null) or when
 // meetingAccess answers 'none'. The access comes from meetingAccess only.
 export function grantedMeetingAccessOf(
