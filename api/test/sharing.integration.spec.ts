@@ -408,6 +408,12 @@ describe('the sharing of an item', () => {
       patch: await recipient
         .patch(itemPath(supplierSheet.id))
         .send({ reviewState: 'validated' }),
+      // Holding an item share lets the recipient neither read who else
+      // received the item nor share it again.
+      readShares: await recipient.get(`/api/items/${supplierSheet.id}/shares`),
+      shareAgain: await recipient
+        .post(`/api/items/${supplierSheet.id}/shares`)
+        .send({ userId: await started.userIdOf('user-test-g1') }),
     };
 
     for (const [route, response] of Object.entries(refusals)) {
@@ -415,6 +421,12 @@ describe('the sharing of an item', () => {
       expect(response.body.code, route).toBe('not_found');
     }
     expect(await itemRowOf(db, supplierSheet.id)).toEqual(rowBefore);
+    expect(
+      await db
+        .select()
+        .from(itemShares)
+        .where(eq(itemShares.itemId, supplierSheet.id)),
+    ).toHaveLength(1);
   });
 
   it('SHARE-R6 (EXT-D5): a new extraction keeps a shared item that no human changed, and its share', async () => {
