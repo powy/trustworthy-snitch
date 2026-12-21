@@ -94,8 +94,10 @@ describe('data commands', () => {
   it.each([
     ['seed', 'no source name', []],
     ['seed', 'an unknown source name', [MARKED_VALUE]],
+    ['seed', 'two source names', ['sample', 'data']],
     ['reset', 'no source name', []],
     ['reset', 'an unknown source name', [MARKED_VALUE]],
+    ['reset', 'two source names', ['data', 'sample']],
     ['demo-load', 'no source name', []],
     ['demo-load', 'an unknown source name', [MARKED_VALUE]],
   ] as const)(

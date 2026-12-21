@@ -21,12 +21,15 @@ export class DemoLoadRefusedError extends Error {
 }
 
 // BASE-R3, BASE-D8: the command names its source; nothing is guessed from the
-// files that happen to be there.
+// files that happen to be there. The name is the one argument of the command:
+// a second argument is refused too, so that `sample data` loads nothing.
 export function parseDataSourceKind(
-  argument: string | undefined,
+  commandArguments: readonly string[],
 ): DataSourceKind {
-  if (argument === 'sample' || argument === 'data') {
-    return argument;
+  const [sourceName] = commandArguments;
+  const isOneArgument = commandArguments.length === 1;
+  if (isOneArgument && (sourceName === 'sample' || sourceName === 'data')) {
+    return sourceName;
   }
   throw new DataSourceArgumentError();
 }

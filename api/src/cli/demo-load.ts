@@ -16,7 +16,7 @@ import { runCommand } from './run-command.js';
 // first, so a wrong name changes nothing, not even the tables.
 await runCommand(
   async ({ config, db }) => {
-    const sourceKind = parseDataSourceKind(process.argv[2]);
+    const sourceKind = parseDataSourceKind(process.argv.slice(2));
     await applyMigrations(db);
     const step = await runDemoLoad(db, sourceKind, config.dataDir);
     return `Demo data load: ${step}.`;

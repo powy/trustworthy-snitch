@@ -10,7 +10,7 @@ import { runCommand } from './run-command.js';
 // `reset.js sample` or `reset.js data` (BASE-R5).
 await runCommand(
   async ({ config, db }) => {
-    const sourceKind = parseDataSourceKind(process.argv[2]);
+    const sourceKind = parseDataSourceKind(process.argv.slice(2));
     return describeLoad(await resetDatabase(db, sourceKind, config.dataDir));
   },
   [DataFileError, DataSourceArgumentError],

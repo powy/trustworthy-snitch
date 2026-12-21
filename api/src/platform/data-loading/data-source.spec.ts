@@ -8,22 +8,25 @@ const MARKED_VALUE = 'MARKED-VALUE-51be';
 
 describe('parseDataSourceKind', () => {
   it('BASE-R3: parseDataSourceKind accepts the two source names', () => {
-    expect(parseDataSourceKind('sample')).toBe('sample');
-    expect(parseDataSourceKind('data')).toBe('data');
+    expect(parseDataSourceKind(['sample'])).toBe('sample');
+    expect(parseDataSourceKind(['data'])).toBe('data');
   });
 
   it.each([
-    ['a missing argument', undefined],
-    ['an empty argument', ''],
-    ['an unknown name', MARKED_VALUE],
-    ['a name in capitals', 'SAMPLE'],
-    ['a name with a space', 'data '],
+    ['a missing argument', []],
+    ['an empty argument', ['']],
+    ['an unknown name', [MARKED_VALUE]],
+    ['a name in capitals', ['SAMPLE']],
+    ['a name with a space', ['data ']],
+    ['a second argument after a source name', ['sample', 'data']],
+    ['the same source name twice', ['data', 'data']],
+    ['an unknown argument after a source name', ['sample', MARKED_VALUE]],
   ])(
     'BASE-R3: parseDataSourceKind refuses %s, naming the two sources and not the argument',
-    (_case, argument) => {
+    (_case, commandArguments) => {
       let failure: unknown;
       try {
-        parseDataSourceKind(argument);
+        parseDataSourceKind(commandArguments);
       } catch (error) {
         failure = error;
       }

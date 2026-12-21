@@ -13,7 +13,7 @@ import { runCommand } from './run-command.js';
 // `seed.js sample` or `seed.js data` (BASE-R3).
 await runCommand(
   async ({ config, db }) => {
-    const sourceKind = parseDataSourceKind(process.argv[2]);
+    const sourceKind = parseDataSourceKind(process.argv.slice(2));
     return describeLoad(await seedDatabase(db, sourceKind, config.dataDir));
   },
   [DataFileError, DatabaseAlreadyLoadedError, DataSourceArgumentError],
