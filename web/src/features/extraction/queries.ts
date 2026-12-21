@@ -10,7 +10,9 @@ import { extractionPollingIntervalOf } from './extraction-view';
 const CONFLICT = 409;
 
 // The latest run of a meeting, or null when none was started. EXT-R23: read
-// again every 2 seconds while it is pending or running.
+// again every 2 seconds while it is pending or running. A read that failed
+// after its retries stops the polling: the error may be permanent (a revoked
+// share, an ended session), and the page says to reload.
 export function latestExtractionQuery(meetingId: string) {
   return queryOptions({
     queryKey: ['meetings', meetingId, 'extractions', 'latest'],
@@ -21,7 +23,10 @@ export function latestExtractionQuery(meetingId: string) {
       });
       return data.run;
     },
-    refetchInterval: (query) => extractionPollingIntervalOf(query.state.data),
+    refetchInterval: (query) =>
+      query.state.status === 'error'
+        ? false
+        : extractionPollingIntervalOf(query.state.data),
   });
 }
 
@@ -30,7 +35,8 @@ export function useLatestExtraction(meetingId: string) {
 }
 
 // A 409 (another user started a run) is not an error: the latest run is read
-// again and followed. Any other failure throws.
+// again and followed. Any other failure throws. The latest run is read again
+// after a failed start too: the API may have written a run before failing.
 export function useStartExtraction(meetingId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -43,7 +49,7 @@ export function useStartExtraction(meetingId: string) {
         throw new Error('The extraction could not be started.');
       }
     },
-    onSuccess: () =>
+    onSettled: () =>
       queryClient.invalidateQueries({
         queryKey: ['meetings', meetingId, 'extractions'],
       }),
