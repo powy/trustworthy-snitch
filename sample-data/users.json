@@ -1,0 +1,50 @@
+[
+  {
+    "id": "user-lumiere-1",
+    "organization_id": "org-lumiere",
+    "name": "Camille Auberive",
+    "email": "camille.auberive@lumiere-nord.example",
+    "title": "Directrice",
+    "role": "admin"
+  },
+  {
+    "id": "user-lumiere-2",
+    "organization_id": "org-lumiere",
+    "name": "Basile Torrenti",
+    "email": "basile.torrenti@lumiere-nord.example",
+    "title": "Chef de projet",
+    "role": "member"
+  },
+  {
+    "id": "user-lumiere-3",
+    "organization_id": "org-lumiere",
+    "name": "Salomé Vergnaud",
+    "email": "salome.vergnaud@lumiere-nord.example",
+    "title": "Ingénieure d'étude",
+    "role": "member"
+  },
+  {
+    "id": "user-moulin-1",
+    "organization_id": "org-moulin",
+    "name": "Éloïse Marchetti",
+    "email": "eloise.marchetti@moulin-bleu.example",
+    "title": "Présidente",
+    "role": "admin"
+  },
+  {
+    "id": "user-moulin-2",
+    "organization_id": "org-moulin",
+    "name": "Lucien Delpierre",
+    "email": "lucien.delpierre@moulin-bleu.example",
+    "title": "Responsable qualité",
+    "role": "member"
+  },
+  {
+    "id": "user-moulin-3",
+    "organization_id": "org-moulin",
+    "name": "Noémie Castellan",
+    "email": "noemie.castellan@moulin-bleu.example",
+    "title": "Cheffe de production",
+    "role": "member"
+  }
+]

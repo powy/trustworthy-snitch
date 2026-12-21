@@ -26,6 +26,8 @@ Run from the repository root, after `pnpm install --frozen-lockfile`. pnpm comes
 | Unit tests of some files | `pnpm --filter api test:unit src/core/config` (paths relative to `api/`) |
 | Integration tests | `DATABASE_URL=postgres://… pnpm test:integration` (a real PostgreSQL; the full check starts its own) |
 | Client generation | `pnpm generate:client`, then commit `api/openapi.json` and `web/src/lib/api/` |
+| Migrations | after a change of `api/src/db/schema.ts`, run `pnpm db:generate` and commit `api/drizzle/`; the check fails when it writes anything |
+| Database commands | `pnpm db:migrate`; `pnpm seed:sample`, `pnpm reset:sample` (the sample data); `pnpm seed:data`, `pnpm reset:data` (the folder named by `DATA_DIR`). They read `DATABASE_URL` and `DATA_DIR` from the environment or `.env`. `pnpm demo:sample` and `pnpm demo:data` start everything in Docker |
 | End-to-end | none yet (BASE-P3 adds the first journey) |
 | Everything, as the loop runs it | `sh scripts/full-check.sh` (needs Docker; exit 0 pass, 75 environment failure, 1 a check failed) |
 
@@ -39,11 +41,13 @@ api/src/
   app.ts             assembly: error filter, security headers, OpenAPI page
   app.module.ts      the root module
   openapi.ts         writes api/openapi.json
-  core/              config, problem-details, validation, logging, health, openapi (database comes with BASE-P2). No business table
+  core/              config, database, problem-details, validation, logging, health, openapi. No business table
   platform/          current user, organizations, users, data loading
   features/          one folder per feature: meetings, extraction, items, sharing
+  cli/               commands run from the built API: db-migrate, and seed, reset, demo-load followed by `sample` or `data`
   db/schema.ts       all tables
 api/drizzle/         generated SQL migrations, never edited by hand
+api/drizzle.config.ts  Drizzle Kit configuration (generation only)
 api/test/            setup, helpers, integration tests
 web/src/
   routes/            pages; they compose features
@@ -52,6 +56,9 @@ web/src/
   messages/fr.ts     every text of the interface
   lib/api/           generated client, never edited by hand
 sample-data/         invented data, in the same file shape as real data
+Dockerfile           one image for the loader, the API and the web preview
+compose.yaml         PostgreSQL, the demo load of the sample, the API and the web preview
+compose.data.yaml    added to compose.yaml: the demo load reads data/ instead
 e2e/                 browser journeys
 docs/specs/          one spec per feature
 ```

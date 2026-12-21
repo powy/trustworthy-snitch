@@ -1,0 +1,42 @@
+import { Controller, Get, Inject } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiProperty } from '@nestjs/swagger';
+import { DATABASE } from '../../core/database/database.module.js';
+import type { Database } from '../../core/database/database.js';
+import type { DataSourceKind } from './data-files.js';
+import { readLoadedSource } from './load-data.js';
+
+class MetaResponse {
+  @ApiProperty({
+    enum: ['sample', 'data'],
+    nullable: true,
+    description: 'The data source that was loaded, null when nothing was.',
+  })
+  dataSource!: DataSourceKind | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: 'When the data was loaded, null when nothing was.',
+  })
+  loadedAt!: string | null;
+}
+
+@Controller('meta')
+export class MetaController {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  @Get()
+  @ApiOperation({
+    operationId: 'getMeta',
+    summary: 'The data source that was loaded',
+  })
+  @ApiOkResponse({ type: MetaResponse })
+  async getMeta(): Promise<MetaResponse> {
+    const loaded = await readLoadedSource(this.db);
+    return {
+      dataSource: loaded?.source ?? null,
+      loadedAt: loaded?.loadedAt.toISOString() ?? null,
+    };
+  }
+}

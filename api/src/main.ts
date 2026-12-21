@@ -22,4 +22,6 @@ const app = await NestFactory.create<NestExpressApplication>(
   { bufferLogs: true },
 );
 configureApp(app);
+// Ends the database pool on SIGTERM.
+app.enableShutdownHooks();
 await app.listen(config.apiPort);

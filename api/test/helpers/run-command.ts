@@ -1,0 +1,51 @@
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const apiRoot = fileURLToPath(new URL('../../', import.meta.url));
+
+export const COMMAND_TIMEOUT_MS = 30_000;
+
+export type CommandResult = {
+  exitCode: number | null;
+  stdout: string;
+  stderr: string;
+  timedOut: boolean;
+};
+
+// Runs the built command dist/cli/<name>.js with its arguments, as `node`
+// would from a script.
+export function runCommand(
+  name: 'db-migrate' | 'seed' | 'reset' | 'demo-load',
+  commandArguments: readonly string[],
+  env: { databaseUrl: string; dataDir: string },
+): Promise<CommandResult> {
+  return new Promise((resolve) => {
+    const scriptAndArguments = [`dist/cli/${name}.js`, ...commandArguments];
+    const child = spawn(process.execPath, scriptAndArguments, {
+      cwd: apiRoot,
+      env: {
+        ...process.env,
+        DATABASE_URL: env.databaseUrl,
+        DATA_DIR: env.dataDir,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    let timedOut = false;
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdout += chunk.toString();
+    });
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString();
+    });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill('SIGKILL');
+    }, COMMAND_TIMEOUT_MS);
+    child.on('close', (exitCode) => {
+      clearTimeout(timer);
+      resolve({ exitCode, stdout, stderr, timedOut });
+    });
+  });
+}

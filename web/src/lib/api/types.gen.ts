@@ -8,6 +8,17 @@ export type HealthResponse = {
     status: 'ok';
 };
 
+export type MetaResponse = {
+    /**
+     * The data source that was loaded, null when nothing was.
+     */
+    dataSource: 'sample' | 'data';
+    /**
+     * When the data was loaded, null when nothing was.
+     */
+    loadedAt: string | null;
+};
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -20,3 +31,16 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type GetMetaData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/meta';
+};
+
+export type GetMetaResponses = {
+    200: MetaResponse;
+};
+
+export type GetMetaResponse = GetMetaResponses[keyof GetMetaResponses];

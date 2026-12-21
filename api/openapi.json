@@ -14,6 +14,30 @@
           "status"
         ],
         "type": "object"
+      },
+      "MetaResponse": {
+        "properties": {
+          "dataSource": {
+            "description": "The data source that was loaded, null when nothing was.",
+            "enum": [
+              "sample",
+              "data"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "loadedAt": {
+            "description": "When the data was loaded, null when nothing was.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataSource",
+          "loadedAt"
+        ],
+        "type": "object"
       }
     }
   },
@@ -44,6 +68,28 @@
         "summary": "Liveness probe",
         "tags": [
           "Health"
+        ]
+      }
+    },
+    "/api/meta": {
+      "get": {
+        "operationId": "getMeta",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetaResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The data source that was loaded",
+        "tags": [
+          "Meta"
         ]
       }
     }

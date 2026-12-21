@@ -5,3 +5,4 @@ packages:
 allowBuilds:
   '@swc/core': true
   '@scarf/scarf': false
+  esbuild: false

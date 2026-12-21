@@ -1,0 +1,72 @@
+# `docker compose up --build` (`pnpm demo:sample`) starts everything on the
+# sample data; compose.data.yaml adds the data of the data/ folder
+# (`pnpm demo:data`). For development, start only the database:
+# `docker compose up -d postgres`.
+services:
+  postgres:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: snitch
+      POSTGRES_PASSWORD: snitch
+      POSTGRES_DB: snitch
+    # Published for development only: the services below reach PostgreSQL on
+    # the Compose network. POSTGRES_PORT moves it when 5432 is taken.
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    # Over TCP: while the image initialises an empty volume, its temporary
+    # server answers on the local socket only and is not ready for the loader.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U snitch -d snitch']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # One-shot: applies the migrations, then seeds or keeps the sample data,
+  # which is in the image. compose.data.yaml makes it load data/ instead.
+  load:
+    build: .
+    image: snitch-app
+    command: ['node', 'api/dist/cli/demo-load.js', 'sample']
+    environment:
+      DATABASE_URL: postgres://snitch:snitch@postgres:5432/snitch
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    build: .
+    image: snitch-app
+    command: ['node', 'api/dist/main.js']
+    environment:
+      DATABASE_URL: postgres://snitch:snitch@postgres:5432/snitch
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      load:
+        condition: service_completed_successfully
+
+  web:
+    build: .
+    image: snitch-app
+    command:
+      [
+        'pnpm',
+        '--filter',
+        'web',
+        'exec',
+        'vite',
+        'preview',
+        '--host',
+        '0.0.0.0',
+        '--port',
+        '5173',
+        '--strictPort',
+      ]
+    ports:
+      - '127.0.0.1:5173:5173'
+
+volumes:
+  postgres-data:
