@@ -57,7 +57,13 @@ class ExtractionRunResponse {
   @ApiProperty({ enum: ['replay', 'llm'] })
   extractor!: 'replay' | 'llm';
 
-  @ApiProperty({ enum: RUN_ERROR_CODES, nullable: true })
+  @ApiProperty({
+    type: String,
+    // OpenAPI 3.0: a nullable enum lists null among its values, or the
+    // generated client drops the null.
+    enum: [...RUN_ERROR_CODES, null],
+    nullable: true,
+  })
   errorCode!: RunErrorCode | null;
 
   @ApiProperty({ type: Number })
