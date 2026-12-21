@@ -12,11 +12,7 @@ import {
   type DataSet,
   type DataSourceKind,
 } from './data-files.js';
-import {
-  chooseDataSource,
-  chooseDemoLoadStep,
-  type DemoLoadStep,
-} from './data-source.js';
+import { chooseDemoLoadStep, type DemoLoadStep } from './data-source.js';
 
 // api/src/platform/data-loading and api/dist/platform/data-loading are at the
 // same depth: four levels up is the repository root.
@@ -80,7 +76,7 @@ export async function resolveDataSource(
   const hasOrganizationsFile = await fileExists(
     join(directory, ORGANIZATIONS_FILE),
   );
-  const kind = chooseDataSource(hasOrganizationsFile);
+  const kind = hasOrganizationsFile ? 'data' : 'sample';
   return { kind, directory: kind === 'data' ? directory : SAMPLE_DATA_DIR };
 }
 
@@ -176,7 +172,9 @@ function requireOrganizationId(
   return organizationId;
 }
 
+// Stub of the contract commit: the named source is not used yet.
 async function readAndParseSource(
+  _sourceKind: DataSourceKind,
   dataDir: string,
 ): Promise<{ source: DataSourceKind; dataSet: DataSet }> {
   const { kind, directory } = await resolveDataSource(dataDir);
@@ -199,9 +197,10 @@ async function hasLoadedData(transaction: Transaction): Promise<boolean> {
 // transaction opens, so a bad file writes nothing.
 export async function seedDatabase(
   db: Database,
+  sourceKind: DataSourceKind,
   dataDir: string,
 ): Promise<LoadSummary> {
-  const { source, dataSet } = await readAndParseSource(dataDir);
+  const { source, dataSet } = await readAndParseSource(sourceKind, dataDir);
   return db.transaction(async (transaction) => {
     if (await hasLoadedData(transaction)) {
       throw new DatabaseAlreadyLoadedError();
@@ -227,9 +226,10 @@ async function truncateAllTables(transaction: Transaction): Promise<void> {
 // BASE-R5, BASE-R6: validates the files before emptying anything.
 export async function resetDatabase(
   db: Database,
+  sourceKind: DataSourceKind,
   dataDir: string,
 ): Promise<LoadSummary> {
-  const { source, dataSet } = await readAndParseSource(dataDir);
+  const { source, dataSet } = await readAndParseSource(sourceKind, dataDir);
   return db.transaction(async (transaction) => {
     await truncateAllTables(transaction);
     return insertDataSet(transaction, source, dataSet);
@@ -260,15 +260,16 @@ export async function readLoadedSource(
 // BASE-Q1: the migrations are applied by the caller.
 export async function runDemoLoad(
   db: Database,
+  sourceKind: DataSourceKind,
   dataDir: string,
 ): Promise<DemoLoadStep> {
   const loaded = await readLoadedSource(db);
   const available = await resolveDataSource(dataDir);
   const step = chooseDemoLoadStep(loaded?.source ?? null, available.kind);
   if (step === 'seed') {
-    await seedDatabase(db, dataDir);
+    await seedDatabase(db, sourceKind, dataDir);
   } else if (step === 'reset') {
-    await resetDatabase(db, dataDir);
+    await resetDatabase(db, sourceKind, dataDir);
   }
   return step;
 }

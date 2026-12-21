@@ -10,7 +10,8 @@ import { runCommand } from './run-command.js';
 await runCommand(
   async ({ config, db }) => {
     await applyMigrations(db);
-    const step = await runDemoLoad(db, config.dataDir);
+    // Stub of the contract commit: the source argument is not read yet.
+    const step = await runDemoLoad(db, 'sample', config.dataDir);
     return `Demo data load: ${step}.`;
   },
   [DataFileError, DatabaseAlreadyLoadedError],

@@ -5,7 +5,7 @@ export type CommandContext = Readonly<{ config: Config; db: Database }>;
 
 // What the commands print about a failure: a name and a code, never a message
 // that may hold a value of the data (rule 12 of AGENTS.md).
-function describeUnexpectedFailure(error: unknown): string {
+export function describeUnexpectedFailure(error: unknown): string {
   if (error instanceof Error) {
     const code = 'code' in error ? ` (${String(error.code)})` : '';
     return `${error.name}${code}`;

@@ -8,6 +8,7 @@ import { runCommand } from './run-command.js';
 
 await runCommand(
   async ({ config, db }) =>
-    describeLoad(await seedDatabase(db, config.dataDir)),
+    // Stub of the contract commit: the source argument is not read yet.
+    describeLoad(await seedDatabase(db, 'sample', config.dataDir)),
   [DataFileError, DatabaseAlreadyLoadedError],
 );
