@@ -1,5 +1,8 @@
 # Input data: provided separately, never committed
 /data/
+# A prompt printed by extraction:prompt holds a whole transcript
+/prompt.txt
+*.prompt.txt
 
 # Secrets
 .env

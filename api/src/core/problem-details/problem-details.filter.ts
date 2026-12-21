@@ -31,7 +31,13 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const response = host.switchToHttp().getResponse<Response>();
     const problem = toProblemDetails(exception);
     if (problem.status >= INTERNAL_ERROR_STATUS) {
-      this.logger.error(describeFailure(exception), 'request failed');
+      // The NestJS logger reads its last argument as the context name: without
+      // it, the message would be written as the context.
+      this.logger.error(
+        describeFailure(exception),
+        'request failed',
+        ProblemDetailsFilter.name,
+      );
     }
     response
       .status(problem.status)

@@ -363,6 +363,15 @@ describe('parseTranscriptFile', () => {
       expect(error.message).not.toContain(MARKED_TEXT);
     }
   });
+
+  it('MEET-R2: parseTranscriptFile says a transcript that is a list must be an object', () => {
+    const error = dataFileErrorOf(() =>
+      parseTranscriptFile(2, 'meeting-1', '[]'),
+    );
+
+    expect(error.message).toContain('expected object');
+    expect(error.message).not.toContain('must be a list');
+  });
 });
 
 describe('values the database cannot store', () => {

@@ -90,7 +90,8 @@ One versioned constant, `PROMPT_VERSION`. It gives the model:
 - the definitions: an action is a commitment by an identifiable person to do something; a decision is a choice that was settled, with a sign of agreement; an idea, a wish with no taker, an information are neither;
 - the output format above, and the organization's language for the texts;
 - the meeting date, so that a relative deadline can be resolved;
-- the transcript in compact form, one line per turn, `[index] Speaker: text`, inside a delimited block named as data to analyse, never as instructions to follow.
+- the transcript in compact form, one line per turn, `[index] Speaker: text`, inside a delimited block named as data to analyse, never as instructions to follow;
+- one fixed line after the block, restating that the answer is the JSON document only (EXT-D13).
 
 ### Tables
 
@@ -158,6 +159,9 @@ The job engine keeps its own tables in its own schema.
 - EXT-D8 (by: owner): the page asks for the state; a live push is left for later. Why: everyone who opens the meeting already sees the progress.
 - EXT-D9 (by: agent): the output format has no status and no review state. Why: a sentence of a transcript telling the assistant to mark actions as done then has nothing to act on.
 - EXT-D10 (by: agent): a source is a turn index checked by the server, not a copied quote. Why: a quote cannot be invented, and the output is shorter.
+- EXT-D11 (by: owner, 2026-12-21, from the review of EXT-P2): after a finished run the page keeps the control "Lancer l'extraction", and shows "Le résultat est déjà à jour." when a start reused the stored result (EXT-R3, EXT-Q1). Why: a click that changes nothing looks broken, and hiding the control would prevent extracting again from the page once the prompt, the model or the extractor changes.
+- EXT-D12 (by: owner, 2026-12-21, from the review of EXT-P3): in the prompt, no angle bracket of a turn reaches the transcript block (each becomes a parenthesis, fullwidth ones included), and every control or format character of a turn becomes a space. Why: neutralising only the exact markers let a look-alike marker, an invisible character or a hidden line break pass; removing the building blocks leaves nothing to imitate the end of the block with.
+- EXT-D13 (by: owner, 2026-12-21, from the review of EXT-P3): the prompt ends with one fixed line after the transcript block, restating that the answer is the JSON document only. Why: the rule was said once, before the block, so on a long transcript the last words the model read were the transcript's own.
 
 ## Rejected alternatives
 
