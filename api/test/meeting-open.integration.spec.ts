@@ -8,18 +8,18 @@ const detailPath = (meetingId: string) => `/api/meetings/${meetingId}`;
 const transcriptPath = (meetingId: string) =>
   `/api/meetings/${meetingId}/transcript`;
 
-const personSchema = z.object({
+const personSchema = z.strictObject({
   id: z.string(),
   name: z.string(),
   title: z.string().nullable(),
 });
-const externalPersonSchema = z.object({
+const externalPersonSchema = z.strictObject({
   id: z.string(),
   name: z.string(),
   company: z.string().nullable(),
   title: z.string().nullable(),
 });
-const detailSchema = z.object({
+const detailSchema = z.strictObject({
   id: z.string(),
   title: z.string(),
   startedAt: z.string(),
@@ -27,14 +27,14 @@ const detailSchema = z.object({
   languages: z.array(z.string()),
   source: z.enum(['assistant', 'import']),
   organizationName: z.string(),
-  owner: z.object({ id: z.string(), name: z.string() }),
+  owner: z.strictObject({ id: z.string(), name: z.string() }),
   access: z.enum(['member', 'outside']),
   accessReason: z.enum(['participant', 'shared']),
   participants: z.array(personSchema),
   externalParticipants: z.array(externalPersonSchema),
   shares: z
     .array(
-      z.object({
+      z.strictObject({
         userId: z.string(),
         name: z.string(),
         outsideOrganization: z.boolean(),

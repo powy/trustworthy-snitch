@@ -40,8 +40,7 @@ export const messages = {
     shares: 'Partagée avec',
     sharedOutsideOrganization: 'Partagé hors de l’organisation',
     revokeShare: (name: string) => `Retirer le partage avec ${name}`,
-    revokeShareConfirm: (name: string) =>
-      `Retirer le partage avec ${name} ? Cette personne n’aura plus accès à la réunion.`,
+    revokeShareConfirm: (name: string) => `Retirer le partage avec ${name} ?`,
     revokeShareError: 'Le retrait du partage a échoué. Réessayez.',
   },
   extraction: {

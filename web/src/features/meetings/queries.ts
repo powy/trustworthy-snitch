@@ -69,7 +69,8 @@ export function useTranscript(meetingId: string) {
   return useQuery(transcriptQuery(meetingId));
 }
 
-// MEET-R13: after a revocation the list and this meeting are read again.
+// MEET-R13: after a revocation the list and this meeting are read again, also
+// when it failed: a share already gone then leaves the page.
 export function useRevokeShare(meetingId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -79,6 +80,6 @@ export function useRevokeShare(meetingId: string) {
         throwOnError: true,
       });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['meetings'] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['meetings'] }),
   });
 }

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useRevokeShare } from '@/features/meetings/queries';
 import { messages } from '@/messages/fr';
@@ -21,16 +20,12 @@ export function MeetingShares({
   canRevoke,
 }: MeetingSharesProps) {
   const revokeShare = useRevokeShare(meetingId);
-  const [hasRevokeFailed, setHasRevokeFailed] = useState(false);
 
   function askToRevoke(share: MeetingShare) {
     if (!window.confirm(messages.meeting.revokeShareConfirm(share.name))) {
       return;
     }
-    setHasRevokeFailed(false);
-    revokeShare.mutate(share.userId, {
-      onError: () => setHasRevokeFailed(true),
-    });
+    revokeShare.mutate(share.userId);
   }
 
   return (
@@ -59,7 +54,7 @@ export function MeetingShares({
           </li>
         ))}
       </ul>
-      {hasRevokeFailed ? (
+      {revokeShare.isError ? (
         <p role="alert">{messages.meeting.revokeShareError}</p>
       ) : null}
     </div>
