@@ -399,6 +399,43 @@ export const items = pgTable(
   ],
 );
 
+// SHARE-R3: the composite references make an item share whose recipient or
+// sharer is of another organization than the item impossible to store. No
+// cascade: a deleted item with shares is refused, never silently taken from
+// its recipients.
+export const itemShares = pgTable(
+  'item_shares',
+  {
+    organizationId: uuid('organization_id').notNull(),
+    itemId: uuid('item_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    sharedBy: uuid('shared_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.itemId, table.userId] }),
+    foreignKey({
+      columns: [table.organizationId, table.itemId],
+      foreignColumns: [items.organizationId, items.id],
+      name: 'item_shares_item_fk',
+    }),
+    foreignKey({
+      columns: [table.organizationId, table.userId],
+      foreignColumns: [users.organizationId, users.id],
+      name: 'item_shares_user_fk',
+    }),
+    foreignKey({
+      columns: [table.organizationId, table.sharedBy],
+      foreignColumns: [users.organizationId, users.id],
+      name: 'item_shares_shared_by_fk',
+    }),
+    // GET /api/shared-items reads the shares of one recipient.
+    index('item_shares_user_id_index').on(table.userId),
+  ],
+);
+
 // A source cites a turn of its own item's meeting. No organization_id: the
 // spec lists the columns.
 export const itemSources = pgTable(

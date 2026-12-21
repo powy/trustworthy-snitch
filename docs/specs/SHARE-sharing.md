@@ -80,6 +80,7 @@ None added.
 - SHARE-D2 (by: owner): an item is never shared with another organization. Why: what someone is responsible for is the organization's own follow-up.
 - SHARE-D3 (by: owner): the recipient of a shared item cannot see the transcript; in place of the sources they read that they have no access to it. Why: the transcript stays with the participants and the people the meeting was shared with.
 - SHARE-D4 (by: owner): revoking an item share is left for later. Why: not important for a first version.
+- SHARE-D5 (by: owner): a new extraction keeps an item that has an item share, marked "a newer extraction exists"; the new extraction's own copy of it appears beside it, and a member rejects the one that is no longer wanted. Why: sharing is a person's act, and an extraction never removes what a person acted on; the recipient must not lose the item silently.
 
 ## Rejected alternatives
 
@@ -90,7 +91,7 @@ None added.
 
 | PR | Behavior | Requirements | Safe on main | Branch | Number | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| SHARE-P1 | Share an item with a colleague; the "Partagé avec moi" page; the cross-organization test | SHARE-R1 to R9, R12, R13 | usable alone | | | todo |
+| SHARE-P1 | Share an item with a colleague; the "Partagé avec moi" page; the cross-organization test | SHARE-R1 to R9, R12, R13 | usable alone | feat/share-p1 | | open |
 | SHARE-P2 | The "Mes actions" page | SHARE-R10, R11, R14 | usable alone | | | todo |
 
 ### Why this cut

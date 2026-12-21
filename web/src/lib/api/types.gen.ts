@@ -53,6 +53,21 @@ export type ItemOwnerBody = {
     userId?: string;
 };
 
+export type ItemShareResponse = {
+    name: string;
+    sharedAt: string;
+    sharedBy: ItemShareSharerResponse;
+    userId: string;
+};
+
+export type ItemShareSharerResponse = {
+    name: string;
+};
+
+export type ItemSharesResponse = {
+    shares: Array<ItemShareResponse>;
+};
+
 export type LatestExtractionResponse = {
     run: ExtractionRunResponse | null;
 };
@@ -180,6 +195,39 @@ export type SessionUserResponse = {
     title: string | null;
 };
 
+export type ShareItemBody = {
+    userId: string;
+};
+
+export type SharedItemMeetingResponse = {
+    id: string | null;
+    startedAt: string;
+    title: string;
+};
+
+export type SharedItemOwnerResponse = {
+    kind: 'user' | 'external' | 'name';
+    name: string;
+};
+
+export type SharedItemResponse = {
+    actionStatus: 'open' | 'done' | 'dropped' | null;
+    dueDate: string | null;
+    dueText: string | null;
+    id: string;
+    meeting: SharedItemMeetingResponse;
+    owner: SharedItemOwnerResponse;
+    reviewState: 'proposed' | 'validated' | 'rejected';
+    sharedAt: string | null;
+    sharedBy: ItemShareSharerResponse | null;
+    text: string;
+    type: 'action' | 'decision';
+};
+
+export type SharedItemsResponse = {
+    items: Array<SharedItemResponse>;
+};
+
 export type StartExtractionResponse = {
     run: ExtractionRunResponse;
 };
@@ -249,6 +297,36 @@ export type UpdateItemResponses = {
 };
 
 export type UpdateItemResponse = UpdateItemResponses[keyof UpdateItemResponses];
+
+export type ListItemSharesData = {
+    body?: never;
+    path: {
+        itemId: string;
+    };
+    query?: never;
+    url: '/api/items/{itemId}/shares';
+};
+
+export type ListItemSharesResponses = {
+    200: ItemSharesResponse;
+};
+
+export type ListItemSharesResponse = ListItemSharesResponses[keyof ListItemSharesResponses];
+
+export type ShareItemData = {
+    body: ShareItemBody;
+    path: {
+        itemId: string;
+    };
+    query?: never;
+    url: '/api/items/{itemId}/shares';
+};
+
+export type ShareItemResponses = {
+    204: void;
+};
+
+export type ShareItemResponse = ShareItemResponses[keyof ShareItemResponses];
 
 export type ListMeetingsData = {
     body?: never;
@@ -428,6 +506,19 @@ export type CreateSessionResponses = {
 };
 
 export type CreateSessionResponse = CreateSessionResponses[keyof CreateSessionResponses];
+
+export type ListSharedItemsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/shared-items';
+};
+
+export type ListSharedItemsResponses = {
+    200: SharedItemsResponse;
+};
+
+export type ListSharedItemsResponse = ListSharedItemsResponses[keyof ListSharedItemsResponses];
 
 export type ListUsersData = {
     body?: never;

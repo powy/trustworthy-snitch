@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { createOpenApiDocument } from '../src/core/openapi/openapi.js';
-import { extractionRuns, items } from '../src/db/schema.js';
+import { extractionRuns, itemShares, items } from '../src/db/schema.js';
 import { snapshotMeetingTables } from './helpers/meeting-data.js';
 import { insertOneItemPerMeeting } from './helpers/items-fixtures.js';
 import { startOpenedMeetingsApp } from './helpers/opened-meetings-app.js';
@@ -13,9 +13,14 @@ type MeetingRoute = Readonly<{
   path: string;
   // Sent as the JSON body when present.
   body?: Readonly<Record<string, unknown>>;
+  // The JSON body when it holds the identifier of a user, known at run time.
+  bodyOf?: (ids: RouteIds) => Readonly<Record<string, unknown>>;
   // What a user with access who is not the owner gets (a participant).
   reachableStatus: number;
 }>;
+
+// The identifiers a body may need: the colleague an item is shared with (g5).
+type RouteIds = Readonly<{ itemRecipientId: string }>;
 
 // MEET-R11, AGENTS.md rule 5: every route that carries :meetingId. A new route
 // carrying :meetingId is added to this list; the test below fails when a
@@ -56,6 +61,17 @@ export const MEETING_ROUTES: readonly MeetingRoute[] = [
   },
   {
     method: 'post',
+    path: '/api/items/:itemId/shares',
+    bodyOf: ({ itemRecipientId }) => ({ userId: itemRecipientId }),
+    reachableStatus: 204,
+  },
+  {
+    method: 'get',
+    path: '/api/items/:itemId/shares',
+    reachableStatus: 200,
+  },
+  {
+    method: 'post',
     path: '/api/meetings/:meetingId/items',
     body: {
       type: 'decision',
@@ -92,9 +108,11 @@ function callRoute(
   caller: RouteCaller,
   route: MeetingRoute,
   path: string,
+  ids: RouteIds,
 ): request.Test {
   const pending = caller[route.method](path);
-  return route.body === undefined ? pending : pending.send(route.body);
+  const body = route.bodyOf === undefined ? route.body : route.bodyOf(ids);
+  return body === undefined ? pending : pending.send(body);
 }
 
 function documentedLabel(route: MeetingRoute): string {
@@ -139,6 +157,7 @@ describe('the isolation of meeting routes', () => {
     const agent = await started.agentOf(userSourceId);
     const meetingId = started.meetingIdOf(meetingSourceId);
     const userId = await shareRecipientIdOf(started, meetingSourceId);
+    const ids = { itemRecipientId: await started.userIdOf('user-test-g5') };
     const sharesBefore = (await snapshotMeetingTables(started.database.db))
       .shares;
     const itemsBefore = await started.database.db.select().from(items);
@@ -147,6 +166,7 @@ describe('the isolation of meeting routes', () => {
         agent,
         route,
         concretePathOf(route, randomUUID(), userId, randomUUID()),
+        ids,
       );
       expect(unknown.status, documentedLabel(route)).toBe(404);
 
@@ -154,6 +174,7 @@ describe('the isolation of meeting routes', () => {
         agent,
         route,
         concretePathOf(route, meetingId, userId, started.itemIdOf(meetingId)),
+        ids,
       );
 
       const label = `${userSourceId} ${documentedLabel(route)} ${meetingSourceId}`;
@@ -169,6 +190,10 @@ describe('the isolation of meeting routes', () => {
       await started.database.db.select().from(items),
       `${userSourceId} ${meetingSourceId}: items unchanged`,
     ).toEqual(itemsBefore);
+    expect(
+      await started.database.db.select().from(itemShares),
+      `${userSourceId} ${meetingSourceId}: no item share created by a refused POST`,
+    ).toEqual([]);
     expect(
       await started.database.db.select().from(extractionRuns),
       `${userSourceId} ${meetingSourceId}: no run created by a refused POST`,
@@ -254,11 +279,13 @@ describe('the isolation of meeting routes', () => {
     expect(sharesBefore.length).toBeGreaterThan(0);
     // A participant who is not the owner: access without the right to revoke.
     const participant = await started.agentOf('user-test-g3');
+    const ids = { itemRecipientId: await started.userIdOf('user-test-g5') };
     for (const route of MEETING_ROUTES) {
       const withoutCookie = await callRoute(
         request(started.server),
         route,
         concretePathOf(route, openId, recipientId, started.itemIdOf(openId)),
+        ids,
       );
       expect(withoutCookie.status, documentedLabel(route)).toBe(401);
       expect(withoutCookie.body.code, documentedLabel(route)).toBe(
@@ -270,6 +297,7 @@ describe('the isolation of meeting routes', () => {
         participant,
         route,
         concretePathOf(route, openId, recipientId, started.itemIdOf(openId)),
+        ids,
       );
       expect(withAccess.status, documentedLabel(route)).toBe(
         route.reachableStatus,

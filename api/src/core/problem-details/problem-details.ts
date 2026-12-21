@@ -11,6 +11,7 @@ export type ProblemCode =
   | 'invalid_owner'
   | 'not_an_action'
   | 'invalid_source_turn'
+  | 'invalid_recipient'
   | 'internal_error';
 
 export type ProblemDetails = {
@@ -41,6 +42,8 @@ const PROBLEM_TITLES: Readonly<Record<ProblemCode, string>> = {
   not_an_action: 'The deadline and the status exist on an action only',
   invalid_source_turn:
     "A source turn does not exist in the meeting's transcript",
+  invalid_recipient:
+    "The recipient is not another user of the item's organization",
   internal_error: 'The server could not process the request',
 };
 
@@ -55,6 +58,7 @@ const PROBLEM_STATUSES: Readonly<Record<ProblemCode, number>> = {
   invalid_owner: 422,
   not_an_action: 422,
   invalid_source_turn: 422,
+  invalid_recipient: 422,
   internal_error: 500,
 };
 

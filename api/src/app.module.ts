@@ -7,6 +7,7 @@ import { createLoggerParams } from './core/logging/logging.js';
 import { ExtractionModule } from './features/extraction/extraction.module.js';
 import { ItemsModule } from './features/items/items.module.js';
 import { MeetingsModule } from './features/meetings/meetings.module.js';
+import { SharingModule } from './features/sharing/sharing.module.js';
 import { CurrentUserModule } from './platform/current-user/current-user.module.js';
 import { DataLoadingModule } from './platform/data-loading/data-loading.module.js';
 import { UsersModule } from './platform/users/users.module.js';
@@ -25,6 +26,7 @@ export class AppModule {
         MeetingsModule,
         ExtractionModule.forRoot(config),
         ItemsModule,
+        SharingModule,
       ],
       controllers: [HealthController],
     };

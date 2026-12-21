@@ -91,9 +91,10 @@ export function MeetingPage() {
               canRevoke={canRevokeShares}
             />
           ) : null}
-          {meeting.data.access === 'member' ? (
+          {meeting.data.access === 'member' && currentUser.data ? (
             <MemberExtraction
               meetingId={meetingId}
+              currentUserId={currentUser.data.id}
               externalParticipants={meeting.data.externalParticipants}
               onSelectSourceTurn={selectSourceTurn}
             />
@@ -111,10 +112,12 @@ export function MeetingPage() {
 // Member access only: the extraction routes answer 404 to outside access.
 function MemberExtraction({
   meetingId,
+  currentUserId,
   externalParticipants,
   onSelectSourceTurn,
 }: {
   meetingId: string;
+  currentUserId: string;
   externalParticipants: ReadonlyArray<Readonly<{ id: string; name: string }>>;
   onSelectSourceTurn: (turnIndex: number) => void;
 }) {
@@ -125,6 +128,7 @@ function MemberExtraction({
       <ExtractionPanel meetingId={meetingId} />
       <MeetingItemsList
         meetingId={meetingId}
+        currentUserId={currentUserId}
         extractionVersion={extractionVersionOf(latestRun.data ?? null)}
         externalParticipants={externalParticipants}
         turns={transcript.data ?? []}

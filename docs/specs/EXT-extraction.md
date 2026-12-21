@@ -35,7 +35,7 @@ A user starts the extraction of a meeting. It runs in the background while the i
 - EXT-R13: the owner named by the output becomes the user of the meeting's organization whose full name is the same, ignoring case and accents, when exactly one participant matches; else the external participant of the meeting with that name when exactly one matches; else the name is kept as free text.
 - EXT-R14: an item whose output names no owner gets the meeting's owner, with the mark "owner chosen by default". No item is ever stored without an owner.
 - EXT-R15: a run that produces no item ends in `done` with zero actions and zero decisions.
-- EXT-R16: when a run ends in `done`, the items of the meeting that were never touched by a human are replaced by the new ones. Items a human created or changed are kept unchanged and get the mark "a newer extraction exists".
+- EXT-R16: when a run ends in `done`, the items of the meeting that were never touched by a human and never shared are replaced by the new ones. Items a human created, changed or shared (SHARE-D5) are kept unchanged and get the mark "a newer extraction exists".
 - EXT-R17: `GET /api/meetings/:meetingId/extractions/latest` answers the latest run, or `null`, to a user with `member` access; `404` to any other user.
 - EXT-R18: `GET /api/meetings/:meetingId/items` answers the items with their owner, due date and source turns to a user with `member` access; `404` to a user with `outside` or no access.
 - EXT-R19: `seed` loads the recorded results found beside the data, and fails before anything is written when one does not match the output format.

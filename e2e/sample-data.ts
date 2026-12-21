@@ -7,6 +7,8 @@ export type SampleUser = { id: string; organizationId: string; name: string };
 export type SampleMeeting = {
   id: string;
   title: string;
+  // The ISO date-time of the file.
+  startedAt: string;
   ownerId: string;
   participantIds: string[];
   sharedWith: string[];
@@ -116,6 +118,7 @@ export function readSampleMeetings(): SampleMeeting[] {
     return {
       id: textField(record, 'id'),
       title: textField(record, 'title'),
+      startedAt: textField(record, 'started_at'),
       ownerId,
       participantIds: [
         ...new Set([ownerId, ...textListField(record, 'participant_ids')]),
