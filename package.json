@@ -16,9 +16,12 @@
     "dev": "pnpm -r --parallel dev",
     "db:generate": "pnpm --filter api db:generate",
     "db:migrate": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/db-migrate.js",
-    "seed": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/seed.js",
-    "reset": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/reset.js",
-    "demo": "docker compose up --build",
+    "seed:sample": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/seed.js sample",
+    "seed:data": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/seed.js data",
+    "reset:sample": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/reset.js sample",
+    "reset:data": "pnpm --filter api build && node --env-file-if-exists=.env api/dist/cli/reset.js data",
+    "demo:sample": "docker compose up --build",
+    "demo:data": "docker compose -f compose.yaml -f compose.data.yaml up --build",
     "generate:client": "pnpm --filter api openapi && pnpm --filter web generate:client"
   },
   "devDependencies": {

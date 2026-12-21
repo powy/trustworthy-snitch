@@ -1,4 +1,4 @@
-import { access, readFile, stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getTableName, is, sql } from 'drizzle-orm';
@@ -12,7 +12,11 @@ import {
   type DataSet,
   type DataSourceKind,
 } from './data-files.js';
-import { chooseDemoLoadStep, type DemoLoadStep } from './data-source.js';
+import {
+  chooseDemoLoadStep,
+  DemoLoadRefusedError,
+  type DemoLoadStep,
+} from './data-source.js';
 
 // api/src/platform/data-loading and api/dist/platform/data-loading are at the
 // same depth: four levels up is the repository root.
@@ -42,11 +46,6 @@ export type LoadSummary = Readonly<{
 
 type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
-type DataSourceChoice = Readonly<{
-  kind: DataSourceKind;
-  directory: string;
-}>;
-
 function isMissingFileError(error: unknown): boolean {
   return (
     error instanceof Error &&
@@ -55,29 +54,13 @@ function isMissingFileError(error: unknown): boolean {
   );
 }
 
-async function fileExists(path: string): Promise<boolean> {
-  try {
-    await access(path);
-    return true;
-  } catch (error) {
-    // Only a missing file or folder means "no data": any other error must not
-    // fall back to the sample silently.
-    if (isMissingFileError(error)) {
-      return false;
-    }
-    throw new DataFileError(ORGANIZATIONS_FILE, null, 'cannot be read');
-  }
-}
-
-export async function resolveDataSource(
+// BASE-R3, BASE-D8: each source has its own folder, and DATA_DIR is never
+// looked at for the sample.
+function directoryOfSource(
+  sourceKind: DataSourceKind,
   dataDir: string,
-): Promise<DataSourceChoice> {
-  const directory = resolve(dataDir);
-  const hasOrganizationsFile = await fileExists(
-    join(directory, ORGANIZATIONS_FILE),
-  );
-  const kind = hasOrganizationsFile ? 'data' : 'sample';
-  return { kind, directory: kind === 'data' ? directory : SAMPLE_DATA_DIR };
+): string {
+  return sourceKind === 'data' ? resolve(dataDir) : SAMPLE_DATA_DIR;
 }
 
 async function readDataFile(
@@ -98,6 +81,9 @@ async function readDataFile(
   } catch (error) {
     if (error instanceof DataFileError) {
       throw error;
+    }
+    if (isMissingFileError(error)) {
+      throw new DataFileError(fileName, null, 'was not found');
     }
     throw new DataFileError(fileName, null, 'cannot be read');
   }
@@ -172,13 +158,12 @@ function requireOrganizationId(
   return organizationId;
 }
 
-// Stub of the contract commit: the named source is not used yet.
 async function readAndParseSource(
-  _sourceKind: DataSourceKind,
+  sourceKind: DataSourceKind,
   dataDir: string,
 ): Promise<{ source: DataSourceKind; dataSet: DataSet }> {
-  const { kind, directory } = await resolveDataSource(dataDir);
-  return { source: kind, dataSet: await readDataSet(directory) };
+  const directory = directoryOfSource(sourceKind, dataDir);
+  return { source: sourceKind, dataSet: await readDataSet(directory) };
 }
 
 async function hasLoadedData(transaction: Transaction): Promise<boolean> {
@@ -264,8 +249,10 @@ export async function runDemoLoad(
   dataDir: string,
 ): Promise<DemoLoadStep> {
   const loaded = await readLoadedSource(db);
-  const available = await resolveDataSource(dataDir);
-  const step = chooseDemoLoadStep(loaded?.source ?? null, available.kind);
+  const step = chooseDemoLoadStep(loaded?.source ?? null, sourceKind);
+  if (step === 'refuse') {
+    throw new DemoLoadRefusedError();
+  }
   if (step === 'seed') {
     await seedDatabase(db, sourceKind, dataDir);
   } else if (step === 'reset') {

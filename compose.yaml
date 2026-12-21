@@ -1,4 +1,6 @@
-# `pnpm demo` starts everything. For development, start only the database:
+# `docker compose up --build` (`pnpm demo:sample`) starts everything on the
+# sample data; compose.data.yaml adds the data of the data/ folder
+# (`pnpm demo:data`). For development, start only the database:
 # `docker compose up -d postgres`.
 services:
   postgres:
@@ -17,18 +19,14 @@ services:
       timeout: 3s
       retries: 30
 
-  # One-shot: applies the migrations, then seeds, resets or keeps the data.
-  # The repository is mounted read-only so that DATA_DIR sees the data/ folder
-  # when it exists, and Docker never creates one.
+  # One-shot: applies the migrations, then seeds or keeps the sample data,
+  # which is in the image. compose.data.yaml makes it load data/ instead.
   load:
     build: .
     image: snitch-app
-    command: ['node', 'api/dist/cli/demo-load.js']
+    command: ['node', 'api/dist/cli/demo-load.js', 'sample']
     environment:
       DATABASE_URL: postgres://snitch:snitch@postgres:5432/snitch
-      DATA_DIR: /repository/data
-    volumes:
-      - .:/repository:ro
     depends_on:
       postgres:
         condition: service_healthy
