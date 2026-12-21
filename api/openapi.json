@@ -76,6 +76,173 @@
         ],
         "type": "object"
       },
+      "MeetingDetailResponse": {
+        "properties": {
+          "access": {
+            "enum": [
+              "member",
+              "outside"
+            ],
+            "type": "string"
+          },
+          "accessReason": {
+            "enum": [
+              "participant",
+              "shared"
+            ],
+            "type": "string"
+          },
+          "durationMinutes": {
+            "type": "number"
+          },
+          "externalParticipants": {
+            "items": {
+              "$ref": "#/components/schemas/MeetingExternalParticipantResponse"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "organizationName": {
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/MeetingOwnerResponse"
+          },
+          "participants": {
+            "items": {
+              "$ref": "#/components/schemas/MeetingParticipantResponse"
+            },
+            "type": "array"
+          },
+          "shares": {
+            "items": {
+              "$ref": "#/components/schemas/MeetingShareResponse"
+            },
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "assistant",
+              "import"
+            ],
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "startedAt",
+          "durationMinutes",
+          "languages",
+          "source",
+          "organizationName",
+          "owner",
+          "access",
+          "accessReason",
+          "participants",
+          "externalParticipants"
+        ],
+        "type": "object"
+      },
+      "MeetingExternalParticipantResponse": {
+        "properties": {
+          "company": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "company",
+          "title"
+        ],
+        "type": "object"
+      },
+      "MeetingOwnerResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "MeetingParticipantResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "title"
+        ],
+        "type": "object"
+      },
+      "MeetingShareResponse": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "outsideOrganization": {
+            "type": "boolean"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "name",
+          "outsideOrganization"
+        ],
+        "type": "object"
+      },
       "MeetingsResponse": {
         "properties": {
           "meetings": {
@@ -215,6 +382,47 @@
         ],
         "type": "object"
       },
+      "TranscriptResponse": {
+        "properties": {
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptTurnResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "turns"
+        ],
+        "type": "object"
+      },
+      "TranscriptTurnResponse": {
+        "properties": {
+          "endSeconds": {
+            "type": "number"
+          },
+          "index": {
+            "type": "number"
+          },
+          "speaker": {
+            "type": "string"
+          },
+          "startSeconds": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "speaker",
+          "startSeconds",
+          "endSeconds",
+          "text"
+        ],
+        "type": "object"
+      },
       "UsersResponse": {
         "properties": {
           "users": {
@@ -278,6 +486,70 @@
           }
         },
         "summary": "The meetings the current user may see, most recent first",
+        "tags": [
+          "Meetings"
+        ]
+      }
+    },
+    "/api/meetings/{meetingId}": {
+      "get": {
+        "operationId": "getMeeting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meetingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "One meeting the current user may see",
+        "tags": [
+          "Meetings"
+        ]
+      }
+    },
+    "/api/meetings/{meetingId}/transcript": {
+      "get": {
+        "operationId": "getMeetingTranscript",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meetingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptResponse"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "The transcript of a meeting the current user may see",
         "tags": [
           "Meetings"
         ]

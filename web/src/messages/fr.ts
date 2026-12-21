@@ -19,10 +19,24 @@ export const messages = {
     changeUser: 'Changer d’utilisateur',
     changeUserError: 'Le changement d’utilisateur a échoué. Réessayez.',
   },
-  home: {
-    title: 'Accueil',
-    description:
-      'Les actions et les décisions de vos réunions apparaîtront ici.',
+  meetings: {
+    title: 'Mes réunions',
+    empty: 'Aucune réunion ne vous est accessible.',
+    reasonParticipant: 'Vous y avez participé',
+    reasonShared: 'Partagée avec vous',
+    reasonSharedOutside: (organizationName: string) =>
+      `Partagée avec vous par ${organizationName}`,
+  },
+  meeting: {
+    backToList: 'Retour à mes réunions',
+    notFound: 'Cette réunion est introuvable.',
+    owner: 'Organisée par',
+    participants: 'Participants',
+    externalParticipants: 'Participants externes',
+    transcript: 'Transcription',
+    emptyTranscript: 'La transcription est vide.',
+    outsideNotice:
+      'Cette réunion appartient à une autre organisation. Ses actions et ses décisions ne vous sont pas accessibles.',
   },
   notFound: {
     title: 'Page introuvable',

@@ -252,3 +252,62 @@ export async function snapshotMeetingTables(db: Database) {
     ),
   };
 }
+
+// The three meetings of the opening and isolation tests, on the users above:
+// - open (gamma): owner g2 not listed, participant g3, two external
+//   participants, shared with g4 (gamma) and d2 (delta), three turns with
+//   fractional seconds;
+// - private (gamma): owner g2 and g3, shared with nobody (g1 and g5 are not in it);
+// - delta (delta): owner d1 only, shared with nobody.
+export const openedMeetingsContents: MeetingFolderContents = {
+  meetings: [
+    meetingEntry({
+      id: 'meeting-test-open',
+      started_at: '2026-02-03T09:00:00Z',
+      duration_minutes: 45,
+      owner_id: 'user-test-g2',
+      participant_ids: ['user-test-g3'],
+      external_participants: [
+        {
+          name: 'Zoé Externe',
+          company: 'Société Test Epsilon',
+          title: 'Consultante',
+        },
+        { name: 'Albert Externe', company: null, title: null },
+      ],
+      shared_with: ['user-test-g4', 'user-test-d2'],
+      language: 'fr, en',
+      source: 'import',
+    }),
+    meetingEntry({
+      id: 'meeting-test-private',
+      started_at: '2026-02-04T09:00:00Z',
+      owner_id: 'user-test-g2',
+      participant_ids: ['user-test-g2', 'user-test-g3'],
+    }),
+    meetingEntry({
+      id: 'meeting-test-delta',
+      organization_id: 'org-test-delta',
+      started_at: '2026-02-05T09:00:00Z',
+      owner_id: 'user-test-d1',
+      participant_ids: ['user-test-d1'],
+    }),
+  ],
+  transcripts: {
+    'transcripts/meeting-test-open.json': transcriptEntry('meeting-test-open', [
+      { speaker: 'Hugo Testeur', start: 0, end: 4.5, text: 'Bonjour à tous.' },
+      {
+        speaker: 'Zoé Externe',
+        start: 4.5,
+        end: 9.25,
+        text: 'Merci de nous recevoir.',
+      },
+      { speaker: 'Speaker 1', start: 9.25, end: 15, text: 'Commençons.' },
+    ]),
+    'transcripts/meeting-test-private.json': transcriptEntry(
+      'meeting-test-private',
+    ),
+    'transcripts/meeting-test-delta.json':
+      transcriptEntry('meeting-test-delta'),
+  },
+};

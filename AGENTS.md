@@ -42,7 +42,7 @@ api/src/
   app.module.ts      the root module
   openapi.ts         writes api/openapi.json
   core/              config, database, problem-details, validation, logging, health, openapi. No business table
-  platform/          current user (the one guard, the session routes), users, data loading, meeting access (the one meetingAccess function)
+  platform/          current user (the one guard, the session routes), users, data loading, meeting access (the one meetingAccess function, and requireMeetingAccess that every route carrying a meeting identifier calls first)
   features/          one folder per feature: meetings, extraction, items, sharing
   cli/               commands run from the built API: db-migrate, and seed, reset, demo-load followed by `sample` or `data`
   db/schema.ts       all tables
@@ -69,7 +69,7 @@ docs/specs/          one spec per feature
 2. Request bodies, params, query strings and `process.env` are parsed with zod once, at the boundary. `process.env` is read in `core/config` only.
 3. Business rules are pure functions with unit tests. Routes and database code do the I/O.
 4. Every table that belongs to an organization has `organization_id NOT NULL` and `UNIQUE (organization_id, id)`. References between such tables are composite foreign keys. The one exception is the recipient of a meeting share, who may belong to another organization.
-5. Access to a meeting, and to everything under it, is decided by the one `meetingAccess` function. No route decides access by itself. A refused access answers `404`. A new route that carries a meeting or an item identifier is added to the generic isolation test's list.
+5. Access to a meeting, and to everything under it, is decided by the one `meetingAccess` function. No route decides access by itself. A refused access answers `404`. A new route that carries a meeting or an item identifier is added to the generic isolation test's list (`MEETING_ROUTES` in `api/test/meeting-isolation.integration.spec.ts`).
 6. A user outside a meeting's organization never receives its items. Every route that answers items is in the cross-organization test's list.
 7. The current user comes from the one guard. Identity and organization are never read from a request body, a parameter or a header.
 8. A transcript turn is never written after the data is loaded.

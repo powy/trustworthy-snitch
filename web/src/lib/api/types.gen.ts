@@ -23,6 +23,46 @@ export type ListedMeetingResponse = {
     title: string;
 };
 
+export type MeetingDetailResponse = {
+    access: 'member' | 'outside';
+    accessReason: 'participant' | 'shared';
+    durationMinutes: number;
+    externalParticipants: Array<MeetingExternalParticipantResponse>;
+    id: string;
+    languages: Array<string>;
+    organizationName: string;
+    owner: MeetingOwnerResponse;
+    participants: Array<MeetingParticipantResponse>;
+    shares?: Array<MeetingShareResponse>;
+    source: 'assistant' | 'import';
+    startedAt: string;
+    title: string;
+};
+
+export type MeetingExternalParticipantResponse = {
+    company: string | null;
+    id: string;
+    name: string;
+    title: string | null;
+};
+
+export type MeetingOwnerResponse = {
+    id: string;
+    name: string;
+};
+
+export type MeetingParticipantResponse = {
+    id: string;
+    name: string;
+    title: string | null;
+};
+
+export type MeetingShareResponse = {
+    name: string;
+    outsideOrganization: boolean;
+    userId: string;
+};
+
 export type MeetingsResponse = {
     meetings: Array<ListedMeetingResponse>;
 };
@@ -64,6 +104,18 @@ export type SessionUserResponse = {
     title: string | null;
 };
 
+export type TranscriptResponse = {
+    turns: Array<TranscriptTurnResponse>;
+};
+
+export type TranscriptTurnResponse = {
+    endSeconds: number;
+    index: number;
+    speaker: string;
+    startSeconds: number;
+    text: string;
+};
+
 export type UsersResponse = {
     users: Array<SelectableUserResponse>;
 };
@@ -93,6 +145,36 @@ export type ListMeetingsResponses = {
 };
 
 export type ListMeetingsResponse = ListMeetingsResponses[keyof ListMeetingsResponses];
+
+export type GetMeetingData = {
+    body?: never;
+    path: {
+        meetingId: string;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}';
+};
+
+export type GetMeetingResponses = {
+    200: MeetingDetailResponse;
+};
+
+export type GetMeetingResponse = GetMeetingResponses[keyof GetMeetingResponses];
+
+export type GetMeetingTranscriptData = {
+    body?: never;
+    path: {
+        meetingId: string;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/transcript';
+};
+
+export type GetMeetingTranscriptResponses = {
+    200: TranscriptResponse;
+};
+
+export type GetMeetingTranscriptResponse = GetMeetingTranscriptResponses[keyof GetMeetingTranscriptResponses];
 
 export type GetMetaData = {
     body?: never;

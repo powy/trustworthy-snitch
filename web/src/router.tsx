@@ -3,7 +3,8 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router';
-import { HomePage } from '@/routes/home-page';
+import { MeetingPage } from '@/routes/meeting-page';
+import { MeetingsPage } from '@/routes/meetings-page';
 import { NotFoundPage } from '@/routes/not-found-page';
 import { RootLayout } from '@/routes/root-layout';
 
@@ -12,13 +13,19 @@ const rootRoute = createRootRoute({
   notFoundComponent: NotFoundPage,
 });
 
-const homeRoute = createRoute({
+const meetingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: HomePage,
+  component: MeetingsPage,
 });
 
-const routeTree = rootRoute.addChildren([homeRoute]);
+const meetingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/meetings/$meetingId',
+  component: MeetingPage,
+});
+
+const routeTree = rootRoute.addChildren([meetingsRoute, meetingRoute]);
 
 export const router = createRouter({ routeTree });
 
