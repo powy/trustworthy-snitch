@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { symlink } from 'node:fs/promises';
+import { symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -7,6 +7,7 @@ import {
   DataFileError,
   type DataSourceKind,
 } from '../src/platform/data-loading/data-files.js';
+import { DemoLoadRefusedError } from '../src/platform/data-loading/data-source.js';
 import {
   DatabaseAlreadyLoadedError,
   readLoadedSource,
@@ -58,10 +59,11 @@ describe('data loading', () => {
     return join(await resources.dataDir(null), 'missing');
   }
 
-  it('BASE-R3: seed loads the sample data when DATA_DIR does not exist', async () => {
+  it('BASE-R3: seed of the sample loads the sample data, even when DATA_DIR holds data files', async () => {
     const { db } = await resources.migratedDatabase();
+    const dataDir = await resources.dataDir(inventedDataFiles);
 
-    const summary = await seedDatabase(db, await missingDataDir());
+    const summary = await seedDatabase(db, 'sample', dataDir);
 
     expect(summary).toEqual({
       source: 'sample',
@@ -88,11 +90,11 @@ describe('data loading', () => {
     expect(snapshot.dataLoads[0]?.source).toBe('sample');
   });
 
-  it('BASE-R3: seed loads DATA_DIR when it holds organizations.json', async () => {
+  it('BASE-R3: seed of the data loads the files of DATA_DIR', async () => {
     const { db } = await resources.migratedDatabase();
     const dataDir = await resources.dataDir(inventedDataFiles);
 
-    const summary = await seedDatabase(db, dataDir);
+    const summary = await seedDatabase(db, 'data', dataDir);
 
     expect(summary).toEqual({
       source: 'data',
@@ -127,23 +129,76 @@ describe('data loading', () => {
     expect(snapshot.dataLoads[0]?.source).toBe('data');
   });
 
-  it('BASE-R3: seed loads the sample data when DATA_DIR exists without organizations.json', async () => {
+  it('BASE-R3: seed of the data names organizations.json and loads nothing when DATA_DIR does not exist', async () => {
+    const { db } = await resources.migratedDatabase();
+
+    const failure = await seedDatabase(
+      db,
+      'data',
+      await missingDataDir(),
+    ).catch((error: unknown) => error);
+
+    if (!(failure instanceof DataFileError)) {
+      throw new Error('seedDatabase did not reject with a DataFileError');
+    }
+    expect(failure.fileName).toBe('organizations.json');
+    expect(failure.fieldPath).toBeNull();
+    expect(await countRows(db)).toEqual({
+      organizations: 0,
+      users: 0,
+      dataLoads: 0,
+    });
+  });
+
+  it('BASE-R3: seed of the data names organizations.json and loads nothing when DATA_DIR exists without it', async () => {
     const { db } = await resources.migratedDatabase();
     const emptyDataDir = await resources.dataDir(null);
 
-    const summary = await seedDatabase(db, emptyDataDir);
+    const failure = await seedDatabase(db, 'data', emptyDataDir).catch(
+      (error: unknown) => error,
+    );
 
-    expect(summary.source).toBe('sample');
-    expect(await loadedSourceOf(db)).toBe('sample');
-    expect((await snapshotDatabase(db)).organizations).toHaveLength(2);
+    if (!(failure instanceof DataFileError)) {
+      throw new Error('seedDatabase did not reject with a DataFileError');
+    }
+    expect(failure.fileName).toBe('organizations.json');
+    expect(failure.fieldPath).toBeNull();
+    expect(await countRows(db)).toEqual({
+      organizations: 0,
+      users: 0,
+      dataLoads: 0,
+    });
   });
 
-  it('BASE-R3: seed reports an organizations.json that cannot be read instead of loading the sample', async () => {
+  it('BASE-R3: seed of the data names users.json and loads nothing when DATA_DIR holds only organizations.json', async () => {
+    const { db } = await resources.migratedDatabase();
+    const dataDir = await resources.dataDir(null);
+    await writeFile(
+      join(dataDir, 'organizations.json'),
+      JSON.stringify(inventedDataFiles.organizations),
+    );
+
+    const failure = await seedDatabase(db, 'data', dataDir).catch(
+      (error: unknown) => error,
+    );
+
+    if (!(failure instanceof DataFileError)) {
+      throw new Error('seedDatabase did not reject with a DataFileError');
+    }
+    expect(failure.fileName).toBe('users.json');
+    expect(await countRows(db)).toEqual({
+      organizations: 0,
+      users: 0,
+      dataLoads: 0,
+    });
+  });
+
+  it('BASE-R3: seed of the data reports an organizations.json that cannot be read', async () => {
     const { db } = await resources.migratedDatabase();
     const dataDir = await resources.dataDir(null);
     await symlink('organizations.json', join(dataDir, 'organizations.json'));
 
-    const failure = await seedDatabase(db, dataDir).catch(
+    const failure = await seedDatabase(db, 'data', dataDir).catch(
       (error: unknown) => error,
     );
 
@@ -161,10 +216,10 @@ describe('data loading', () => {
   it('BASE-R4: seed refuses a database that already holds loaded data and says to use reset', async () => {
     const { db } = await resources.migratedDatabase();
     const dataDir = await missingDataDir();
-    await seedDatabase(db, dataDir);
+    await seedDatabase(db, 'sample', dataDir);
     const before = await snapshotDatabase(db);
 
-    const second = seedDatabase(db, dataDir);
+    const second = seedDatabase(db, 'sample', dataDir);
 
     await expect(second).rejects.toBeInstanceOf(DatabaseAlreadyLoadedError);
     await expect(second).rejects.toThrow(/reset/);
@@ -178,7 +233,7 @@ describe('data loading', () => {
       .values({ sourceId: 'org-manual', name: 'Entreprise Manuelle Test' });
 
     await expect(
-      seedDatabase(db, await missingDataDir()),
+      seedDatabase(db, 'sample', await missingDataDir()),
     ).rejects.toBeInstanceOf(DatabaseAlreadyLoadedError);
 
     expect(await countRows(db)).toEqual({
@@ -188,11 +243,12 @@ describe('data loading', () => {
     });
   });
 
-  it('BASE-R5: reset empties every table then loads the data source', async () => {
+  it('BASE-R5: reset empties every table then loads the named source', async () => {
     const { db } = await resources.migratedDatabase();
-    await seedDatabase(db, await resources.dataDir(inventedDataFiles));
+    const dataDir = await resources.dataDir(inventedDataFiles);
+    await seedDatabase(db, 'data', dataDir);
 
-    const summary = await resetDatabase(db, await missingDataDir());
+    const summary = await resetDatabase(db, 'sample', dataDir);
 
     expect(summary).toEqual({
       source: 'sample',
@@ -213,7 +269,7 @@ describe('data loading', () => {
   it('BASE-R5: reset loads an empty database', async () => {
     const { db } = await resources.migratedDatabase();
 
-    const summary = await resetDatabase(db, await missingDataDir());
+    const summary = await resetDatabase(db, 'sample', await missingDataDir());
 
     expect(summary.source).toBe('sample');
     expect(await loadedSourceOf(db)).toBe('sample');
@@ -224,11 +280,23 @@ describe('data loading', () => {
     });
   });
 
+  it('BASE-R5: reset of the data leaves the database as it was when DATA_DIR does not exist', async () => {
+    const { db } = await resources.migratedDatabase();
+    await seedDatabase(db, 'sample', await missingDataDir());
+    const before = await snapshotDatabase(db);
+
+    await expect(
+      resetDatabase(db, 'data', await missingDataDir()),
+    ).rejects.toBeInstanceOf(DataFileError);
+
+    expect(await snapshotDatabase(db)).toEqual(before);
+  });
+
   it('BASE-R6: seed fails before writing anything when a data file does not match its shape', async () => {
     const { db } = await resources.migratedDatabase();
     const dataDir = await resources.dataDir(invalidUsersFiles);
 
-    const failure = await seedDatabase(db, dataDir).catch(
+    const failure = await seedDatabase(db, 'data', dataDir).catch(
       (error: unknown) => error,
     );
 
@@ -246,29 +314,28 @@ describe('data loading', () => {
 
   it('BASE-R6: reset with an invalid data file leaves the database as it was', async () => {
     const { db } = await resources.migratedDatabase();
-    await seedDatabase(db, await missingDataDir());
+    await seedDatabase(db, 'sample', await missingDataDir());
     const before = await snapshotDatabase(db);
 
     await expect(
-      resetDatabase(db, await resources.dataDir(invalidUsersFiles)),
+      resetDatabase(db, 'data', await resources.dataDir(invalidUsersFiles)),
     ).rejects.toBeInstanceOf(DataFileError);
 
     expect(await snapshotDatabase(db)).toEqual(before);
   });
 
-  it('BASE-Q1: the demo loading seeds an empty database, keeps it when the source is unchanged, resets it when the source changed', async () => {
+  it('BASE-Q1: the demo loading seeds an empty database, keeps it when the source is unchanged, replaces the sample by the data', async () => {
     const { db } = await resources.migratedDatabase();
-    const sampleDir = await missingDataDir();
+    const dataDir = await resources.dataDir(inventedDataFiles);
 
-    expect(await runDemoLoad(db, sampleDir)).toBe('seed');
+    expect(await runDemoLoad(db, 'sample', dataDir)).toBe('seed');
     expect(await loadedSourceOf(db)).toBe('sample');
     const afterSeed = await snapshotDatabase(db);
 
-    expect(await runDemoLoad(db, sampleDir)).toBe('none');
+    expect(await runDemoLoad(db, 'sample', dataDir)).toBe('none');
     expect(await snapshotDatabase(db)).toEqual(afterSeed);
 
-    const dataDir = await resources.dataDir(inventedDataFiles);
-    expect(await runDemoLoad(db, dataDir)).toBe('reset');
+    expect(await runDemoLoad(db, 'data', dataDir)).toBe('reset');
     expect(await loadedSourceOf(db)).toBe('data');
     const afterReset = await snapshotDatabase(db);
     expect(afterReset.organizations.map((row) => row.sourceId).sort()).toEqual([
@@ -279,5 +346,18 @@ describe('data loading', () => {
       await db.select().from(users).where(eq(users.sourceId, 'user-test-d1')),
     ).toHaveLength(1);
     expect(await db.select().from(dataLoads)).toHaveLength(1);
+  });
+
+  it('BASE-Q1: the demo loading of the sample refuses a database loaded from DATA_DIR and leaves it as it was', async () => {
+    const { db } = await resources.migratedDatabase();
+    const dataDir = await resources.dataDir(inventedDataFiles);
+    await seedDatabase(db, 'data', dataDir);
+    const before = await snapshotDatabase(db);
+
+    const refused = runDemoLoad(db, 'sample', dataDir);
+
+    await expect(refused).rejects.toBeInstanceOf(DemoLoadRefusedError);
+    await expect(refused).rejects.toThrow(/reset:sample/);
+    expect(await snapshotDatabase(db)).toEqual(before);
   });
 });

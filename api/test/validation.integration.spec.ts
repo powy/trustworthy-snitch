@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { ZodValidationPipe } from '../src/core/validation/zod-validation.pipe.js';
 import { PublicRoute } from '../src/platform/current-user/public-route.decorator.js';
 import { createTestApp } from './helpers/create-test-app.js';
+import { createTestResources } from './helpers/test-resources.js';
 
 const bodySchema = z.object({ name: z.string(), count: z.number() });
 const querySchema = z.object({ page: z.coerce.number().int().min(1) });
@@ -49,14 +50,21 @@ function expectInvalidRequest(response: request.Response) {
 }
 
 describe('request validation', () => {
+  const resources = createTestResources();
   let app: NestExpressApplication;
 
+  // A database of its own: the application starts a job worker and recovers
+  // the runs left behind on the database it is given.
   beforeAll(async () => {
-    app = await createTestApp([ValidationProbeController]);
+    const database = await resources.migratedDatabase();
+    app = await createTestApp([ValidationProbeController], {
+      databaseUrl: database.url,
+    });
   });
 
   afterAll(async () => {
     await app.close();
+    await resources.release();
   });
 
   it('BASE-R14: a body that does not match its schema answers 400 invalid_request naming the field', async () => {
@@ -93,6 +101,16 @@ describe('request validation', () => {
       .post('/api/test-validation/body')
       .set('Content-Type', 'application/json')
       .send('{"a":');
+
+    expectInvalidRequest(response);
+  });
+
+  it('BASE-R13: a JSON body over the size limit answers 400 invalid_request, not 500', async () => {
+    const nameOverTheBodyLimit = 'x'.repeat(200_000);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/test-validation/body')
+      .send({ name: nameOverTheBodyLimit, count: 1 });
 
     expectInvalidRequest(response);
   });
