@@ -62,11 +62,19 @@ export function meetingDetailOf(
     languages: meeting.languages,
     source: meeting.source,
     organizationName: meeting.organizationName,
-    owner: meeting.owner,
+    owner: { id: meeting.owner.id, name: meeting.owner.name },
     access: granted.access,
     accessReason: granted.accessReason,
-    participants: rows.participants,
-    externalParticipants: rows.externalParticipants,
+    // Built field by field: a column added to a query never reaches the
+    // response by itself, in particular for an outside recipient.
+    participants: rows.participants.map(({ id, name, title }) => ({
+      id,
+      name,
+      title,
+    })),
+    externalParticipants: rows.externalParticipants.map(
+      ({ id, name, company, title }) => ({ id, name, company, title }),
+    ),
   };
   if (granted.access === 'outside') {
     return detail;

@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import {
   actionStatusLabelOf,
   dueLabelOf,
+  reviewStateLabelOf,
 } from '@/features/items/meeting-items';
 import { formatMeetingDate } from '@/features/meetings/format';
 import { useSharedItems } from '@/features/sharing/queries';
@@ -41,7 +42,11 @@ function SharedItemRow({ item }: Readonly<{ item: SharedItem }>) {
   const source = sharedItemSourceOf(item);
   return (
     <li className="space-y-1 rounded-md border p-3">
-      <p className="text-sm font-medium">{messages.items.type[item.type]}</p>
+      <p className="text-sm font-medium">
+        {messages.items.type[item.type]}
+        {' · '}
+        {reviewStateLabelOf(item.reviewState)}
+      </p>
       <p>{item.text}</p>
       <p className="text-sm text-muted-foreground">
         {messages.items.owner} {item.owner.name}

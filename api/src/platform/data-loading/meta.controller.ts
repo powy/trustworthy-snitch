@@ -45,11 +45,11 @@ class MetaResponse {
   sampleUsers!: SampleUserResponse[];
 }
 
-@PublicRoute()
 @Controller('meta')
 export class MetaController {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
+  @PublicRoute()
   @Get()
   @ApiOperation({
     operationId: 'getMeta',

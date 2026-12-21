@@ -22,7 +22,7 @@ describe('the logs of the authentication', () => {
     async () => {
       const database = await resources.migratedDatabase();
       const dataDir = join(await resources.dataDir(null), 'missing');
-      await seedDatabase(database.db, dataDir);
+      await seedDatabase(database.db, 'sample', dataDir);
       const email = await emailOfSourceId(database.db, 'user-lumiere-1');
       const wrongPassword = 'wrong-pass-4471';
       const refusedPassword = 'refused-pass-9023';

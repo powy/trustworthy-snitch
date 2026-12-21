@@ -12,7 +12,9 @@ export type CommandResult = {
   timedOut: boolean;
 };
 
-// Runs the built command dist/cli/<name>.js as `node` would from a script.
+// Runs the built command dist/cli/<name>.js with its arguments, as `node`
+// would from a script. The script is named by its full path, so that a test
+// may choose the folder the command runs from.
 export function runCommand(
   name:
     | 'db-migrate'
@@ -22,30 +24,30 @@ export function runCommand(
     | 'extraction-prompt'
     | 'extraction-check'
     | 'extraction-record',
+  commandArguments: readonly string[],
   env: { databaseUrl: string; dataDir: string },
   options: {
-    args?: readonly string[];
     cwd?: string;
     env?: Readonly<Record<string, string>>;
   } = {},
 ): Promise<CommandResult> {
   return new Promise((resolve) => {
-    const child = spawn(
-      process.execPath,
-      [`${apiRoot}dist/cli/${name}.js`, ...(options.args ?? [])],
-      {
-        cwd: options.cwd ?? apiRoot,
-        env: {
-          ...process.env,
-          DATABASE_URL: env.databaseUrl,
-          DATA_DIR: env.dataDir,
-          // A developer's shell must not turn a test into a model call.
-          EXTRACTOR: 'replay',
-          ...options.env,
-        },
-        stdio: ['ignore', 'pipe', 'pipe'],
+    const scriptAndArguments = [
+      `${apiRoot}dist/cli/${name}.js`,
+      ...commandArguments,
+    ];
+    const child = spawn(process.execPath, scriptAndArguments, {
+      cwd: options.cwd ?? apiRoot,
+      env: {
+        ...process.env,
+        DATABASE_URL: env.databaseUrl,
+        DATA_DIR: env.dataDir,
+        // A developer's shell must not turn a test into a model call.
+        EXTRACTOR: 'replay',
+        ...options.env,
       },
-    );
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
     let stdout = '';
     let stderr = '';
     let timedOut = false;

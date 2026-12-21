@@ -10,6 +10,10 @@ import {
   recordedExtractions,
 } from '../src/db/schema.js';
 import {
+  insertPendingRun,
+  isOneInProgressViolation,
+} from '../src/features/extraction/extraction.repository.js';
+import {
   EMPTY_MEETING,
   EXTRACT_ITEM_TEXTS,
   EXTRACT_MEETING,
@@ -173,6 +177,59 @@ describe('the extraction API', () => {
     expect(whileRunning.body.code).toBe('extraction_in_progress');
     expect(await runRowsOf(started, EXTRACT_MEETING)).toHaveLength(1);
     await waitForRunToFinish(participant, meetingId);
+  });
+
+  it('EXT-R2: two POSTs sent at the same time create one run: one answers 202, the other 409', async () => {
+    const started = await start({ replayDelayMs: 1500 });
+    const participant = await started.agentOf('user-test-g3');
+    const meetingId = started.meetingIdOf(EXTRACT_MEETING);
+
+    const answers = await Promise.all([
+      startRun(participant, meetingId),
+      startRun(participant, meetingId),
+    ]);
+
+    const statuses = answers
+      .map((answer) => answer.status)
+      .sort((first, second) => first - second);
+    expect(statuses).toEqual([202, 409]);
+    const refused = answers.find((answer) => answer.status === 409);
+    expect(refused?.body.code).toBe('extraction_in_progress');
+    expect(await runRowsOf(started, EXTRACT_MEETING)).toHaveLength(1);
+    await waitForRunToFinish(participant, meetingId);
+  });
+
+  it('EXT-R2: the database refuses a second run in progress for a meeting, and the refusal is recognized', async () => {
+    const started = await start();
+    const db = started.database.db;
+    const [meeting] = await db
+      .select()
+      .from(meetings)
+      .where(eq(meetings.sourceId, EXTRACT_MEETING));
+    if (meeting === undefined) {
+      throw new Error('the extract meeting was not loaded');
+    }
+    const newRun = {
+      organizationId: meeting.organizationId,
+      meetingId: meeting.id,
+      attempt: 1,
+      extractor: 'replay',
+      model: null,
+      promptVersion: 'two-at-once',
+      inputFingerprint: 'two-at-once',
+      requestedBy: await started.userIdOf('user-test-g3'),
+    } as const;
+    await insertPendingRun(db, newRun);
+
+    const refusal = await insertPendingRun(db, {
+      ...newRun,
+      attempt: 2,
+    }).catch((error: unknown) => error);
+
+    expect(refusal).toBeInstanceOf(Error);
+    expect(isOneInProgressViolation(refusal)).toBe(true);
+    expect(isOneInProgressViolation(new Error('another failure'))).toBe(false);
+    expect(await runRowsOf(started, EXTRACT_MEETING)).toHaveLength(1);
   });
 
   it('EXT-R3: after a done run made from the same inputs, POST answers 200 with that run and creates nothing', async () => {
@@ -577,6 +634,63 @@ describe('the extraction API', () => {
       decisionCount: 1,
     });
     expect(await itemRowsOf(started, EXTRACT_MEETING)).toHaveLength(5);
+  }, 20_000);
+
+  it('EXT-R5: a run left running by a stopped process is failed with internal_error when the API starts, and the next POST creates attempt 2', async () => {
+    let leftRunId = '';
+    const started = await startExtractionApp(resources, {
+      beforeStart: async (db) => {
+        const [meeting] = await db
+          .select()
+          .from(meetings)
+          .where(eq(meetings.sourceId, EXTRACT_MEETING));
+        if (meeting === undefined) {
+          throw new Error('the extract meeting was not loaded');
+        }
+        const [leftRun] = await db
+          .insert(extractionRuns)
+          .values({
+            organizationId: meeting.organizationId,
+            meetingId: meeting.id,
+            status: 'running',
+            attempt: 1,
+            extractor: 'replay',
+            model: null,
+            promptVersion: 'left-running',
+            inputFingerprint: 'left-running',
+            requestedBy: await userIdOfSourceId(db, 'user-test-g3'),
+            startedAt: new Date(),
+          })
+          .returning();
+        if (leftRun === undefined) {
+          throw new Error('the running run was not inserted');
+        }
+        leftRunId = leftRun.id;
+      },
+    });
+    app = started.app;
+    const participant = await started.agentOf('user-test-g3');
+    const meetingId = started.meetingIdOf(EXTRACT_MEETING);
+
+    const latest = await participant.get(latestExtractionPath(meetingId));
+
+    expect(latest.status).toBe(200);
+    const { run: failedRun } = latestRunResponseSchema.parse(latest.body);
+    expect(failedRun).toMatchObject({
+      id: leftRunId,
+      status: 'failed',
+      errorCode: 'internal_error',
+      actionCount: 0,
+      decisionCount: 0,
+    });
+    expect(failedRun?.finishedAt).not.toBeNull();
+    expect(await itemRowsOf(started, EXTRACT_MEETING)).toEqual([]);
+
+    const retried = await startRun(participant, meetingId);
+
+    expect(retried.status).toBe(202);
+    expect(runResponseSchema.parse(retried.body).run.attempt).toBe(2);
+    await waitForRunToFinish(participant, meetingId);
   }, 20_000);
 
   it('EXT-R16: an item a human created is kept even when touched_by_human is false', async () => {

@@ -48,7 +48,7 @@ describe('GET /api/meta', () => {
     const server = (await startAppOn(database.url)).getHttpServer();
 
     const before = new Date();
-    await seedDatabase(database.db, missingDataDir);
+    await seedDatabase(database.db, 'sample', missingDataDir);
     const after = new Date();
     const response = await request(server).get('/api/meta');
 
@@ -92,7 +92,7 @@ describe('GET /api/meta', () => {
     expect(expectedSampleUsers).toHaveLength(sampleDataSet.users.length);
     const sampleDatabase = await resources.migratedDatabase();
     const missingDataDir = join(await resources.dataDir(null), 'missing');
-    await seedDatabase(sampleDatabase.db, missingDataDir);
+    await seedDatabase(sampleDatabase.db, 'sample', missingDataDir);
     const sampleServer = (await startAppOn(sampleDatabase.url)).getHttpServer();
 
     const sampleResponse = await request(sampleServer).get('/api/meta');
@@ -104,7 +104,7 @@ describe('GET /api/meta', () => {
     await app?.close();
     const dataDatabase = await resources.migratedDatabase();
     const dataDir = await resources.dataDir(inventedDataFiles);
-    await resetDatabase(dataDatabase.db, dataDir);
+    await resetDatabase(dataDatabase.db, 'data', dataDir);
     const dataServer = (await startAppOn(dataDatabase.url)).getHttpServer();
 
     const dataResponse = await request(dataServer).get('/api/meta');
@@ -116,7 +116,7 @@ describe('GET /api/meta', () => {
   it('BASE-R7: GET /api/meta answers data after a load of DATA_DIR', async () => {
     const database = await resources.migratedDatabase();
     const dataDir = await resources.dataDir(inventedDataFiles);
-    await resetDatabase(database.db, dataDir);
+    await resetDatabase(database.db, 'data', dataDir);
     const server = (await startAppOn(database.url)).getHttpServer();
 
     const response = await request(server).get('/api/meta');

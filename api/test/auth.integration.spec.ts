@@ -63,7 +63,7 @@ describe('authentication routes', () => {
   async function startLoadedApp(configOverrides: Partial<Config> = {}) {
     const database = await resources.migratedDatabase();
     const dataDir = join(await resources.dataDir(null), 'missing');
-    await seedDatabase(database.db, dataDir);
+    await seedDatabase(database.db, 'sample', dataDir);
     app = await createTestApp([], {
       ...configOverrides,
       databaseUrl: database.url,

@@ -4,7 +4,7 @@ import type { Database } from '../../core/database/database.js';
 import { DATABASE } from '../../core/database/database.module.js';
 import { CurrentUserParam } from '../../platform/current-user/current-user.decorator.js';
 import type { CurrentUser } from '../../platform/current-user/current-user.js';
-import { grantedMeetingAccessOf } from '../../platform/meeting-access/meeting-access.js';
+import { grantedMemberAccessOf } from '../../platform/meeting-access/meeting-access.js';
 import { findMeetingAccessFactsOfMeetings } from '../../platform/meeting-access/meeting-access.repository.js';
 import { myActionsOf } from './my-actions.js';
 import { MyActionsResponse } from './share-openapi.js';
@@ -35,7 +35,7 @@ export class MyActionsController {
       actions: myActionsOf(
         rows.map((row) => ({
           row,
-          grantedAccess: grantedMeetingAccessOf(
+          grantedAccess: grantedMemberAccessOf(
             currentUser,
             accessFacts.get(row.meetingId) ?? null,
           ),

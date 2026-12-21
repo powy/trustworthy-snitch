@@ -130,6 +130,8 @@ export class ItemsController {
     body: z.output<typeof createItemBodySchema>,
   ): Promise<ItemResponse> {
     await requireMeetingMemberAccess(this.db, currentUser, meetingId);
+    // Member access means the user is in the meeting's organization
+    // (meetingAccess), so the user's organization is the meeting's.
     const meeting = { organizationId: currentUser.organization.id, meetingId };
 
     const owner = parseOwnerRequest(body.owner);

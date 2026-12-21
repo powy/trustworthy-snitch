@@ -94,7 +94,7 @@ describe('extraction:record', () => {
       databaseUrl: database.url,
       dataDir: join(await resources.dataDir(null), 'missing'),
     };
-    const seeded = await runCommand('seed', environment);
+    const seeded = await runCommand('seed', ['sample'], environment);
     expect(seeded.exitCode).toBe(0);
     const extractionsDirectory = join(
       await resources.dataDir(null),
@@ -187,9 +187,11 @@ describe('extraction:record', () => {
       ]);
       await attempt;
 
-      const checked = await runCommand('extraction-check', environment, {
-        args: [join(extractionsDirectory, LOADED_FILE_NAME)],
-      });
+      const checked = await runCommand(
+        'extraction-check',
+        [join(extractionsDirectory, LOADED_FILE_NAME)],
+        environment,
+      );
 
       expect(checked.timedOut).toBe(false);
       expect(checked.exitCode, checked.stderr).toBe(0);
@@ -413,9 +415,11 @@ describe('extraction:record', () => {
     async () => {
       const { environment } = await loadedEnvironment();
 
-      const result = await runCommand('extraction-record', environment, {
-        args: [LOADED_MEETING],
-      });
+      const result = await runCommand(
+        'extraction-record',
+        [LOADED_MEETING],
+        environment,
+      );
 
       expect(result.timedOut).toBe(false);
       expect(result.exitCode).toBe(1);
@@ -439,13 +443,15 @@ describe('extraction:record', () => {
         LLM_API_KEY: TEST_API_KEY,
       };
 
-      const missing = await runCommand('extraction-record', environment, {
+      const missing = await runCommand('extraction-record', [], environment, {
         env: modelEnv,
       });
-      const unknown = await runCommand('extraction-record', environment, {
-        args: [UNKNOWN_MEETING],
-        env: modelEnv,
-      });
+      const unknown = await runCommand(
+        'extraction-record',
+        [UNKNOWN_MEETING],
+        environment,
+        { env: modelEnv },
+      );
 
       expect(missing.timedOut).toBe(false);
       expect(missing.exitCode).toBe(1);

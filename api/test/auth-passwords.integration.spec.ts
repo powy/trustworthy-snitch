@@ -33,7 +33,7 @@ describe('the passwords given at loading', () => {
 
   it('AUTH-R1: seed gives every loaded user an argon2id hash of the demo password', async () => {
     const database = await resources.migratedDatabase();
-    await seedDatabase(database.db, await missingDataDir());
+    await seedDatabase(database.db, 'sample', await missingDataDir());
 
     for (const user of await allUsers(database.db)) {
       expect(user.passwordHash, user.sourceId).toEqual(
@@ -49,7 +49,12 @@ describe('the passwords given at loading', () => {
 
   it('AUTH-R1: seed with a given password hashes that password and not the default', async () => {
     const database = await resources.migratedDatabase();
-    await seedDatabase(database.db, await missingDataDir(), 'another-pass');
+    await seedDatabase(
+      database.db,
+      'sample',
+      await missingDataDir(),
+      'another-pass',
+    );
 
     for (const user of await allUsers(database.db)) {
       const passwordHash = user.passwordHash ?? '';
@@ -68,10 +73,10 @@ describe('the passwords given at loading', () => {
   it('AUTH-R1: reset gives every user the hash again, and no column holds the plain password', async () => {
     const database = await resources.migratedDatabase();
     const dataDir = await resources.dataDir(inventedDataFiles);
-    await seedDatabase(database.db, dataDir);
+    await seedDatabase(database.db, 'data', dataDir);
     await database.db.update(users).set({ passwordHash: null });
 
-    await resetDatabase(database.db, dataDir, 'reset-pass');
+    await resetDatabase(database.db, 'data', dataDir, 'reset-pass');
 
     for (const user of await allUsers(database.db)) {
       const passwordHash = user.passwordHash ?? '';
@@ -96,6 +101,7 @@ describe('the passwords given at loading', () => {
 
       const result = await runCommand(
         'seed',
+        ['sample'],
         { databaseUrl: database.url, dataDir: await missingDataDir() },
         { env: { SEED_DEMO_PASSWORD: commandPassword } },
       );

@@ -13,7 +13,7 @@ export type MyActionRow = SharedItemFields &
 
 export type MyActionCandidate = Readonly<{
   row: MyActionRow;
-  // What grantedMeetingAccessOf answers for the user and the row's meeting.
+  // What grantedMemberAccessOf answers for the user and the row's meeting.
   grantedAccess: GrantedMeetingAccess | null;
 }>;
 
